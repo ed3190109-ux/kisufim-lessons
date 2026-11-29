@@ -249,7 +249,7 @@ function slotHtml(r){
   ${hol?`<span class="hol ${hol[0]}">${esc(hol[1])}</span>`:''}
   <div class="plat">${plat!=='sp'?ytRow:''}${plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
-  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}</div></button>`;
+  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
 }
 
 function render(){
@@ -292,9 +292,9 @@ async function save(){
   const v=$('fViews').value.trim();
   const body={date,series:$('fSer').value,label:$('fLabel').value.trim(),topic:$('fTopic').value.trim(),yt:$('fYt').value,sp:$('fSp').value,checks,notes:$('fNotes').value.trim()};
   if(v!=='')body.views=Math.max(0,Math.round(+v)||0);
-  if(date!==editing&&rows.some(r=>r.id===date)){$('pMsg').textContent='כבר יש מועד בתאריך הזה. ערוך אותו מהלוח.';return}
+  const keep=editing&&editing.length!==10;if(!keep&&date!==editing&&rows.some(r=>r.id===date)){$('pMsg').textContent='כבר יש מועד בתאריך הזה. ערוך אותו מהלוח.';return}
   $('saveBtn').disabled=true;$('pMsg').textContent='שומר…';
-  try{await setDoc(doc(db,'lessons',date),body);if(editing&&editing!==date)await deleteDoc(doc(db,'lessons',editing));closePanel()}
+  try{const id=keep?editing:date;const prev=rows.find(r=>r.id===editing)||{};if(prev.yid)body.yid=prev.yid;await setDoc(doc(db,'lessons',id),body);if(editing&&editing!==id)await deleteDoc(doc(db,'lessons',editing));closePanel()}
   catch(e){$('pMsg').textContent='השמירה נכשלה. נסה שוב בעוד רגע.'}
   $('saveBtn').disabled=false;
 }
@@ -357,6 +357,7 @@ let unsub=[];
 $('msg').innerHTML='';
 const loginBox=()=>{$('board').innerHTML='<div class="note"><p>כדי לראות ולערוך את הלוח צריך להתחבר.</p><button class="btn" id="loginBtn">כניסה עם Google</button></div>';
   $('loginBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>{$('msg').innerHTML='<p class="note warn">הכניסה לא הצליחה. נסה שוב.</p>'}))};
+window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
