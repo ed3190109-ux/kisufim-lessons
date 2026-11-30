@@ -176,7 +176,7 @@ textarea{min-height:90px;resize:vertical}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ===== להחליף בפרטים מ-Firebase ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyCvp4KT7n8tbJhw1_F3jqdtnnQfvnBooWE",authDomain:"kisufim-lessons.firebaseapp.com",projectId:"kisufim-lessons",storageBucket:"kisufim-lessons.firebasestorage.app",messagingSenderId:"487752207548",appId:"1:487752207548:web:cd9162d3f1dc60b28754b9"};
@@ -356,7 +356,7 @@ const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app);db=getFirestore(app);
 let unsub=[];
 $('msg').innerHTML='';
 const loginBox=()=>{$('board').innerHTML='<div class="note"><p>כדי לראות ולערוך את הלוח צריך להתחבר.</p><button class="btn" id="loginBtn">כניסה עם Google</button></div>';
-  $('loginBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>{$('msg').innerHTML='<p class="note warn">הכניסה לא הצליחה. נסה שוב.</p>'}))};
+  $('loginBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(/popup/.test(e.code||''))return signInWithRedirect(auth,new GoogleAuthProvider());$('msg').innerHTML='<p class="note warn">הכניסה לא הצליחה. נסה שוב.</p>'}))};
 
 /* bulk import of YouTube history: only accepted from YouTube Studio, written only after the signed-in user confirms */
 let pendingYT=null;
@@ -369,11 +369,12 @@ async function importYT(){const b=$('ytImp');b.disabled=true;
     const body={date,series:classify(title),label,topic,yt:st==='u'?'up':st==='s'?'scheduled':'check',sp:'check',views:+views||0,yid,checks:{ytCover:st!=='p',desc:st!=='p',plReg:false,plPod:false,endScreen:false,spCover:false,captivate:false},notes:st==='p'?'פרטי ביוטיוב':''};
     const ex=byDate[date];if(ex&&st==='s'&&!ex.yid){body.sp=ex.sp||'check';body.notes=ex.notes||'';return [date,body]}return [yid,body]});
   try{for(let i=0;i<ops.length;i+=400){const wb=writeBatch(db);for(const [id,body] of ops.slice(i,i+400))wb.set(doc(db,'lessons',id),body);await wb.commit();b.textContent='הועלו '+Math.min(i+400,ops.length)+' מתוך '+ops.length}
-    pendingYT=null;$('msg').innerHTML='<div class="note">✅ הועלו '+ops.length+' סרטונים. סמן "הצג שבועות קודמים" כדי לראות את ההיסטוריה.</div>'}
+    pendingYT=null;try{sessionStorage.removeItem('kisPending')}catch(e){}$('msg').innerHTML='<div class="note">✅ הועלו '+ops.length+' סרטונים. סמן "הצג שבועות קודמים" כדי לראות את ההיסטוריה.</div>'}
   catch(e){b.disabled=false;b.textContent='נסה שוב';console.error(e)}}
 
 if(location.hash.startsWith('#kisimport=')){try{const b=atob(decodeURIComponent(location.hash.slice(11)));const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));const data=JSON.parse(new TextDecoder().decode(u));
-  pendingYT=data.filter(r=>Array.isArray(r)&&/^[\w-]{11}$/.test(r[0])&&/^\d{4}-\d\d-\d\d$/.test(r[1])).slice(0,3000)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname)}
+  pendingYT=data.filter(r=>Array.isArray(r)&&/^[\w-]{11}$/.test(r[0])&&/^\d{4}-\d\d-\d\d$/.test(r[1])).slice(0,3000)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname);try{if(pendingYT)sessionStorage.setItem('kisPending',JSON.stringify(pendingYT))}catch(e){}}
+else{try{const p=sessionStorage.getItem('kisPending');if(p)pendingYT=JSON.parse(p)}catch(e){}}
 addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.data||e.data.type!=='kis-import'||!Array.isArray(e.data.rows))return;
   pendingYT=e.data.rows.filter(r=>Array.isArray(r)&&/^[\w-]{11}$/.test(r[0])&&/^\d{4}-\d\d-\d\d$/.test(r[1])).slice(0,3000);e.source?.postMessage({type:'kis-ack',n:pendingYT.length},e.origin);if(auth.currentUser)showYT()});
 window.__kis={db,setDoc,doc};
