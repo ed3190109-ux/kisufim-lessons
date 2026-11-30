@@ -199,6 +199,19 @@ textarea{min-height:90px;resize:vertical}
 
   <section id="vNew" class="gen" hidden>
     <h2>שיעור חדש</h2>
+    <div class="ytc">
+      <h3 style="margin-top:0">העלאה מהירה – מצרפים קובץ</h3>
+      <p class="small">מצרפים קובץ (מהמכשיר או קישור מהדרייב). השם נוצר לבד לפי הכללים, ואפשר לתקן אותו. בוחרים לאן להעלות.</p>
+      <div class="seg" id="qPlat" role="group" aria-label="לאן"><button data-p="yt" class="on">🎬 יוטיוב (וידאו)</button><button data-p="sp">🎧 ספוטיפיי (אודיו)</button></div>
+      <label class="f" for="qFile">קובץ מהמכשיר</label><input id="qFile" type="file" accept="audio/*,video/*">
+      <label class="f" for="qLink">או קישור לקובץ בדרייב</label><input id="qLink" type="text" placeholder="https://drive.google.com/file/d/...">
+      <label class="f" for="qTitle">שם השיעור (נוצר לבד – אפשר לתקן)</label><input id="qTitle" type="text">
+      <p class="small" id="qHint"></p>
+      <div class="acts"><button class="btn" id="qGo">שלח להעלאה</button></div>
+      <div id="qOut" class="small"></div>
+      <div class="bar2" id="qBar" hidden><i style="width:0%"></i></div>
+    </div>
+    <h3>או: בונים כותרת ותיאור ידנית</h3>
     <p class="small">ממלאים סדרה, מספר ונושא – ומקבלים כותרת ותיאור לפי המבנה הקבוע, מוכנים להעתקה. אפשר גם פשוט לכתוב לClaude בצ'אט "שיעור חדש" והוא יטפל בהכל.</p>
     <div class="two">
       <div><label class="f" for="gSer">סדרה</label>
@@ -577,10 +590,10 @@ $('ytList').addEventListener('click',async e=>{const card=e.target.closest('.ytc
   if(e.target.closest('[data-del]')){if(confirm('להסיר את השיעור מהתור? (לא נמחק כלום מהדרייב או מיוטיוב)'))await deleteDoc(doc(db,'ytQueue',id));return}
   if(e.target.closest('[data-save]')||e.target.closest('[data-go]')){const d=ytRead(card);if(!d.title){alert('חסרה כותרת');return}
     await setDoc(doc(db,'ytQueue',id),{...d,status:'ready'},{merge:true});if(e.target.closest('[data-go]'))ytRun([id])}});
-async function ytUploadOne(it){
+async function ytUploadOne(it,file){
   if(!drvLive()||!ytOk)throw new Error('צריך לחבר את הדרייב + יוטיוב');
   const upd=o=>setDoc(doc(db,'ytQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
-  let size=+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
+  let size=file?file.size:+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
   let url=it.uploadUrl,off=0;
   if(url){const r=await gapi(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(r.status===308){const rg=r.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(r.ok){const j=await r.json();return ytFinish(it,j.id,upd)}else url=''}
   if(!url){let desc=(it.desc||'').trim();if(!desc.includes('nedar.im'))desc=(desc?desc+'\n\n\n\n':'')+YT_LINKS;
@@ -590,8 +603,9 @@ async function ytUploadOne(it){
     url=r.headers.get('Location');if(!url)throw new Error('לא התקבלה כתובת העלאה');await upd({uploadUrl:url})}
   const CH=64*1024*1024;
   while(off<size){const end=Math.min(off+CH,size)-1;
+    let buf;if(file)buf=await file.slice(off,end+1).arrayBuffer();else{
     const d=await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${end}`}});
-    if(!d.ok&&d.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+d.status+')');const buf=await d.arrayBuffer();
+    if(!d.ok&&d.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+d.status+')');buf=await d.arrayBuffer()}
     const p=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${off+buf.byteLength-1}/${size}`},body:buf});
     if(p.status===308){const rg=p.headers.get('Range');off=rg?+rg.split('-')[1]+1:off+buf.byteLength}
     else if(p.ok){const j=await p.json();ytProg[it.id]=100;return ytFinish(it,j.id,upd)}
@@ -606,6 +620,55 @@ async function ytRun(only){if(ytBusy)return;ytBusy=true;try{for(const it of ytIt
     const fresh=ytItems.find(x=>x.id===it.id)||it;try{await ytUploadOne(fresh)}catch(err){await setDoc(doc(db,'ytQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{ytBusy=false}}
 $('ytConn').addEventListener('click',async()=>{try{await drvConnect(true);ytPls=null;await ytPlaylists();ytRender()}catch(err){alert(err.message)}});
 $('ytRun').addEventListener('click',()=>ytRun());
+/* ===== Quick upload (new lesson tab) ===== */
+const HEB=n=>{const t=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let o='';for(const [v,c] of t)while(n>=v){o+=c;n-=v}o=o.replace('יה','טו').replace('יו','טז');return o.length>1?o.slice(0,-1)+'"'+o.slice(-1):o+"'"};
+const gersh=w=>{w=w.replace(/["'״׳]/g,'');return w.length>1?w.slice(0,-1)+'"'+w.slice(-1):w+"'"};
+function autoTitle(name){let n=name.replace(/\.[a-z0-9]{2,4}$/i,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();let topic='',label='',sure=true;
+  let m=n.match(/שיחה\s+([א-ת"'״׳]+)\s*(\d{2})?\s*-\s*(.+)$/);
+  if(m){topic=m[3];label=`שיחות הר"ן שיחה ${gersh(m[1])}${m[2]?' '+m[2]:''}`}
+  else if((m=n.match(/^(?:\d+\s+)?(.+?)\s*\|\s*שיחות הר"?ן\s*-?\s*שיחה\s+([א-ת"'״׳]+)\s*(\d{2})?/))){topic=m[1];label=`שיחות הר"ן שיחה ${gersh(m[2])}${m[3]?' '+m[3]:''}`}
+  else if((m=n.match(/שיחות הר"?ן\s+(\d+)\s*-\s*(.+?)\s*-\s*שיח(?:ה|ות הרן)\s+([א-ת"']+)(\d)?$/))){topic=m[2];label=`שיחות הר"ן שיחה ${gersh(m[3])}${m[4]?' 0'+m[4]:''}`}
+  else if((m=n.match(/תורה\s+([א-ת"']+)\s+(\d{1,2})\s*-\s*(.+)$/))){topic=m[3];label=`ליקוטי מוהר"ן - תורה ${gersh(m[1])} תניינא ${m[2].padStart(2,'0')}`}
+  else{topic=n.replace(/^\d+\s+/,'');sure=false}
+  topic=topic.replace(/\s*\(.*?\)\s*$/,'').trim();
+  return {title:label?`${topic} | ${label} | הרב דוד גבירצמן`:`${topic} | הרב דוד גבירצמן`,sure}}
+let qPlat='yt',qName='';
+function qSetName(name,mime){qName=name;const a=autoTitle(name);$('qTitle').value=a.title;
+  $('qHint').textContent=a.sure?'✓ השם נוצר לפי הכללים. כדאי להציץ שהוא נכון.':'⚠️ לא זיהיתי סדרה ומספר בשם הקובץ – תקן את השם ידנית.';
+  if(mime)qPick(/^audio\//.test(mime)?'sp':'yt')}
+function qPick(p){qPlat=p;document.querySelectorAll('#qPlat button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
+$('qPlat').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)qPick(b.dataset.p)});
+$('qFile').addEventListener('change',()=>{const f=$('qFile').files[0];if(f){$('qLink').value='';qSetName(f.name,f.type)}});
+$('qLink').addEventListener('change',async()=>{const m=$('qLink').value.match(/[-\w]{25,}/);if(!m)return;$('qFile').value='';
+  if(!drvLive()){$('qHint').textContent='כדי לקרוא את שם הקובץ צריך לחבר את הדרייב (לשונית יוטיוב).';return}
+  try{const j=await (await gapi(`https://www.googleapis.com/drive/v3/files/${m[0]}?fields=name,mimeType,size&supportsAllDrives=true`)).json();qSetName(j.name,j.mimeType);$('qLink').dataset.size=j.size||0}catch(e){$('qHint').textContent='❌ '+e.message}});
+$('qGo').addEventListener('click',async()=>{const title=$('qTitle').value.trim(),f=$('qFile').files[0],lm=$('qLink').value.match(/[-\w]{25,}/);
+  if(!title||(!f&&!lm)){$('qOut').textContent='צריך קובץ או קישור, ושם.';return}
+  const id=(qPlat==='yt'?'v_':'a_')+(lm?lm[0].slice(0,20):'up'+Date.now());const n=Date.now();$('qGo').disabled=true;
+  try{
+    if(qPlat==='yt'){
+      if(f&&!/^video\//.test(f.type)){$('qOut').textContent='ליוטיוב צריך קובץ וידאו.';return}
+      await setDoc(doc(db,'ytQueue',id),{n,title,videoId:lm?lm[0]:'',size:lm?(+$('qLink').dataset.size||0):f.size,desc:'',thumbId:'',playlists:[],publishAt:'',status:'draft',err:'',local:!!f});
+      if(!f){$('qOut').innerHTML='✅ נוסף לתור יוטיוב. <a href="#yt">השלם שם פרטים (תיאור, תמונה, פלייליסט, תזמון)</a>';return}
+      if(!drvLive()||!ytOk){$('qOut').textContent='צריך קודם "חבר את הדרייב + יוטיוב" בלשונית יוטיוב.';return}
+      $('qOut').textContent='🔄 מעלה ליוטיוב (פרטי)… אל תסגור את הדף.';$('qBar').hidden=false;
+      const t=setInterval(()=>{const p=ytProg[id];if(p!=null)$('qBar').firstElementChild.style.width=p+'%'},1000);
+      try{await ytUploadOne({id,title,size:f.size,playlists:[],thumbId:'',desc:'',publishAt:''},f)}finally{clearInterval(t)}
+      $('qBar').firstElementChild.style.width='100%';$('qOut').innerHTML='✅ עלה ליוטיוב כפרטי. <a href="#yt">השלם פרטים ותזמון</a>';
+    }else{
+      if(f&&!/^audio\//.test(f.type)){$('qOut').textContent='לספוטיפיי צריך קובץ שמע (mp3).';return}
+      if(lm){await setDoc(doc(db,'spQueue',id),{n,title,audioId:lm[0],fileName:id,status:'pending',err:''});$('qOut').innerHTML='✅ נוסף לתור ספוטיפיי. <a href="#sp">לתור</a>';return}
+      if(!capCfg){$('qOut').textContent='חסרים פרטי Captivate (לשונית ספוטיפיי).';return}
+      $('qOut').textContent='🔄 מעלה ל-Captivate…';const tok=await capToken();
+      const fd=new FormData();fd.append('file',f);const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});const uj=await u.json().catch(()=>({}));
+      const mid=uj?.media?.id||uj?.id;if(!mid)throw new Error('העלאת השמע נכשלה ('+u.status+')');
+      const d=new Date(),pad=x=>String(x).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+      const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title,media_id:mid,date:ds,status:'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
+      const c=await fetch(CAP+'/episodes',{method:'POST',headers:{Authorization:'Bearer '+tok},body:e});const cj=await c.json().catch(()=>({}));const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+')');
+      await setDoc(doc(db,'spQueue',id),{n,title,fileName:id,status:'draft',mediaId:mid,episodeId:eid,err:''});
+      $('qOut').textContent='✅ עלה ל-Captivate כטיוטה. Claude ישלים תמונה ופלייליסט ויפרסם.'}
+  }catch(err){$('qOut').textContent='❌ '+(err.message||err)}finally{$('qGo').disabled=false}});
+window.__kisAuto=autoTitle;
 window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
 
 /* ===== Rav tab ===== */
