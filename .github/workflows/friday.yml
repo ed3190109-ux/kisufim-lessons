@@ -1,0 +1,14 @@
+name: Friday reminder
+on:
+  schedule:
+    - cron: '30 6 * * 5'   # every Friday 08:30 Israel time (winter)
+  workflow_dispatch:
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send push notification (ntfy)
+        run: |
+          curl -s -H "Title: Kisufim - Friday check" -H "Tags: calendar" -H "Click: https://ed3190109-ux.github.io/kisufim-lessons/" \
+            --data-binary "בדיקת יום שישי: לעבור על השבוע הקרוב – תמונות, תיאורים ותזמונים. לחץ לפתיחת האפליקציה." \
+            https://ntfy.sh/kisufim-eca8c63c11
