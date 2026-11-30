@@ -61,6 +61,9 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .lbl{font-weight:700;font-size:18px;line-height:1.3;margin-top:2px}
 .topic{color:var(--mute);font-size:15px;overflow-wrap:anywhere}
 .hol{display:inline-block;font-size:14px;font-weight:700;border-radius:8px;padding:3px 10px;margin-top:6px}
+.hol.info{background:#e3f1ea;color:#1d5a40}
+.spc{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.spc h3{margin:0 0 8px;font-size:17px}.spc ul{margin:0;padding:0;list-style:none}.spc li{padding:7px 0;border-top:1px solid var(--line)}.spc li:first-child{border-top:0}.spc li b{display:block}.spc li small{color:var(--mute)}
 .hol.bad{background:#fde2e0;color:#8a1c12}.hol.warn{background:#fff1c7;color:#6a4b00}
 .plat{display:grid;gap:2px;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .pl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;font-size:14px;background:var(--soft)}
@@ -115,11 +118,12 @@ textarea{min-height:90px;resize:vertical}
   <section id="vBoard">
     <div id="msg"></div>
     <div class="bar">
-      <div class="seg" role="group" aria-label="הצג">
+      <div class="seg" role="group" aria-label="הצג" hidden>
         <button data-p="all" class="on">הכל</button><button data-p="yt">יוטיוב</button><button data-p="sp">ספוטיפיי</button>
       </div>
       <button class="btn" id="addBtn">+ הוסף מועד</button>
     </div>
+    <div id="special"></div>
     <label class="chk"><input type="checkbox" id="showPast"> הצג שבועות קודמים</label>
     <div id="board"><p class="empty">טוען את הלוח…</p></div>
   </section>
@@ -161,9 +165,9 @@ textarea{min-height:90px;resize:vertical}
       <div><label class="f" for="fViews">צפיות</label><input id="fViews" type="number" min="0" inputmode="numeric"></div>
     </div>
     <div class="checks" id="fChecksYt"></div>
-    <h3 style="border-color:var(--sp)">ספוטיפיי</h3>
+    <div hidden><h3 style="border-color:var(--sp)">ספוטיפיי</h3>
     <label class="f" for="fSp">מצב</label><select id="fSp"></select>
-    <div class="checks" id="fChecksSp"></div>
+    <div class="checks" id="fChecksSp"></div></div>
     <label class="f" for="fNotes">הערות</label><textarea id="fNotes"></textarea>
     <div class="acts">
       <button class="btn" id="saveBtn">שמור</button>
@@ -229,7 +233,40 @@ function holiday(dateStr){
   return null;
 }
 
-let db=null,rows=[],editing=null,loaded=false,plat='all';
+/* זמנים מיוחדים – נלמד מהשיעורים שעלו בעבר (2022–2026) */
+const SPECIAL=[
+ ['Elul',1,2,'ראש חודש אלול','בעבר: התוועדות ר"ח אלול וקצרצרים לחודש אלול'],
+ ['Elul',14,26,'הכנה לראש השנה ולאומן','בעבר: שיעור הכנה לר"ה (בני ברק) ושאלות ותשובות על הנסיעה לאומן – מהנצפים ביותר בשנה'],
+ ['Tishri',6,8,'הכנה ליום כיפור','בעבר: שיעור הכנה ליום כיפור (בני ברק / בית שמש)'],
+ ['Tishri',12,14,'הכנה לסוכות','בעבר: העבודה הפנימית בחג הסוכות, לפעמים בשני חלקים'],
+ ['Tishri',16,18,'הילולת רבינו – י"ח תשרי','בעבר: שיעור הילולא – מהנצפים ביותר בשנה'],
+ ['Tishri',24,29,'אחרי החגים','זמן שבו נפתחו בעבר סדרות חדשות'],
+ ['Heshvan',11,11,'הילולת רחל אמנו – י"א חשון','בעבר עלה שיעור להילולא'],
+ ['Kislev',18,24,'הכנה לחנוכה','בעבר: שיעורי הכנה לחנוכה (בני ברק, ירושלים); י"ט כסלו – הילולת המגיד'],
+ ['Kislev',25,30,'חנוכה','בעבר: קצרצר לכל נר וזאת חנוכה'],['Tevet',1,3,'חנוכה','בעבר: קצרצר לכל נר וזאת חנוכה'],
+ ['Tevet',10,10,'הילולת רבי נתן – י\' טבת','בעבר: שיעור הילולא בכמה חלקים'],
+ ['Tevet',12,19,'מסע לאוקראינה','בעבר: סרטון לקראת המסע וסיכום מסע'],
+ ['Shevat',13,15,'ט"ו בשבט','בעבר עלה שיעור לט"ו בשבט'],
+ ['Adar',6,12,'הכנה לפורים','בעבר: שיעורי הכנה לפורים בכמה חלקים – נצפים מאוד'],['Adar II',6,12,'הכנה לפורים','בעבר: שיעורי הכנה לפורים בכמה חלקים – נצפים מאוד'],
+ ['Nisan',1,2,'ראש חודש ניסן','בעבר: התוועדות ר"ח ניסן'],
+ ['Nisan',6,13,'הכנה לליל הסדר','בעבר: שיעורי הכנה לפסח והדרכה מעשית לליל הסדר'],
+ ['Nisan',17,20,'הכנה לשביעי של פסח','בעבר: התוועדות לשביעי של פסח'],
+ ['Iyar',10,17,'הכנה לל"ג בעומר','בעבר: התוועדות ל"ג בעומר; י"ד אייר – פסח שני'],
+ ['Sivan',1,5,'הכנה לשבועות','בעבר: שיעורי הכנה לשבועות (בני ברק, בית שמש, ביתר)'],
+ ['Tamuz',14,15,'הילולת אור החיים – ט"ו תמוז','בעבר עלה שיעור להילולא'],
+ ['Tamuz',17,29,'בין המצרים','בעבר: שיעור בין המצרים'],['Av',1,4,'בין המצרים','בעבר: שיעור בין המצרים'],
+ ['Av',5,5,'הילולת האריז"ל – ה\' אב','בעבר: שיעור מצפת'],
+ ['Av',9,9,'תשעה באב','שיעור הר היעלה – בדרך כלל השיעור הנצפה ביותר בשנה'],
+];
+const specialOn=d=>{if(!HP)return[];const h=hp(d);return SPECIAL.filter(([m,a,b])=>h.m===m&&h.d>=a&&h.d<=b)};
+function renderSpecial(){
+  if(!HP)return;const seen=new Set(),items=[];
+  for(let i=0;i<60;i++){const d=add(today,i);for(const sp of specialOn(d)){const k=sp[3];if(seen.has(k))continue;seen.add(k);items.push([d,sp])}}
+  $('special').innerHTML=items.length?`<div class="spc"><h3>זמנים מיוחדים בחודשיים הקרובים</h3><ul>${items.map(([d,sp])=>`<li><b>${esc(sp[3])}</b><small>מ-${DAYS[d.getDay()]} ${dm(d)} · ${esc(heb(d))} — ${esc(sp[4])}</small></li>`).join('')}</ul></div>`:'';
+}
+
+const SHOW_SP=false;
+let db=null,rows=[],editing=null,loaded=false,plat='yt';
 const opts=Object.entries(ST).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
 $('fYt').innerHTML=opts;$('fSp').innerHTML=opts;
 const ckHtml=l=>l.map(([k,t])=>`<label class="chk"><input type="checkbox" data-k="${k}"> ${t}</label>`).join('');
@@ -243,16 +280,17 @@ function slotHtml(r){
   const views=typeof r.views==='number'?`<span class="meta">צפיות: ${r.views.toLocaleString('he-IL')}</span>`:'';
   const ytRow=`<div class="pl yt"><span class="nm">יוטיוב</span>${pill(r.yt)}<span class="meta">${DAYS[d.getDay()]} 20:45</span>${views}<span class="pn">${cnt(r,CK_YT)}/${CK_YT.length}</span></div>`;
   const spRow=`<div class="pl sp"><span class="nm">ספוטיפיי</span>${pill(r.sp)}<span class="meta">${r.sp==='up'?'באוויר':'בלי תזמון – עולה כשמוכן'}</span><span class="pn">${cnt(r,CK_SP)}/${CK_SP.length}</span></div>`;
-  const list=plat==='all'?CK_YT.concat(CK_SP):plat==='yt'?CK_YT:CK_SP,n=cnt(r,list);
+  const list=!SHOW_SP?CK_YT:plat==='all'?CK_YT.concat(CK_SP):plat==='yt'?CK_YT:CK_SP,n=cnt(r,list);
   return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
-  ${hol?`<span class="hol ${hol[0]}">${esc(hol[1])}</span>`:''}
-  <div class="plat">${plat!=='sp'?ytRow:''}${plat!=='yt'?spRow:''}</div>
+  ${hol?`<span class="hol ${hol[0]}">${esc(hol[1])}</span>`:''}${!hol?specialOn(d).map(sp=>`<span class="hol info">${esc(sp[3])}</span>`).join(' '):''}
+  <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
   ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
 }
 
 function render(){
+  renderSpecial();
   if(!loaded)return;
   const past=$('showPast').checked;
   const list=rows.filter(r=>past||iso(wkStart(pd(r.date)))>=thisWk).sort((a,b)=>a.date<b.date?-1:1);
@@ -312,7 +350,7 @@ $('showPast').addEventListener('change',render);
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plat=b.dataset.p;
   for(const x of document.querySelectorAll('.seg button'))x.classList.toggle('on',x===b);
   try{localStorage.setItem('kis-plat',plat)}catch(_){}render()});
-try{const p=localStorage.getItem('kis-plat');if(p){plat=p;for(const x of document.querySelectorAll('.seg button'))x.classList.toggle('on',x.dataset.p===p)}}catch(_){}
+if(SHOW_SP)try{const p=localStorage.getItem('kis-plat');if(p){plat=p;for(const x of document.querySelectorAll('.seg button'))x.classList.toggle('on',x.dataset.p===p)}}catch(_){}
 
 /* generator */
 function gen(){
