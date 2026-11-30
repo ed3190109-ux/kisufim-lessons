@@ -177,7 +177,7 @@ textarea{min-height:90px;resize:vertical}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ===== להחליף בפרטים מ-Firebase ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyCvp4KT7n8tbJhw1_F3jqdtnnQfvnBooWE",authDomain:"kisufim-lessons.firebaseapp.com",projectId:"kisufim-lessons",storageBucket:"kisufim-lessons.firebasestorage.app",messagingSenderId:"487752207548",appId:"1:487752207548:web:cd9162d3f1dc60b28754b9"};
 {
@@ -357,11 +357,27 @@ let unsub=[];
 $('msg').innerHTML='';
 const loginBox=()=>{$('board').innerHTML='<div class="note"><p>כדי לראות ולערוך את הלוח צריך להתחבר.</p><button class="btn" id="loginBtn">כניסה עם Google</button></div>';
   $('loginBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>{$('msg').innerHTML='<p class="note warn">הכניסה לא הצליחה. נסה שוב.</p>'}))};
+
+/* bulk import of YouTube history: only accepted from YouTube Studio, written only after the signed-in user confirms */
+let pendingYT=null;
+const classify=t=>/שיחות הר"ן|משיחות הר"ן|שיחה [א-ת"']+.*הר"ן/.test(t)?'sichot':/מבערגיר ועני/.test(t)?'bergir':/תורה כ"ה תניינא/.test(t)?'torah25':'other';
+function showYT(){if(!pendingYT)return;$('msg').innerHTML='<div class="note warn">התקבלו <b>'+pendingYT.length+'</b> סרטונים מיוטיוב. להעלות אותם ללוח? <button class="btn" id="ytImp">העלה ללוח</button></div>';
+  $('ytImp').addEventListener('click',importYT)}
+async function importYT(){const b=$('ytImp');b.disabled=true;
+  const byDate=Object.fromEntries(rows.filter(r=>r.id.length===10).map(r=>[r.id,r]));
+  const ops=pendingYT.map(([yid,date,st,views,title])=>{const parts=String(title).split(' | ');const topic=parts.length>1?parts[0]:String(title);const label=parts.length>1?parts.slice(1).join(' | '):'';
+    const body={date,series:classify(title),label,topic,yt:st==='u'?'up':st==='s'?'scheduled':'check',sp:'check',views:+views||0,yid,checks:{ytCover:st!=='p',desc:st!=='p',plReg:false,plPod:false,endScreen:false,spCover:false,captivate:false},notes:st==='p'?'פרטי ביוטיוב':''};
+    const ex=byDate[date];if(ex&&st==='s'&&!ex.yid){body.sp=ex.sp||'check';body.notes=ex.notes||'';return [date,body]}return [yid,body]});
+  try{for(let i=0;i<ops.length;i+=400){const wb=writeBatch(db);for(const [id,body] of ops.slice(i,i+400))wb.set(doc(db,'lessons',id),body);await wb.commit();b.textContent='הועלו '+Math.min(i+400,ops.length)+' מתוך '+ops.length}
+    pendingYT=null;$('msg').innerHTML='<div class="note">✅ הועלו '+ops.length+' סרטונים. סמן "הצג שבועות קודמים" כדי לראות את ההיסטוריה.</div>'}
+  catch(e){b.disabled=false;b.textContent='נסה שוב';console.error(e)}}
+addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.data||e.data.type!=='kis-import'||!Array.isArray(e.data.rows))return;
+  pendingYT=e.data.rows.filter(r=>Array.isArray(r)&&/^[\w-]{11}$/.test(r[0])&&/^\d{4}-\d\d-\d\d$/.test(r[1])).slice(0,3000);e.source?.postMessage({type:'kis-ack',n:pendingYT.length},e.origin);if(auth.currentUser)showYT()});
 window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
-  unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();if(snap.empty)showImport()},
+  unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();if(snap.empty&&!pendingYT)showImport();showYT()},
     ()=>{loaded=true;rows=[];$('msg').innerHTML='<p class="note warn">אין לחשבון הזה הרשאה ללוח. <button class="btn ghost" id="outBtn">התנתק</button></p>';$('outBtn')?.addEventListener('click',()=>signOut(auth));render()}));
   unsub.push(onSnapshot(doc(db,'settings','brand'),s=>{const v=s.exists()?String((s.data()||{}).logoUrl||''):'';
     if(v.startsWith('https://')){const img=new Image();img.alt='כיסופים';img.src=v;const l=$('logo');l.textContent='';l.appendChild(img)}},()=>{}));
