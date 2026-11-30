@@ -54,6 +54,7 @@ details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .bellh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.bellh .btn{min-height:34px;padding:6px 10px;font-size:13px}
 .ntf{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--line);text-align:start;font-size:15px}.ntf a{color:inherit}.ntf .i{font-size:20px;flex:none}.ntf small{display:block;color:var(--mute)}
 .top{position:relative}.brand{display:flex;align-items:center}
+body.team .stats{display:none!important}
 body.team #tLib,body.team #tYt,body.team #tSp,body.team #tNew,body.team #addBtn{display:none!important}
 .tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:700px){
@@ -196,9 +197,8 @@ textarea{min-height:90px;resize:vertical}
 
   <section id="vRav" class="gen" hidden>
     <h2>אזור הרב</h2>
-    <p class="small">כאן רואים מה חסר לנו, ומעלים שיעורים ישר לתיקייה הנכונה בדרייב.</p>
-    <h3>מה חסר לנו</h3>
-    <p class="small">לוחצים על סדרה כדי לראות בדיוק אילו שיעורים חסרים, ומה חסר בכל אחד: 🎧 אודיו או 🎬 וידאו. ליד כל שיעור אפשר לצרף את הקובץ.</p>
+    <h3>שיעורים חסרים – להשלים</h3>
+    <p class="small">לוחצים על התיקייה, ובכל שיעור לוחצים <b>📎 צרף קובץ</b>. הקובץ עולה ישר לתיקייה הנכונה בדרייב.</p>
     <div id="ravMissing"></div>
     <h3>העלאת שיעור לדרייב</h3>
     <div class="ytc">
@@ -729,13 +729,17 @@ window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:yt
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
+const hebN=n=>{const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let o='';if(n%100===15||n%100===16){o=hebN(n-n%100).replace(/["']/g,'');o+=n%100===15?'טו':'טז';return gersh(o)}for(const[v,c]of H)while(n>=v){o+=c;n-=v}return gersh(o)};
+const MISS_DEF=(()=>{const L=[];const add=(n,part)=>L.push({id:'d'+n+(part?'_'+part:''),series:'שיחות הר"ן',item:'שיחה '+hebN(n)+(part?' '+part:''),kind:'audio',order:n*10+(part?+part:0),def:true});
+  for(let n=31;n<=50;n++)add(n);for(let n=55;n<=140;n++)add(n);add(141,'01');return L})();
+let missRaw=[];
 let missItems=[],ravPath=[],ravTok=null,ravExp=0,ravPend=null;
 const ravLive=()=>(ravTok&&ravExp>Date.now());
 const KIND={audio:'<span class="tag">🎧 חסר אודיו</span>',video:'<span class="tag">🎬 חסר וידאו</span>',both:'<span class="tag">🎧🎬 חסר אודיו ווידאו</span>'};
 function ravRender(){const g={};for(const m of missItems){const k=m.series||'אחר';(g[k]=g[k]||[]).push(m)}
   const keys=Object.keys(g).sort((a,b)=>a.localeCompare(b,'he'));
   $('ravMissing').innerHTML=keys.length?keys.map(k=>{const L=g[k].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));
-    return `<details class="ytc"><summary><b>${esc(k)}</b> – חסרים ${L.length} שיעורים</summary>${L.map(m=>`<div class="lrow"><span class="nm">${esc(m.item||m.title)} ${KIND[m.kind]||''}${m.where?` <small>· שמור ב: ${esc(m.where)}</small>`:''}</span><button class="btn ghost" data-att="${m.id}">📎 צרף קובץ</button><button class="btn ghost" data-mdel="${m.id}" title="להוריד מהרשימה">נמצא ✓</button></div>`).join('')}</details>`}).join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>';
+    return `<details class="ytc" open><summary><b>📁 ${esc(k)}</b> – חסרים ${L.length} שיעורים</summary>${L.map(m=>`<div class="lrow"><span class="nm">${esc(m.item||m.title)} ${KIND[m.kind]||''}${m.where?` <small>· שמור ב: ${esc(m.where)}</small>`:''}</span><button class="btn ghost" data-att="${m.id}">📎 צרף קובץ</button><button class="btn ghost" data-mdel="${m.id}" title="להוריד מהרשימה">נמצא ✓</button></div>`).join('')}</details>`}).join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>';
   $('ravState').textContent=ravLive()?'✅ הדרייב מחובר להעלאה':'⬜ לחץ "חבר את הדרייב להעלאה"'}
 async function ravConnect(){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');const r=await signInWithPopup(auth,p);ravTok=GoogleAuthProvider.credentialFromResult(r).accessToken;ravExp=Date.now()+55*60e3;ravRender();ravDirs()}
 const rapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+ravTok,...(opt.headers||{})}});if(r.status===401){ravExp=0;ravRender();throw new Error('החיבור לדרייב פג – לחץ "חבר" שוב')}return r};
@@ -762,7 +766,7 @@ $('ravUp').addEventListener('click',async()=>{const fs=[...$('ravFiles').files];
     $('ravOut').textContent='✅ עלו לדרייב: '+done.join(', ');$('ravFiles').value=''}catch(e){$('ravOut').textContent='❌ '+e.message+(done.length?' (עלו: '+done.join(', ')+')':'')}finally{$('ravUp').disabled=false}});
 $('mAdd').addEventListener('click',async()=>{const item=$('mTitle').value.trim(),series=$('mSeries').value.trim();if(!item||!series)return;
   await setDoc(doc(db,'missing','m'+Date.now()),{series,item,kind:$('mKind').value,where:$('mWhere').value,link:'',n:Date.now()});$('mTitle').value=''});
-$('ravMissing').addEventListener('click',async e=>{const d=e.target.closest('[data-mdel]');if(d){if(confirm('לסמן שנמצא ולהוריד מהרשימה?'))await deleteDoc(doc(db,'missing',d.dataset.mdel));return}
+$('ravMissing').addEventListener('click',async e=>{const d=e.target.closest('[data-mdel]');if(d){if(confirm('לסמן שנמצא ולהוריד מהרשימה?')){const id=d.dataset.mdel;if(MISS_DEF.some(x=>x.id===id))await setDoc(doc(db,'missing',id),{found:true},{merge:true});else await deleteDoc(doc(db,'missing',id))}return}
   const a=e.target.closest('[data-att]');if(!a)return;const m=missItems.find(x=>x.id===a.dataset.att);ravPend=m.id;
   const dir=SERIES_DIR[m.series];if(dir&&ravLive()){ravPath=[[dir,m.series]];await ravDirs()}
   $('ravTarget').innerHTML+=` <br>מצרפים קובץ עבור: <b>${esc(m.series+' – '+(m.item||m.title))}</b>`;$('ravFiles').scrollIntoView({behavior:'smooth',block:'center'});if(!ravLive())$('ravOut').textContent='קודם לחץ "חבר את הדרייב להעלאה".'});
@@ -795,7 +799,8 @@ onAuthStateChanged(auth,u=>{
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
-  unsub.push(onSnapshot(collection(db,'missing'),q=>{missItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));ravRender();bellRender()}));
+  unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
+  missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].filter(d=>!d.found).sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));ravRender();bellRender()}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
   if(drvLive()&&ytOk)ytPlaylists().then(ytRender).catch(()=>{});
   unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();bellRender();if(snap.empty&&!pendingYT)showImport();showYT()},
