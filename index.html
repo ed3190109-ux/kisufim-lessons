@@ -112,7 +112,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat"><b id="cMiss">–</b><span>חסרים ב-4 השבועות הקרובים</span></div>
     <div class="stat"><b id="cHol">–</b><span>מועדים שנופלים על חג</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard">לוח שבועי</a><a href="#new" id="tNew">שיעור חדש</a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard">לוח שבועי</a><a href="#new" id="tNew">שיעור חדש</a><a href="#sp" id="tSp">ספוטיפיי</a></nav>
 </header>
 
 <main>
@@ -127,6 +127,21 @@ textarea{min-height:90px;resize:vertical}
     <div id="special"></div>
     <label class="chk"><input type="checkbox" id="showPast"> הצג שבועות קודמים</label>
     <div id="board"><p class="empty">טוען את הלוח…</p></div>
+  </section>
+
+  <section id="vSp" class="gen" hidden>
+    <h2>העלאה אוטומטית לספוטיפיי</h2>
+    <p class="small">המערכת לוקחת כל שיחה מהדרייב ומעלה אותה ל-Captivate (פודקאסט "הרב דוד גבירצמן – כיסופים") כטיוטה. Claude מוסיף תמונה ופלייליסט ומפרסם.</p>
+    <h3>חיבור חד-פעמי</h3>
+    <div class="two">
+      <div><label class="f" for="cvUser">Captivate – User ID</label><input id="cvUser" type="text" autocomplete="off"></div>
+      <div><label class="f" for="cvKey">Captivate – API Key</label><input id="cvKey" type="password" autocomplete="off"></div>
+    </div>
+    <div class="acts"><button class="btn" id="cvSave">שמור פרטי Captivate</button><button class="btn ghost" id="drvBtn">חבר את הדרייב</button></div>
+    <p class="small" id="spState"></p>
+    <h3>תור העלאות</h3>
+    <div class="acts"><button class="btn" id="spRun">העלה את כל הממתינים</button></div>
+    <div id="spList"></div>
   </section>
 
   <section id="vNew" class="gen" hidden>
@@ -400,7 +415,7 @@ document.querySelector('.gen').addEventListener('click',async e=>{const b=e.targ
 gen();
 
 /* routing */
-function route(){const n=location.hash==='#new';$('vNew').hidden=!n;$('vBoard').hidden=n;$('tNew').classList.toggle('on',n);$('tBoard').classList.toggle('on',!n)}
+function route(){const n=location.hash==='#new',p=location.hash==='#sp';$('vNew').hidden=!n;$('vSp').hidden=!p;$('vBoard').hidden=n||p;$('tNew').classList.toggle('on',n);$('tSp').classList.toggle('on',p);$('tBoard').classList.toggle('on',!n&&!p)}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
@@ -434,10 +449,43 @@ if(location.hash.startsWith('#kisimport=')){try{const b=atob(decodeURIComponent(
 else{try{const p=sessionStorage.getItem('kisPending');if(p)pendingYT=JSON.parse(p)}catch(e){}}
 addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.data||e.data.type!=='kis-import'||!Array.isArray(e.data.rows))return;
   pendingYT=e.data.rows.filter(r=>Array.isArray(r)&&/^[\w-]{11}$/.test(r[0])&&/^\d{4}-\d\d-\d\d$/.test(r[1])).slice(0,3000);e.source?.postMessage({type:'kis-ack',n:pendingYT.length},e.origin);if(auth.currentUser)showYT()});
+
+/* ===== Spotify (Captivate) auto-upload ===== */
+const CAP_SHOW='81d60823-52fa-4432-96b4-512d798912a9',CAP='https://api.captivate.fm';
+const NOTES=['------------------','','להצטרפות לקבוצת הוואטסאפ:','https://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2','','לשותפות בהפצת שיעורי הרב שליט"א:','https://nedar.im/DrRg','','להצטרפות לקבלת הגיליון השבועי \'קרוב השם\' במייל:','https://lp.vp4.me/khna','','לשמיעת שיעורים וקבלת עדכונים:','02-664-6201','','לפניות ושאלות:','k6646201@gmail.com'];
+const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</p>').join('');
+let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false;
+try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
+function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
+function spRender(){$('spList').innerHTML=spItems.length?spItems.map(it=>`<div class="note" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small></div>`).join(''):'<p class="empty">התור ריק.</p>';spState()}
+async function drvConnect(){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive.readonly');p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
+  const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp}))}catch(_){}spState()}
+async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
+async function spOne(it,tok){
+  await setDoc(doc(db,'spQueue',it.id),{status:'working',err:''},{merge:true});
+  const a=await fetch('https://www.googleapis.com/drive/v3/files/'+it.audioId+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+drvTok}});
+  if(!a.ok)throw new Error('הורדה מהדרייב נכשלה ('+a.status+')');const blob=await a.blob();
+  const fd=new FormData();fd.append('file',new File([blob],(it.fileName||it.id)+'.mp3',{type:'audio/mpeg'}));
+  const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});const uj=await u.json().catch(()=>({}));
+  const mid=uj?.media?.id||uj?.id;if(!mid)throw new Error('העלאת השמע נכשלה ('+u.status+') '+JSON.stringify(uj).slice(0,150));
+  const d=new Date(),pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+  const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
+  const c=await fetch(CAP+'/episodes',{method:'POST',headers:{Authorization:'Bearer '+tok},body:e});const cj=await c.json().catch(()=>({}));
+  const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
+  await setDoc(doc(db,'spQueue',it.id),{status:'draft',mediaId:mid,episodeId:eid,err:''},{merge:true})}
+async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if(!drvTok||drvExp<Date.now()){alert('צריך לחבר את הדרייב');return}
+  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.status==='pending'||i.status==='error')){try{await spOne(it,tok)}catch(err){await setDoc(doc(db,'spQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}
+  catch(err){$('spState').textContent='❌ '+(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
+$('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
+$('drvBtn').addEventListener('click',()=>drvConnect().catch(e=>{$('spState').textContent='❌ '+e.message}));
+$('spRun').addEventListener('click',spRun);
+window.__kisSp={run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
+  unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
+  unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
   unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();if(snap.empty&&!pendingYT)showImport();showYT()},
     ()=>{loaded=true;rows=[];$('msg').innerHTML='<p class="note warn">אין לחשבון הזה הרשאה ללוח. <button class="btn ghost" id="outBtn">התנתק</button></p>';$('outBtn')?.addEventListener('click',()=>signOut(auth));render()}));
   unsub.push(onSnapshot(doc(db,'settings','brand'),s=>{const v=s.exists()?String((s.data()||{}).logoUrl||''):'';
