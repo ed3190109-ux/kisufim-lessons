@@ -797,7 +797,7 @@ window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
-  const isAdmin=(u.email||'').toLowerCase()==='ed3190109@gmail.com';document.body.classList.toggle('team',!isAdmin);
+  const isAdmin=['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com'].includes((u.email||'').toLowerCase());document.body.classList.toggle('team',!isAdmin);
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
