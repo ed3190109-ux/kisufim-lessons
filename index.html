@@ -708,7 +708,9 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
   const dr=spItems.filter(i=>i.status==='draft').length;if(dr)L.push(['🎧',`${dr} פרקים בספוטיפיי מחכים לתמונה ופרסום`,'','#sp',1]);
   for(const it of spItems.filter(i=>i.status==='error'))L.push(['❌','העלאה לספוטיפיי נכשלה',it.title,'#sp',3]);
   if(missItems.length)L.push(['📋',`${missItems.length} שיעורים חסרים ברשימה`,'אזור הרב','#rav',0]);
-  for(const m of ntfMsgs)L.unshift(['💬',m.title,m.body||'',m.link||'#board',m.at>ntfSeen?2:0,m.at]);
+  if(now.getDay()===5){const wk=rows.filter(r=>r.id.length===10&&r.date>=tod&&r.date<=in7);const need=wk.filter(r=>r.yt!=='scheduled'&&r.yt!=='up').length;
+    L.unshift(['📅','בדיקת יום שישי',need?`${need} מועדים בשבוע הקרוב עוד לא מוכנים – לבדוק תמונות, תיאורים ותזמונים`:'לעבור על השבוע הקרוב: תמונות, תיאורים ותזמונים','#board',+(localStorage.getItem('kisFri')!==tod)*2])}
+  for(const m of ntfMsgs.filter(m=>!m.showFrom||m.showFrom<=tod))L.unshift(['💬',m.title,m.body||'',m.link||'#board',m.done?0:2,m.at]);
   return L}
 function bellRender(){if(!$('bellList'))return;const L=ntfBuild();const urgent=L.filter(x=>x[4]>=2).length;
   $('bellN').hidden=!urgent;$('bellN').textContent=urgent;
@@ -717,7 +719,7 @@ function bellRender(){if(!$('bellList'))return;const L=ntfBuild();const urgent=L
   if('Notification' in window&&Notification.permission==='granted'){const k='kisPushed';let done={};try{done=JSON.parse(localStorage.getItem(k)||'{}')}catch(_){}
     for(const [i,t,sub,,lvl] of L.filter(x=>x[4]>=2)){const key=t+sub;if(done[key])continue;done[key]=1;navigator.serviceWorker?.ready.then(r=>r.showNotification('כיסופים: '+t,{body:sub,icon:'icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
     try{localStorage.setItem(k,JSON.stringify(done))}catch(_){}}}
-$('bellBtn').addEventListener('click',e=>{e.stopPropagation();const p=$('bellPanel');p.hidden=!p.hidden;$('bellBtn').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){ntfSeen=Date.now();try{localStorage.setItem('kisSeen',ntfSeen)}catch(_){}bellRender()}});
+$('bellBtn').addEventListener('click',e=>{e.stopPropagation();const p=$('bellPanel');p.hidden=!p.hidden;$('bellBtn').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){ntfSeen=Date.now();try{localStorage.setItem('kisSeen',ntfSeen);if(new Date().getDay()===5)localStorage.setItem('kisFri',new Date(today).toISOString().slice(0,10))}catch(_){}bellRender()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#bellPanel,#bellBtn'))$('bellPanel').hidden=true});
 $('bellList').addEventListener('click',()=>{$('bellPanel').hidden=true});
 $('bellPush').addEventListener('click',async()=>{const r=await Notification.requestPermission();bellRender();if(r==='granted')navigator.serviceWorker?.ready.then(x=>x.showNotification('כיסופים',{body:'ההתראות במכשיר פועלות ✓',icon:'icon-192.png'}))});
@@ -739,7 +741,7 @@ const rapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authoriz
 async function ravDirs(){if(!ravLive()){$('ravDirs').innerHTML='';$('ravCrumbs').innerHTML='';$('ravTarget').textContent='';return}
   $('ravCrumbs').innerHTML='<button data-i="-1">🏠 ראשי</button>'+ravPath.map((p,i)=>`<button data-i="${i}">${esc(p[1])}</button>`).join('');
   $('ravTarget').innerHTML=ravPath.length?'הקבצים יעלו אל: <b>'+esc(ravPath.map(p=>p[1]).join(' › '))+'</b>':'בחר תיקייה.';
-  if(!ravPath.length){$('ravDirs').innerHTML=LIB_ROOTS.map(([id,n])=>`<div class="lrow"><span class="nm">📁 <a href="#rav" data-dir="${id}" data-n="${esc(n)}">${esc(n)}</a></span></div>`).join('');return}
+  if(!ravPath.length){$('ravDirs').innerHTML=[['root','הדרייב שלי'],...LIB_ROOTS].map(([id,n])=>`<div class="lrow"><span class="nm">📁 <a href="#rav" data-dir="${id}" data-n="${esc(n)}">${esc(n)}</a></span></div>`).join('');return}
   const q=encodeURIComponent(`'${ravPath[ravPath.length-1][0]}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`);
   const j=await (await rapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
   $('ravDirs').innerHTML=(j.files||[]).sort(natCmp).map(f=>`<div class="lrow"><span class="nm">📁 <a href="#rav" data-dir="${f.id}" data-n="${esc(f.name)}">${esc(f.name)}</a></span></div>`).join('')||'<p class="small">אין תתי-תיקיות.</p>'}
