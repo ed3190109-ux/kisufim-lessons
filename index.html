@@ -32,7 +32,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stat b{display:block;font-size:22px;line-height:1.15;color:#fff}
 .stat span{font-size:14px;color:#d9c48e}
 .stat.next{flex:2 1 260px}.stat.next b{font-size:18px}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tabs a{white-space:nowrap}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);flex-wrap:wrap}.lrow .nm{flex:1;min-width:180px;text-align:start}.lrow button{min-height:36px;padding:6px 12px}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.crumbs button{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;color:var(--ink)}
+.ytc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;text-align:start}.ytc textarea{min-height:140px}.ytc .bar2{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.ytc .bar2 i{display:block;height:100%;background:var(--green)}
 .tabs a{color:#e9dfc2;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px}
 .tabs a.on{background:var(--bg);color:var(--ink)}
 main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
@@ -112,7 +115,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat"><b id="cMiss">–</b><span>חסרים ב-4 השבועות הקרובים</span></div>
     <div class="stat"><b id="cHol">–</b><span>מועדים שנופלים על חג</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard">לוח שבועי</a><a href="#new" id="tNew">שיעור חדש</a><a href="#sp" id="tSp">ספוטיפיי</a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard">לוח שבועי</a><a href="#lib" id="tLib">ספרייה</a><a href="#yt" id="tYt">יוטיוב</a><a href="#sp" id="tSp">ספוטיפיי</a><a href="#rav" id="tRav">לרב</a><a href="#new" id="tNew">שיעור חדש</a></nav>
 </header>
 
 <main>
@@ -142,6 +145,40 @@ textarea{min-height:90px;resize:vertical}
     <h3>תור העלאות</h3>
     <div class="acts"><button class="btn" id="spRun">העלה את כל הממתינים</button></div>
     <div id="spList"></div>
+  </section>
+
+  <section id="vLib" class="gen" hidden>
+    <h2>ספרייה – כל השיעורים בדרייב</h2>
+    <p class="small">מסודר בדיוק כמו התיקיות בדרייב. בוחרים שיעור ושולחים אותו לתור: שמע → ספוטיפיי, וידאו → יוטיוב.</p>
+    <div class="acts"><div class="seg" role="group" aria-label="סוג"><button data-k="audio" class="on">🎧 אודיו (ספוטיפיי)</button><button data-k="video">🎬 וידאו (יוטיוב)</button></div><button class="btn ghost" id="libConn">חבר את הדרייב</button></div>
+    <div class="crumbs" id="libCrumbs"></div>
+    <div id="libList"><p class="empty">צריך לחבר את הדרייב.</p></div>
+  </section>
+
+  <section id="vYt" class="gen" hidden>
+    <h2>העלאה ליוטיוב ישר מהדרייב</h2>
+    <p class="small">בלי הורדה למחשב: הסרטון עובר מהדרייב ליוטיוב בחלקים. מוסיפים שיעורים מלשונית "ספרייה". לכל שיעור: כותרת, תיאור, תמונה, פלייליסטים ותזמון. יוטיוב מאפשר בערך 6 העלאות ביום.</p>
+    <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
+    <p class="small" id="ytState"></p>
+    <div id="ytList"></div>
+  </section>
+
+  <section id="vRav" class="gen" hidden>
+    <h2>לרב – חומרים ושיעורים חסרים</h2>
+    <p class="small">קישורים לתיקיות בדרייב, ורשימת השיעורים שחסרים לנו (אודיו או וידאו) ואיפה הם שמורים – דרייב או כונן 1 / 2 / 3.</p>
+    <h3>תיקיות בדרייב</h3>
+    <div id="ravFolders"></div>
+    <h3>שיעורים חסרים</h3>
+    <div class="two">
+      <div><label class="f" for="mTitle">שיעור</label><input id="mTitle" type="text" placeholder='למשל: שיחות הר"ן ל"א'></div>
+      <div><label class="f" for="mKind">מה חסר</label><select id="mKind"><option value="audio">אודיו (ספוטיפיי)</option><option value="video">וידאו (יוטיוב)</option><option value="both">שניהם</option></select></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="mWhere">איפה שמור</label><select id="mWhere"><option value="">לא ידוע</option><option>דרייב</option><option>כונן 1</option><option>כונן 2</option><option>כונן 3</option></select></div>
+      <div><label class="f" for="mLink">קישור (אם יש)</label><input id="mLink" type="text" placeholder="https://drive.google.com/..."></div>
+    </div>
+    <div class="acts"><button class="btn" id="mAdd">הוסף לרשימה</button></div>
+    <div id="ravMissing"></div>
   </section>
 
   <section id="vNew" class="gen" hidden>
@@ -409,13 +446,14 @@ function gen(){
 }
 for(const id of['gSer','gNum','gTopic','gSubt','gOpen','gPts'])$(id).addEventListener('input',gen);
 $('gSer').addEventListener('change',()=>{$('gSubt').value=$('gSer').value==='torah25'?'אמנות ההתבודדות':'';gen()});
-document.querySelector('.gen').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+$('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
   try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='הועתק ✓'}catch(_){b.textContent='סמן והעתק ידנית'}
   setTimeout(()=>b.textContent='העתק',1800)});
 gen();
 
 /* routing */
-function route(){const n=location.hash==='#new',p=location.hash==='#sp';$('vNew').hidden=!n;$('vSp').hidden=!p;$('vBoard').hidden=n||p;$('tNew').classList.toggle('on',n);$('tSp').classList.toggle('on',p);$('tBoard').classList.toggle('on',!n&&!p)}
+const VIEWS={'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen()}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
@@ -458,8 +496,110 @@ let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
 function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
 function spRender(){$('spList').innerHTML=spItems.length?spItems.map(it=>`<div class="note" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small></div>`).join(''):'<p class="empty">התור ריק.</p>';spState()}
-async function drvConnect(){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive.readonly');p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
-  const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp}))}catch(_){}spState()}
+async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive.readonly');
+  if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
+  p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
+  const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;
+  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true)}
+let ytOk=false;try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now())ytOk=!!t.yt}catch(_){}
+const drvLive=()=>drvTok&&drvExp>Date.now();
+const gapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
+
+/* ===== Library (Drive browser) ===== */
+const LIB_ROOTS=[['1ZIs5NYHCaDBNXnuxjPOfd7Y4_aeG6Kak','מאגר שיעורי כיסופים'],['1YJpXoOqb-qbUXVLyccA8Rw4bmQT5vyn1','שיעורים חדשים להעלאה']];
+let libKind='audio',libPath=[],libCache={};
+const natCmp=(a,b)=>a.name.localeCompare(b.name,'he',{numeric:true});
+async function libLoad(id){if(libCache[id])return libCache[id];let out=[],tok='';
+  do{const q=encodeURIComponent(`'${id}' in parents and trashed=false`);const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,size,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true${tok?'&pageToken='+tok:''}`);
+    const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat(j.files||[]);tok=j.nextPageToken||''}while(tok);
+  return libCache[id]=out}
+const fmtSize=n=>n>1e9?(n/1e9).toFixed(1)+'GB':(n/1e6).toFixed(0)+'MB';
+const cleanName=n=>n.replace(/\.(mp3|mp4|mov|m4a|wav|MP3|MP4|MOV)$/,'').replace(/^\d+\s+/,'').trim();
+async function libOpen(force){if(!drvLive()){$('libList').innerHTML='<p class="empty">צריך לחבר את הדרייב (כפתור למעלה).</p>';$('libCrumbs').innerHTML='';return}
+  if(force===true)libCache={};
+  $('libCrumbs').innerHTML='<button data-i="-1">🏠 ראשי</button>'+libPath.map((p,i)=>`<button data-i="${i}">${esc(p[1])}</button>`).join('');
+  if(!libPath.length){$('libList').innerHTML=LIB_ROOTS.map(([id,n])=>`<div class="lrow"><span class="nm">📁 <a href="#lib" data-open="${id}" data-n="${esc(n)}">${esc(n)}</a></span></div>`).join('');return}
+  $('libList').innerHTML='<p class="empty">טוען…</p>';
+  try{const items=await libLoad(libPath[libPath.length-1][0]);const dirs=items.filter(f=>f.mimeType==='application/vnd.google-apps.folder').sort(natCmp);
+    const files=items.filter(f=>libKind==='audio'?/^audio\//.test(f.mimeType):/^video\//.test(f.mimeType)).sort(natCmp);
+    const inSp=new Set(spItems.map(i=>i.audioId)),inYt=new Set(ytItems.map(i=>i.videoId));
+    $('libList').innerHTML=(dirs.map(f=>`<div class="lrow"><span class="nm">📁 <a href="#lib" data-open="${f.id}" data-n="${esc(f.name)}">${esc(f.name)}</a></span></div>`).join('')+
+      files.map(f=>{const queued=libKind==='audio'?inSp.has(f.id):inYt.has(f.id);return `<div class="lrow"><span class="nm">${libKind==='audio'?'🎧':'🎬'} ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}</small></span>${queued?'<small>✅ בתור</small>':`<button class="btn" data-q="${f.id}" data-n="${esc(f.name)}" data-s="${f.size||0}">${libKind==='audio'?'לתור ספוטיפיי':'לתור יוטיוב'}</button>`}<a class="small" href="${esc(f.webViewLink||'')}" target="_blank" rel="noopener">פתח בדרייב</a></div>`}).join(''))||'<p class="empty">אין כאן '+(libKind==='audio'?'קבצי שמע':'סרטונים')+'.</p>'}
+  catch(e){$('libList').innerHTML='<p class="note warn">שגיאה: '+esc(e.message)+'</p>'}}
+window.__libOpen=libOpen;
+$('libList').addEventListener('click',async e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();libPath.push([a.dataset.open,a.dataset.n]);libOpen();return}
+  const b=e.target.closest('[data-q]');if(!b)return;const title=prompt('כותרת לשיעור (אפשר לתקן):',cleanName(b.dataset.n));if(!title)return;b.disabled=true;
+  const id=(libKind==='audio'?'a_':'v_')+b.dataset.q.slice(0,20);const n=Date.now();
+  if(libKind==='audio')await setDoc(doc(db,'spQueue',id),{n,title,audioId:b.dataset.q,fileName:id,status:'pending',err:''});
+  else await setDoc(doc(db,'ytQueue',id),{n,title,videoId:b.dataset.q,size:+b.dataset.s||0,desc:'',thumbId:'',playlists:[],publishAt:'',status:'draft',err:''});
+  b.outerHTML='<small>✅ נוסף לתור</small>'});
+$('libCrumbs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;libPath=libPath.slice(0,+b.dataset.i+1);libOpen()});
+document.querySelector('#vLib .seg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;libKind=b.dataset.k;document.querySelectorAll('#vLib .seg button').forEach(x=>x.classList.toggle('on',x===b));libOpen()});
+$('libConn').addEventListener('click',()=>drvConnect(true).catch(err=>alert(err.message)));
+
+/* ===== YouTube upload from Drive ===== */
+const YT_TAGS=['רב','דוד','גבירצמן','חסידות','נשמה','התחדשות','רבי','נחמן','מברסלב','רבי נחמן מברסלב','צדיקים','יהדות','הרב','כיסופים','ברסלב','צדיק','אומן','שמחה','נפש'];
+const YT_LINKS='------------------\nלהצטרפות לקבוצת הוואטסאפ:\nhttps://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2\n\nלשותפות בהפצת שיעורי הרב שליט"א:\nhttps://nedar.im/DrRg\n\nלשמיעת שיעורים וקבלת עדכונים:\n02-664-6201\n\nלקבלת גיליון \'קרוב השם\' למייל מידי שבוע ניתן לבקש במייל:\nk6646201@gmail.com';
+let ytItems=[],ytBusy=false,ytPls=null,ytProg={};
+function ytState(){if($('ytState'))$('ytState').textContent=drvLive()&&ytOk?'✅ מחובר לדרייב וליוטיוב':'⬜ לא מחובר – לחץ "חבר את הדרייב + יוטיוב"'}
+async function ytPlaylists(){if(ytPls)return ytPls;let out=[],tok='';do{const r=await gapi('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50'+(tok?'&pageToken='+tok:''));const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat((j.items||[]).map(p=>[p.id,p.snippet.title]));tok=j.nextPageToken||''}while(tok);return ytPls=out.sort((a,b)=>a[1].localeCompare(b[1],'he'))}
+const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה'};
+const toLocal=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+function ytRender(){ytState();if(!$('ytList'))return;
+  $('ytList').innerHTML=ytItems.length?ytItems.map(it=>{const lock=it.status==='working'||it.status==='done';const pr=ytProg[it.id];
+    return `<div class="ytc" data-id="${it.id}"><b>${esc(it.title)}</b> <small>${YST[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}${it.ytId?` · <a href="https://studio.youtube.com/video/${esc(it.ytId)}/edit" target="_blank" rel="noopener">פתח ביוטיוב</a>`:''}</small>
+    ${pr!=null?`<div class="bar2"><i style="width:${pr}%"></i></div><small>${pr}%</small>`:''}
+    ${lock?'':`<label class="f">כותרת</label><input type="text" data-f="title" value="${esc(it.title)}">
+    <label class="f">תיאור (בלוק הקישורים מתווסף לבד אם חסר)</label><textarea data-f="desc">${esc(it.desc||'')}</textarea>
+    <div class="two"><div><label class="f">תזמון (ריק = פרטי)</label><input type="datetime-local" data-f="publishAt" value="${toLocal(it.publishAt)}"></div>
+    <div><label class="f">תמונה (קישור לקובץ בדרייב)</label><input type="text" data-f="thumbId" value="${esc(it.thumbId||'')}" placeholder="https://drive.google.com/file/d/..."></div></div>
+    <label class="f">פלייליסטים</label><div data-pl>${ytPls?ytPls.map(([id,t])=>`<label class="chk"><input type="checkbox" value="${id}" ${(it.playlists||[]).includes(id)?'checked':''}> ${esc(t)}</label>`).join(''):'<small>מתחברים כדי לראות את הפלייליסטים</small>'}</div>
+    <div class="acts"><button class="btn ghost" data-save>שמור</button><button class="btn" data-go>שמור והעלה</button><button class="btn ghost" data-del>הסר מהתור</button></div>`}</div>`}).join(''):'<p class="empty">התור ריק. מוסיפים מלשונית "ספרייה" → וידאו.</p>'}
+function ytRead(card){const v=f=>card.querySelector(`[data-f="${f}"]`)?.value||'';const th=v('thumbId').trim();const m=th.match(/[-\w]{25,}/);
+  const pa=v('publishAt');return {title:v('title').trim(),desc:v('desc'),publishAt:pa?new Date(pa).toISOString():'',thumbId:m?m[0]:'',playlists:[...card.querySelectorAll('[data-pl] input:checked')].map(i=>i.value)}}
+$('ytList').addEventListener('click',async e=>{const card=e.target.closest('.ytc');if(!card)return;const id=card.dataset.id;
+  if(e.target.closest('[data-del]')){if(confirm('להסיר את השיעור מהתור? (לא נמחק כלום מהדרייב או מיוטיוב)'))await deleteDoc(doc(db,'ytQueue',id));return}
+  if(e.target.closest('[data-save]')||e.target.closest('[data-go]')){const d=ytRead(card);if(!d.title){alert('חסרה כותרת');return}
+    await setDoc(doc(db,'ytQueue',id),{...d,status:'ready'},{merge:true});if(e.target.closest('[data-go]'))ytRun([id])}});
+async function ytUploadOne(it){
+  if(!drvLive()||!ytOk)throw new Error('צריך לחבר את הדרייב + יוטיוב');
+  const upd=o=>setDoc(doc(db,'ytQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
+  let size=+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
+  let url=it.uploadUrl,off=0;
+  if(url){const r=await gapi(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(r.status===308){const rg=r.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(r.ok){const j=await r.json();return ytFinish(it,j.id,upd)}else url=''}
+  if(!url){let desc=(it.desc||'').trim();if(!desc.includes('nedar.im'))desc=(desc?desc+'\n\n\n\n':'')+YT_LINKS;
+    const meta={snippet:{title:it.title.slice(0,100),description:desc,tags:YT_TAGS,categoryId:'27',defaultLanguage:'he',defaultAudioLanguage:'he'},status:{privacyStatus:'private',selfDeclaredMadeForKids:false,license:'youtube',embeddable:true,publicStatsViewable:true,...(it.publishAt&&new Date(it.publishAt)>new Date()?{publishAt:it.publishAt}:{})}};
+    const r=await gapi('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Length':String(size),'X-Upload-Content-Type':'video/*'},body:JSON.stringify(meta)});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error('יוטיוב סירב: '+(j?.error?.message||r.status))}
+    url=r.headers.get('Location');if(!url)throw new Error('לא התקבלה כתובת העלאה');await upd({uploadUrl:url})}
+  const CH=64*1024*1024;
+  while(off<size){const end=Math.min(off+CH,size)-1;
+    const d=await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${end}`}});
+    if(!d.ok&&d.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+d.status+')');const buf=await d.arrayBuffer();
+    const p=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${off+buf.byteLength-1}/${size}`},body:buf});
+    if(p.status===308){const rg=p.headers.get('Range');off=rg?+rg.split('-')[1]+1:off+buf.byteLength}
+    else if(p.ok){const j=await p.json();ytProg[it.id]=100;return ytFinish(it,j.id,upd)}
+    else{await upd({status:'paused',err:'ההעלאה נעצרה ('+p.status+') – לחץ שוב "שמור והעלה" כדי להמשיך'});return}
+    ytProg[it.id]=Math.floor(off/size*100);ytRender()}}
+async function ytFinish(it,vid,upd){const notes=[];
+  if(it.thumbId){try{const t=await gapi(`https://www.googleapis.com/drive/v3/files/${it.thumbId}?alt=media&supportsAllDrives=true`);const blob=await t.blob();
+    const r=await gapi(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${vid}&uploadType=media`,{method:'POST',headers:{'Content-Type':blob.type||'image/png'},body:blob});if(!r.ok)notes.push('תמונה לא עלתה')}catch(e){notes.push('תמונה לא עלתה')}}
+  for(const pl of it.playlists||[]){const r=await gapi('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:vid}}})});if(!r.ok)notes.push('פלייליסט לא נוסף')}
+  await upd({status:'done',ytId:vid,uploadUrl:'',err:notes.join(', ')});delete ytProg[it.id]}
+async function ytRun(only){if(ytBusy)return;ytBusy=true;try{for(const it of ytItems.filter(i=>only?only.includes(i.id):(i.status==='ready'||i.status==='paused'))){
+    const fresh=ytItems.find(x=>x.id===it.id)||it;try{await ytUploadOne(fresh)}catch(err){await setDoc(doc(db,'ytQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{ytBusy=false}}
+$('ytConn').addEventListener('click',async()=>{try{await drvConnect(true);ytPls=null;await ytPlaylists();ytRender()}catch(err){alert(err.message)}});
+$('ytRun').addEventListener('click',()=>ytRun());
+window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
+
+/* ===== Rav tab ===== */
+let missItems=[];
+function ravRender(){$('ravFolders').innerHTML=LIB_ROOTS.map(([id,n])=>`<div class="lrow"><span class="nm">📁 ${esc(n)}</span><a class="btn ghost" href="https://drive.google.com/drive/folders/${id}" target="_blank" rel="noopener">פתח בדרייב</a></div>`).join('');
+  const K={audio:'🎧 אודיו',video:'🎬 וידאו',both:'🎧🎬 שניהם'};
+  $('ravMissing').innerHTML=missItems.length?missItems.map(m=>`<div class="lrow"><span class="nm"><b>${esc(m.title)}</b> · ${K[m.kind]||''} · ${esc(m.where||'מיקום לא ידוע')}${m.link?` · <a href="${esc(m.link)}" target="_blank" rel="noopener">קישור</a>`:''}</span><button class="btn ghost" data-mdel="${m.id}">נמצא ✓</button></div>`).join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>'}
+$('mAdd').addEventListener('click',async()=>{const title=$('mTitle').value.trim();if(!title)return;const link=$('mLink').value.trim();
+  await setDoc(doc(db,'missing','m'+Date.now()),{title,kind:$('mKind').value,where:$('mWhere').value,link:/^https:\/\//.test(link)?link:'',n:Date.now()});$('mTitle').value='';$('mLink').value=''});
+$('ravMissing').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(b&&confirm('לסמן שנמצא ולהוריד מהרשימה?'))await deleteDoc(doc(db,'missing',b.dataset.mdel))});
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
 async function spOne(it,tok){
   await setDoc(doc(db,'spQueue',it.id),{status:'working',err:''},{merge:true});
@@ -477,7 +617,7 @@ async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי C
   spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.status==='pending'||i.status==='error')){try{await spOne(it,tok)}catch(err){await setDoc(doc(db,'spQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}
   catch(err){$('spState').textContent='❌ '+(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
-$('drvBtn').addEventListener('click',()=>drvConnect().catch(e=>{$('spState').textContent='❌ '+e.message}));
+$('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+e.message}));
 $('spRun').addEventListener('click',spRun);
 window.__kisSp={run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
@@ -486,6 +626,9 @@ onAuthStateChanged(auth,u=>{
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
+  unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
+  unsub.push(onSnapshot(collection(db,'missing'),q=>{missItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));ravRender()}));
+  if(drvLive()&&ytOk)ytPlaylists().then(ytRender).catch(()=>{});
   unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();if(snap.empty&&!pendingYT)showImport();showYT()},
     ()=>{loaded=true;rows=[];$('msg').innerHTML='<p class="note warn">אין לחשבון הזה הרשאה ללוח. <button class="btn ghost" id="outBtn">התנתק</button></p>';$('outBtn')?.addEventListener('click',()=>signOut(auth));render()}));
   unsub.push(onSnapshot(doc(db,'settings','brand'),s=>{const v=s.exists()?String((s.data()||{}).logoUrl||''):'';
