@@ -64,7 +64,7 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 [hidden]{display:none!important}
 .hol.info{background:#e3f1ea;color:#1d5a40}
 .spc{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:16px}
-.spc h3{margin:0 0 8px;font-size:17px}.spc ul{margin:0;padding:0;list-style:none}.spc li{padding:7px 0;border-top:1px solid var(--line)}.spc li:first-child{border-top:0}.spc li b{display:block}.spc li small{color:var(--mute)}
+.spc h3{margin:0 0 8px;font-size:17px}.spc ul{margin:0;padding:0;list-style:none}.spc li{padding:7px 0;border-top:1px solid var(--line)}.spc li:first-child{border-top:0}.spc li b{display:block}.spc li small{opacity:.85}
 .hol.bad{background:#fde2e0;color:#8a1c12}.hol.warn{background:#fff1c7;color:#6a4b00}
 .plat{display:grid;gap:2px;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .pl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;font-size:14px;background:var(--soft)}
@@ -259,11 +259,30 @@ const SPECIAL=[
  ['Av',5,5,'הילולת האריז"ל – ה\' אב','בעבר: שיעור מצפת'],
  ['Av',9,9,'תשעה באב','שיעור הר היעלה – בדרך כלל השיעור הנצפה ביותר בשנה'],
 ];
+
+/* צבע וסמל לכל חג – כדי שיבלוט בעין */
+const THEMES=[
+ [/חנוכה/,'🕎','#fff3c4','#7a5200','#e0a800'],
+ [/פורים/,'🎭','#f1e4ff','#5b2a86','#9b59d0'],
+ [/ליל הסדר|פסח/,'🍷','#ffe3e3','#8a1c2b','#c0392b'],
+ [/שבועות/,'🌾','#eef7d9','#3d5a12','#7aa329'],
+ [/סוכות|שמחת תורה|שמיני עצרת/,'🌿','#e2f5e6','#1f5d2c','#3e9b55'],
+ [/ראש השנה|אלול|אומן/,'📯','#fde9d6','#7a3b0a','#d9822b'],
+ [/כיפור/,'🤍','#eef2f7','#2c3e57','#8aa0bd'],
+ [/ל"ג בעומר/,'🔥','#ffe6d5','#8a3300','#e8641f'],
+ [/תשעה באב|בין המצרים/,'🕯️','#e9e9e9','#333','#777'],
+ [/ט"ו בשבט/,'🌳','#e3f3e1','#25562a','#4f9d58'],
+ [/הילול/,'🕯️','#fbf3e0','#6a4b00','#c9a14a'],
+ [/ראש חודש/,'🌙','#e7ecfb','#26357a','#5b74d6'],
+ [/אוקראינה/,'✈️','#e3f0fb','#1d4a7a','#4a90d9'],
+];
+const theme=t=>THEMES.find(([re])=>re.test(t))||null;
+const tag=(cls,t)=>{const x=theme(t);return x?`<span class="hol" style="background:${x[2]};color:${x[3]};border:1px solid ${x[4]}">${x[1]} ${esc(t)}</span>`:`<span class="hol ${cls}">${esc(t)}</span>`};
 const specialOn=d=>{if(!HP)return[];const h=hp(d);return SPECIAL.filter(([m,a,b])=>h.m===m&&h.d>=a&&h.d<=b)};
 function renderSpecial(){
   if(!HP)return;const seen=new Set(),items=[];
   for(let i=0;i<60;i++){const d=add(today,i);for(const sp of specialOn(d)){const k=sp[3];if(seen.has(k))continue;seen.add(k);items.push([d,sp])}}
-  $('special').innerHTML=items.length?`<div class="spc"><h3>זמנים מיוחדים בחודשיים הקרובים</h3><ul>${items.map(([d,sp])=>`<li><b>${esc(sp[3])}</b><small>מ-${DAYS[d.getDay()]} ${dm(d)} · ${esc(heb(d))} — ${esc(sp[4])}</small></li>`).join('')}</ul></div>`:'';
+  $('special').innerHTML=items.length?`<div class="spc"><h3>זמנים מיוחדים בחודשיים הקרובים</h3><ul>${items.map(([d,sp])=>{const x=theme(sp[3]);return `<li${x?` style="background:${x[2]};color:${x[3]};border-radius:10px;padding:8px 10px;margin-top:6px;border:0"`:''}><b>${x?x[1]+' ':''}${esc(sp[3])}</b><small>מ-${DAYS[d.getDay()]} ${dm(d)} · ${esc(heb(d))} — ${esc(sp[4])}</small></li>`}).join('')}</ul></div>`:'';
 }
 
 const SHOW_SP=false;
@@ -282,9 +301,10 @@ function slotHtml(r){
   const ytRow=`<div class="pl yt"><span class="nm">יוטיוב</span>${pill(r.yt)}<span class="meta">${DAYS[d.getDay()]} 20:45</span>${views}<span class="pn">${cnt(r,CK_YT)}/${CK_YT.length}</span></div>`;
   const spRow=`<div class="pl sp"><span class="nm">ספוטיפיי</span>${pill(r.sp)}<span class="meta">${r.sp==='up'?'באוויר':'בלי תזמון – עולה כשמוכן'}</span><span class="pn">${cnt(r,CK_SP)}/${CK_SP.length}</span></div>`;
   const list=!SHOW_SP?CK_YT:plat==='all'?CK_YT.concat(CK_SP):plat==='yt'?CK_YT:CK_SP,n=cnt(r,list);
-  return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
+  const tt=theme(hol?hol[1]:(specialOn(d)[0]||[])[3]||'');
+  return `<button class="slot" data-id="${esc(r.id)}"${tt?` style="background:${tt[2]};box-shadow:inset -6px 0 0 ${tt[4]}"`:''}><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
-  ${hol?`<span class="hol ${hol[0]}">${esc(hol[1])}</span>`:''}${!hol?specialOn(d).map(sp=>`<span class="hol info">${esc(sp[3])}</span>`).join(' '):''}
+  ${hol?tag(hol[0],hol[1]):''}${!hol?specialOn(d).map(sp=>tag('info',sp[3])).join(' '):''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
   ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
