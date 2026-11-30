@@ -45,6 +45,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs a{flex:0 0 auto;display:flex;align-items:center;gap:7px;color:#e9dfc2;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font:500 16px/1.2 Rubik,sans-serif;letter-spacing:.01em;min-height:44px;white-space:nowrap;opacity:.85;transition:opacity .15s,background .15s}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}
 .tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-inline-start:6px}
+details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:700px){
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -180,21 +182,35 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vRav" class="gen" hidden>
-    <h2>לרב – חומרים ושיעורים חסרים</h2>
-    <p class="small">קישורים לתיקיות בדרייב, ורשימת השיעורים שחסרים לנו (אודיו או וידאו) ואיפה הם שמורים – דרייב או כונן 1 / 2 / 3.</p>
-    <h3>תיקיות בדרייב</h3>
-    <div id="ravFolders"></div>
-    <h3>שיעורים חסרים</h3>
-    <div class="two">
-      <div><label class="f" for="mTitle">שיעור</label><input id="mTitle" type="text" placeholder='למשל: שיחות הר"ן ל"א'></div>
-      <div><label class="f" for="mKind">מה חסר</label><select id="mKind"><option value="audio">אודיו (ספוטיפיי)</option><option value="video">וידאו (יוטיוב)</option><option value="both">שניהם</option></select></div>
-    </div>
-    <div class="two">
-      <div><label class="f" for="mWhere">איפה שמור</label><select id="mWhere"><option value="">לא ידוע</option><option>דרייב</option><option>כונן 1</option><option>כונן 2</option><option>כונן 3</option></select></div>
-      <div><label class="f" for="mLink">קישור (אם יש)</label><input id="mLink" type="text" placeholder="https://drive.google.com/..."></div>
-    </div>
-    <div class="acts"><button class="btn" id="mAdd">הוסף לרשימה</button></div>
+    <h2>אזור הרב</h2>
+    <p class="small">כאן רואים מה חסר לנו, ומעלים שיעורים ישר לתיקייה הנכונה בדרייב.</p>
+    <h3>מה חסר לנו</h3>
+    <p class="small">לוחצים על סדרה כדי לראות בדיוק אילו שיעורים חסרים, ומה חסר בכל אחד: 🎧 אודיו או 🎬 וידאו. ליד כל שיעור אפשר לצרף את הקובץ.</p>
     <div id="ravMissing"></div>
+    <h3>העלאת שיעור לדרייב</h3>
+    <div class="ytc">
+      <p class="small">בוחרים תיקייה (או יוצרים חדשה, למשל "ליקוטי מוהר"ן - תורה קנ"ו"), מצרפים קבצים – והם עולים ישר לשם.</p>
+      <div class="acts"><button class="btn ghost" id="ravConn">חבר את הדרייב להעלאה</button></div>
+      <p class="small" id="ravState"></p>
+      <div class="crumbs" id="ravCrumbs"></div>
+      <div id="ravDirs"></div>
+      <div class="acts"><button class="btn ghost" id="ravNewDir">+ תיקייה חדשה כאן</button></div>
+      <p class="small" id="ravTarget"></p>
+      <label class="f" for="ravFiles">קבצים (אפשר כמה ביחד – מההורדות או מכל תיקייה)</label><input id="ravFiles" type="file" multiple accept="audio/*,video/*,image/*">
+      <div class="acts"><button class="btn" id="ravUp">העלה לתיקייה</button></div>
+      <div id="ravOut" class="small"></div>
+    </div>
+    <details><summary class="small">הוספת שיעור חסר לרשימה (מנהל)</summary>
+      <div class="two">
+        <div><label class="f" for="mSeries">סדרה</label><input id="mSeries" type="text" placeholder='למשל: שיחות הר"ן'></div>
+        <div><label class="f" for="mTitle">שיעור</label><input id="mTitle" type="text" placeholder='למשל: שיחה נ"א'></div>
+      </div>
+      <div class="two">
+        <div><label class="f" for="mKind">מה חסר</label><select id="mKind"><option value="audio">אודיו</option><option value="video">וידאו</option><option value="both">אודיו וגם וידאו</option></select></div>
+        <div><label class="f" for="mWhere">איפה שמור</label><select id="mWhere"><option value="">לא ידוע</option><option>דרייב</option><option>כונן 1</option><option>כונן 2</option><option>כונן 3</option></select></div>
+      </div>
+      <div class="acts"><button class="btn" id="mAdd">הוסף לרשימה</button></div>
+    </details>
   </section>
 
   <section id="vNew" class="gen" hidden>
@@ -672,13 +688,44 @@ window.__kisAuto=autoTitle;
 window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
 
 /* ===== Rav tab ===== */
-let missItems=[];
-function ravRender(){$('ravFolders').innerHTML=LIB_ROOTS.map(([id,n])=>`<div class="lrow"><span class="nm">📁 ${esc(n)}</span><a class="btn ghost" href="https://drive.google.com/drive/folders/${id}" target="_blank" rel="noopener">פתח בדרייב</a></div>`).join('');
-  const K={audio:'🎧 אודיו',video:'🎬 וידאו',both:'🎧🎬 שניהם'};
-  $('ravMissing').innerHTML=missItems.length?missItems.map(m=>`<div class="lrow"><span class="nm"><b>${esc(m.title)}</b> · ${K[m.kind]||''} · ${esc(m.where||'מיקום לא ידוע')}${m.link?` · <a href="${esc(m.link)}" target="_blank" rel="noopener">קישור</a>`:''}</span><button class="btn ghost" data-mdel="${m.id}">נמצא ✓</button></div>`).join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>'}
-$('mAdd').addEventListener('click',async()=>{const title=$('mTitle').value.trim();if(!title)return;const link=$('mLink').value.trim();
-  await setDoc(doc(db,'missing','m'+Date.now()),{title,kind:$('mKind').value,where:$('mWhere').value,link:/^https:\/\//.test(link)?link:'',n:Date.now()});$('mTitle').value='';$('mLink').value=''});
-$('ravMissing').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(b&&confirm('לסמן שנמצא ולהוריד מהרשימה?'))await deleteDoc(doc(db,'missing',b.dataset.mdel))});
+const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
+let missItems=[],ravPath=[],ravTok=null,ravExp=0,ravPend=null;
+const ravLive=()=>(ravTok&&ravExp>Date.now());
+const KIND={audio:'<span class="tag">🎧 חסר אודיו</span>',video:'<span class="tag">🎬 חסר וידאו</span>',both:'<span class="tag">🎧🎬 חסר אודיו ווידאו</span>'};
+function ravRender(){const g={};for(const m of missItems){const k=m.series||'אחר';(g[k]=g[k]||[]).push(m)}
+  const keys=Object.keys(g).sort((a,b)=>a.localeCompare(b,'he'));
+  $('ravMissing').innerHTML=keys.length?keys.map(k=>{const L=g[k].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));
+    return `<details class="ytc"><summary><b>${esc(k)}</b> – חסרים ${L.length} שיעורים</summary>${L.map(m=>`<div class="lrow"><span class="nm">${esc(m.item||m.title)} ${KIND[m.kind]||''}${m.where?` <small>· שמור ב: ${esc(m.where)}</small>`:''}</span><button class="btn ghost" data-att="${m.id}">📎 צרף קובץ</button><button class="btn ghost" data-mdel="${m.id}" title="להוריד מהרשימה">נמצא ✓</button></div>`).join('')}</details>`}).join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>';
+  $('ravState').textContent=ravLive()?'✅ הדרייב מחובר להעלאה':'⬜ לחץ "חבר את הדרייב להעלאה"'}
+async function ravConnect(){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');const r=await signInWithPopup(auth,p);ravTok=GoogleAuthProvider.credentialFromResult(r).accessToken;ravExp=Date.now()+55*60e3;ravRender();ravDirs()}
+const rapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+ravTok,...(opt.headers||{})}});if(r.status===401){ravExp=0;ravRender();throw new Error('החיבור לדרייב פג – לחץ "חבר" שוב')}return r};
+async function ravDirs(){if(!ravLive()){$('ravDirs').innerHTML='';$('ravCrumbs').innerHTML='';$('ravTarget').textContent='';return}
+  $('ravCrumbs').innerHTML='<button data-i="-1">🏠 ראשי</button>'+ravPath.map((p,i)=>`<button data-i="${i}">${esc(p[1])}</button>`).join('');
+  $('ravTarget').innerHTML=ravPath.length?'הקבצים יעלו אל: <b>'+esc(ravPath.map(p=>p[1]).join(' › '))+'</b>':'בחר תיקייה.';
+  if(!ravPath.length){$('ravDirs').innerHTML=LIB_ROOTS.map(([id,n])=>`<div class="lrow"><span class="nm">📁 <a href="#rav" data-dir="${id}" data-n="${esc(n)}">${esc(n)}</a></span></div>`).join('');return}
+  const q=encodeURIComponent(`'${ravPath[ravPath.length-1][0]}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`);
+  const j=await (await rapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
+  $('ravDirs').innerHTML=(j.files||[]).sort(natCmp).map(f=>`<div class="lrow"><span class="nm">📁 <a href="#rav" data-dir="${f.id}" data-n="${esc(f.name)}">${esc(f.name)}</a></span></div>`).join('')||'<p class="small">אין תתי-תיקיות.</p>'}
+async function ravUploadFile(f,folder,onp){const r=await rapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Length':String(f.size),'X-Upload-Content-Type':f.type||'application/octet-stream'},body:JSON.stringify({name:f.name,parents:[folder]})});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j?.error?.message||('שגיאה '+r.status))}const url=r.headers.get('Location');const CH=32*1024*1024;let off=0;
+  while(off<f.size){const buf=await f.slice(off,Math.min(off+CH,f.size)).arrayBuffer();const p=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${off+buf.byteLength-1}/${f.size}`},body:buf});
+    if(p.status===308){const rg=p.headers.get('Range');off=rg?+rg.split('-')[1]+1:off+buf.byteLength;onp&&onp(Math.floor(off/f.size*100))}else if(p.ok)return (await p.json()).id;else throw new Error('ההעלאה נעצרה ('+p.status+')')}}
+$('ravConn').addEventListener('click',()=>ravConnect().catch(e=>alert(e.message)));
+$('ravDirs').addEventListener('click',e=>{const a=e.target.closest('[data-dir]');if(!a)return;e.preventDefault();ravPath.push([a.dataset.dir,a.dataset.n]);ravDirs()});
+$('ravCrumbs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;ravPath=ravPath.slice(0,+b.dataset.i+1);ravDirs()});
+$('ravNewDir').addEventListener('click',async()=>{if(!ravLive()||!ravPath.length){alert('קודם מתחברים ובוחרים איפה ליצור');return}const name=prompt('שם התיקייה החדשה (למשל: ליקוטי מוהר"ן - תורה קנ"ו):');if(!name)return;
+  const r=await rapi('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[ravPath[ravPath.length-1][0]]})});const j=await r.json();if(!r.ok){alert(j?.error?.message||'שגיאה');return}ravPath.push([j.id,j.name]);ravDirs()});
+$('ravUp').addEventListener('click',async()=>{const fs=[...$('ravFiles').files];if(!fs.length){$('ravOut').textContent='בחר קבצים.';return}if(!ravLive()){$('ravOut').textContent='קודם "חבר את הדרייב להעלאה".';return}if(!ravPath.length){$('ravOut').textContent='בחר תיקייה.';return}
+  const folder=ravPath[ravPath.length-1][0];$('ravUp').disabled=true;const done=[];
+  try{for(const f of fs){$('ravOut').textContent=`🔄 מעלה ${f.name}…`;await ravUploadFile(f,folder,p=>$('ravOut').textContent=`🔄 מעלה ${f.name} – ${p}%`);done.push(f.name)}
+    if(ravPend){await setDoc(doc(db,'missing',ravPend),{where:'דרייב',link:'https://drive.google.com/drive/folders/'+folder,uploaded:true},{merge:true});ravPend=null}
+    $('ravOut').textContent='✅ עלו לדרייב: '+done.join(', ');$('ravFiles').value=''}catch(e){$('ravOut').textContent='❌ '+e.message+(done.length?' (עלו: '+done.join(', ')+')':'')}finally{$('ravUp').disabled=false}});
+$('mAdd').addEventListener('click',async()=>{const item=$('mTitle').value.trim(),series=$('mSeries').value.trim();if(!item||!series)return;
+  await setDoc(doc(db,'missing','m'+Date.now()),{series,item,kind:$('mKind').value,where:$('mWhere').value,link:'',n:Date.now()});$('mTitle').value=''});
+$('ravMissing').addEventListener('click',async e=>{const d=e.target.closest('[data-mdel]');if(d){if(confirm('לסמן שנמצא ולהוריד מהרשימה?'))await deleteDoc(doc(db,'missing',d.dataset.mdel));return}
+  const a=e.target.closest('[data-att]');if(!a)return;const m=missItems.find(x=>x.id===a.dataset.att);ravPend=m.id;
+  const dir=SERIES_DIR[m.series];if(dir&&ravLive()){ravPath=[[dir,m.series]];await ravDirs()}
+  $('ravTarget').innerHTML+=` <br>מצרפים קובץ עבור: <b>${esc(m.series+' – '+(m.item||m.title))}</b>`;$('ravFiles').scrollIntoView({behavior:'smooth',block:'center'});if(!ravLive())$('ravOut').textContent='קודם לחץ "חבר את הדרייב להעלאה".'});
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
 async function spOne(it,tok){
   await setDoc(doc(db,'spQueue',it.id),{status:'working',err:''},{merge:true});
