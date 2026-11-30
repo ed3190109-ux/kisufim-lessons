@@ -394,6 +394,9 @@ function renderSpecial(){
 }
 
 const SHOW_SP=false;
+// verified on YouTube (API) 30.11.2026
+const FIX={'2026-12-01':{yt:'scheduled',label:'תורה כ"ה – 09',topic:'איך התורה עוזרת לתפילה?',notes:'מתוזמן ביוטיוב 1.12 בשעה 20:45 ✓'},
+  '2026-12-08':{yt:'scheduled',label:'תורה כ"ה – 10',notes:'מתוזמן ביוטיוב 8.12 בשעה 20:45 ✓ – חסרה תמונה, להוסיף עד שישי'}};
 let db=null,rows=[],editing=null,loaded=false,plat='yt';
 const opts=Object.entries(ST).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
 $('fYt').innerHTML=opts;$('fSp').innerHTML=opts;
@@ -803,7 +806,8 @@ onAuthStateChanged(auth,u=>{
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].filter(d=>!d.found).sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));ravRender();bellRender()}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
   if(drvLive()&&ytOk)ytPlaylists().then(ytRender).catch(()=>{});
-  unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));loaded=true;$('msg').innerHTML='';render();bellRender();if(snap.empty&&!pendingYT)showImport();showYT()},
+  unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    for(const r of rows){const f=FIX[r.id];if(f&&Object.keys(f).some(k=>r[k]!==f[k])){Object.assign(r,f);if(isAdmin)setDoc(doc(db,'lessons',r.id),f,{merge:true}).catch(()=>{})}}loaded=true;$('msg').innerHTML='';render();bellRender();if(snap.empty&&!pendingYT)showImport();showYT()},
     ()=>{loaded=true;rows=[];$('msg').innerHTML='<p class="note warn">אין לחשבון הזה הרשאה ללוח. <button class="btn ghost" id="outBtn">התנתק</button></p>';$('outBtn')?.addEventListener('click',()=>signOut(auth));render()}));
   unsub.push(onSnapshot(doc(db,'settings','brand'),s=>{const v=s.exists()?String((s.data()||{}).logoUrl||''):'';
     if(v.startsWith('https://')){const img=new Image();img.alt='כיסופים';img.src=v;const l=$('logo');l.textContent='';l.appendChild(img)}},()=>{}));
