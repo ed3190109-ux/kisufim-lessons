@@ -6,8 +6,8 @@ service cloud.firestore {
         && request.auth.token.email in list;
     }
     function admin() { return signed(['ed3190109@gmail.com']); }
-    // צוות: הרב – רואה את הלוח, מעדכן את רשימת החסרים
-    function team() { return signed(['davidgav2@gmail.com']); }
+    // צוות: הרב ואברהם למברגר – רואה את הלוח, מעדכן את רשימת החסרים
+    function team() { return signed(['davidgav2@gmail.com','aba8485598@gmail.com']); }
 
     match /{document=**} {
       allow read, write: if admin();
