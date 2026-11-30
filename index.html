@@ -367,7 +367,7 @@ async function importYT(){const b=$('ytImp');b.disabled=true;
   const byDate=Object.fromEntries(rows.filter(r=>r.id.length===10).map(r=>[r.id,r]));
   const ops=pendingYT.map(([yid,date,st,views,title])=>{const parts=String(title).split(' | ');const topic=parts.length>1?parts[0]:String(title);const label=parts.length>1?parts.slice(1).join(' | '):'';
     const body={date,series:classify(title),label,topic,yt:st==='u'?'up':st==='s'?'scheduled':'check',sp:'check',views:+views||0,yid,checks:{ytCover:st!=='p',desc:st!=='p',plReg:false,plPod:false,endScreen:false,spCover:false,captivate:false},notes:st==='p'?'פרטי ביוטיוב':''};
-    const ex=byDate[date];if(ex&&st==='s'&&!ex.yid){body.sp=ex.sp||'check';body.notes=ex.notes||'';return [date,body]}return [yid,body]});
+    const ex=byDate[date];if(ex&&(!ex.yid||ex.yid===yid)){body.sp=ex.sp||'check';body.notes=ex.notes||'';return [date,body]}return [yid,body]});
   try{for(let i=0;i<ops.length;i+=400){const wb=writeBatch(db);for(const [id,body] of ops.slice(i,i+400))wb.set(doc(db,'lessons',id),body);await wb.commit();b.textContent='הועלו '+Math.min(i+400,ops.length)+' מתוך '+ops.length}
     pendingYT=null;try{sessionStorage.removeItem('kisPending')}catch(e){}$('msg').innerHTML='<div class="note">✅ הועלו '+ops.length+' סרטונים. סמן "הצג שבועות קודמים" כדי לראות את ההיסטוריה.</div>'}
   catch(e){b.disabled=false;b.textContent='נסה שוב';console.error(e)}}
