@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Secular+One&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm, practical — a beit-midrash notice board, not an office tool
    IDEA: the lesson covers themselves: deep green field, gold rule, yellow "שיעור" tag
@@ -41,6 +41,48 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);flex-wrap:wrap}.lrow .nm{flex:1;min-width:180px;text-align:start}.lrow button{min-height:36px;padding:6px 12px}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.crumbs button{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;color:var(--ink)}
 .ytc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;text-align:start}.ytc textarea{min-height:140px}.ytc .bar2{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.ytc .bar2 i{display:block;height:100%;background:var(--green)}
+/* ===== ארון ספרים ===== */
+#vShelf{max-width:1100px;margin:0 auto}
+.cab{position:relative;margin:8px auto 24px;padding:26px 18px 18px;border-radius:14px 14px 6px 6px;
+ background:
+  radial-gradient(ellipse 70% 120px at 50% 0,rgba(255,214,140,.55),rgba(255,190,100,.12) 55%,transparent 75%),
+  repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 2px,transparent 2px 9px,rgba(255,255,255,.03) 9px 11px,transparent 11px 23px),
+  linear-gradient(180deg,#3a2414,#2a170c 60%,#1f1108);
+ border:10px solid #4a2c17;border-image:linear-gradient(180deg,#6b4226,#3b2212) 1;
+ box-shadow:inset 0 0 60px rgba(0,0,0,.75),0 18px 40px rgba(0,0,0,.55)}
+.cab:before{content:"";position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:min(70%,520px);height:22px;border-radius:12px 12px 0 0;
+ background:linear-gradient(180deg,#7a4b28,#4a2c17);box-shadow:0 -2px 0 #8a5a33 inset}
+.cab .lamp{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:120px;height:10px;border-radius:0 0 60px 60px;background:#c9a24a;box-shadow:0 6px 30px 12px rgba(255,205,120,.45),0 0 6px #ffe2a0}
+.cab h2{font-family:'Frank Ruhl Libre',David,serif;color:#f3dfa8;text-align:center;text-shadow:0 2px 10px rgba(255,190,90,.5);margin:6px 0 4px;letter-spacing:.03em}
+.cab .cap{color:#d8c49a;text-align:center;font-size:13px;opacity:.8;margin:0 0 14px}
+.shelf{position:relative;margin:0 0 26px}
+.shelf h4{margin:0 6px 6px;color:#e7cf93;font:600 15px Rubik,sans-serif;opacity:.95;text-shadow:0 1px 3px #000}
+.books{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;padding:0 8px;min-height:120px;position:relative;z-index:1}
+.shelf:after{content:"";display:block;height:16px;margin-top:-2px;border-radius:2px;
+ background:linear-gradient(180deg,#8a5a33,#5b3820 45%,#3a2312);box-shadow:0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,230,180,.35)}
+.book{--c:#5a1e1e;position:relative;width:var(--w,40px);height:var(--h,150px);border:0;padding:10px 0;cursor:pointer;border-radius:3px 3px 2px 2px;
+ background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(255,255,255,.14) 18%,rgba(0,0,0,.05) 40%,rgba(0,0,0,.35)),var(--c);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),2px 0 4px rgba(0,0,0,.5);transition:transform .2s,box-shadow .2s;color:#f2dc9e}
+.book:before,.book:after{content:"";position:absolute;left:3px;right:3px;height:5px;border-top:1.5px solid #c9a24a;border-bottom:1.5px solid #c9a24a;opacity:.85}
+.book:before{top:12px}.book:after{bottom:12px}
+.book span{display:block;writing-mode:vertical-rl;margin:auto;height:calc(100% - 44px);overflow:hidden;font:600 13px/1.15 'Frank Ruhl Libre',David,serif;text-shadow:0 1px 1px #000;letter-spacing:.02em;margin-top:14px}
+.book b{position:absolute;bottom:22px;left:0;right:0;font:600 10px Rubik;opacity:.8}
+.book:hover,.book:focus-visible{transform:translateY(-10px);box-shadow:0 0 22px rgba(255,200,110,.45),2px 0 4px rgba(0,0,0,.5);outline:none}
+.bk-sheet{position:fixed;inset:0;z-index:80;background:rgba(10,6,2,.7);display:flex;align-items:flex-end;justify-content:center}
+.bk-sheet[hidden]{display:none}
+.bk-page{width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px 30px;color:#3a2a14;
+ background:radial-gradient(ellipse at top,#fbf1d6,#ecd9a8 70%,#dcc48a);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.bk-page h3{font-family:'Frank Ruhl Libre',David,serif;font-size:24px;margin:0 0 4px;color:#4a2208}
+.bk-page .meta{font-size:13px;opacity:.75;margin-bottom:12px}
+.bk-page .bkx{float:left;font-size:22px;background:none;border:0;cursor:pointer;color:#4a2208}
+.bk-top{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lnk{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:99px;font:500 13px Rubik;text-decoration:none;border:1px solid rgba(74,34,8,.25);color:#4a2208;background:rgba(255,255,255,.45)}
+.lnk.yt{background:#b3261e;color:#fff;border-color:#b3261e}.lnk.sp{background:#1a7f45;color:#fff;border-color:#1a7f45}.lnk.dr{background:#2c5aa0;color:#fff;border-color:#2c5aa0}
+.ls{list-style:none;margin:0;padding:0}
+.ls li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px dashed rgba(74,34,8,.25)}
+.ls .n{min-width:26px;font:700 13px Rubik;color:#8a5a33}
+.ls .tt{flex:1 1 220px;font-weight:600}.ls .du{font-size:12px;opacity:.65}
+.shelf-search{display:block;width:min(420px,100%);margin:0 auto 18px;padding:10px 14px;border-radius:99px;border:1px solid #8a5a33;background:rgba(0,0,0,.35);color:#f3dfa8;font:15px Rubik}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:6px}.tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:0 0 auto;display:flex;align-items:center;gap:7px;color:#e9dfc2;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font:500 16px/1.2 Rubik,sans-serif;letter-spacing:.01em;min-height:44px;white-space:nowrap;opacity:.85;transition:opacity .15s,background .15s}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}
@@ -152,7 +194,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat"><b id="cMiss">–</b><span>חסרים ב-4 השבועות הקרובים</span></div>
     <div class="stat"><b id="cHol">–</b><span>מועדים שנופלים על חג</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.7 15.5-3.8 1z"/></svg><span>ספרייה</span></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#shelf" id="tShelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 3h16v18H4zM4 12h16M7 6v5M9.5 6v5M12 7l2 4M7 14v6M10 14v6M13 15v5"/></svg><span>ארון ספרים</span></a><a href="#lib" id="tLib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.7 15.5-3.8 1z"/></svg><span>ספרייה</span></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a></nav>
 </header>
 
 <main>
@@ -184,6 +226,15 @@ textarea{min-height:90px;resize:vertical}
     <div id="spList"></div>
   </section>
 
+  <section id="vShelf" hidden>
+    <div class="cab"><div class="lamp"></div>
+      <h2>ארון הספרים של כיסופים</h2>
+      <p class="cap">כל שיעורי הרב דוד גבירצמן – לוחצים על ספר ורואים את כל השיעורים, עם קישור ליוטיוב, לספוטיפיי ולדרייב.</p>
+      <input class="shelf-search" id="shelfQ" type="search" placeholder="חיפוש ספר או שיעור…">
+      <div id="shelfBody"><p class="cap">טוען את הספרים…</p></div>
+    </div>
+    <div class="bk-sheet" id="bkSheet" hidden><div class="bk-page" role="dialog" aria-modal="true" id="bkPage"></div></div>
+  </section>
   <section id="vLib" class="gen" hidden>
     <h2>ספרייה – כל השיעורים בדרייב</h2>
     <p class="small">מסודר בדיוק כמו התיקיות בדרייב. בוחרים שיעור ושולחים אותו לתור: שמע → ספוטיפיי, וידאו → יוטיוב.</p>
@@ -518,8 +569,8 @@ $('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-cop
 gen();
 
 /* routing */
-const VIEWS={'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
-function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen()}
+const VIEWS={'#shelf':['vShelf','tShelf'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#shelf'&&window.__shelfOpen&&db)window.__shelfOpen()}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
@@ -735,6 +786,34 @@ $('bellPush').addEventListener('click',async()=>{const r=await Notification.requ
 setInterval(bellRender,60e3);
 window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
 
+/* ===== ארון ספרים ===== */
+let SHELF=null,SPE=[];
+const SHELF_GROUPS=[['ליקוטי מוהר"ן',t=>/ליקוטי|תורה\s|קצרצר לתורה/.test(t)],['סיפורי מעשיות',t=>/מעשה|מעשיות|האינדיק/.test(t)],['שיחות הר"ן',t=>/שיחות/.test(t)],
+  ['מועדים והילולות',t=>/הילולת|יום כיפור|סוכות|שמחת תורה|ל"?ג בעומר|ספירת העומר|שובבים|חנוכה|פורים|פסח|שבועות|תשעה באב|יארצייט|ראש השנה|אלול|ט"?ו בשבט|בין המצרים/.test(t)],['עבודה פנימית ועוד',()=>true]];
+const COLORS=['#5a1e1e','#1f3d2b','#22304f','#4a2c17','#3b1f3a','#5b4416','#2c3b3d','#6a2a14'];
+const normT=t=>String(t).replace(/["'״׳\s\-–()]/g,'').replace(/ליקוטימוהרן/,'');
+async function shelfLoad(){if(SHELF)return;const{getDoc}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  try{const[y,s]=await Promise.all([getDoc(doc(db,'shelf','youtube')),getDoc(doc(db,'shelf','spotify'))]);
+    const raw=y.exists()?JSON.parse(y.data().json):{};SPE=s.exists()?JSON.parse(s.data().json):[];
+    const by={};for(const[id,p]of Object.entries(raw)){const k=normT(p.t);if(!p.v.length&&!by[k])continue;
+      if(!by[k])by[k]={t:p.t.replace(/\s+/g,' ').trim(),pl:id,v:[]};const b=by[k];const have=new Set(b.v.map(x=>x[0]));for(const x of p.v)if(!have.has(x[0]))b.v.push(x);if(p.v.length>=b.v.length)b.pl=id}
+    SHELF=Object.values(by).filter(b=>b.v.length);shelfRender()}catch(e){$('shelfBody').innerHTML='<p class="cap">לא הצלחתי לטעון ('+esc(e.message)+')</p>'}}
+function spFor(t,vid){const k=normT(t);return SPE.find(e=>e[2]===vid)||SPE.find(e=>normT(e[1])===k)}
+function shelfRender(){const q=($('shelfQ').value||'').trim();const G=SHELF_GROUPS.map(g=>[g[0],[]]);
+  for(const b of SHELF){if(q&&!b.t.includes(q)&&!b.v.some(v=>v[1].includes(q)))continue;const i=SHELF_GROUPS.findIndex(g=>g[1](b.t));G[i][1].push(b)}
+  let ci=0;$('shelfBody').innerHTML=G.filter(g=>g[1].length).map(([name,L])=>`<div class="shelf"><h4>${esc(name)}</h4><div class="books">${L.sort((a,b)=>a.t.localeCompare(b.t,'he',{numeric:true})).map(b=>{const n=b.v.length,h=Math.min(200,130+n*1.2),w=Math.min(64,34+Math.sqrt(n)*3.2);
+    return `<button class="book" data-bk="${esc(b.pl)}" style="--c:${COLORS[(ci++)%COLORS.length]};--h:${h}px;--w:${w}px" title="${esc(b.t)} · ${n} שיעורים"><span>${esc(b.t.replace(/^ליקוטי מוהר"?ן\s*-\s*/,''))}</span><b>${n}</b></button>`}).join('')}</div></div>`).join('')||'<p class="cap">לא נמצא.</p>'}
+function bookOpen(pl){const b=SHELF.find(x=>x.pl===pl);if(!b)return;const dq=encodeURIComponent(b.t.replace(/["']/g,''));
+  $('bkPage').innerHTML=`<button class="bkx" id="bkX" aria-label="סגור">✕</button><h3>📖 ${esc(b.t)}</h3><div class="meta">${b.v.length} שיעורים</div>
+   <div class="bk-top"><a class="lnk yt" target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=${esc(b.pl)}">▶ כל הסדרה ביוטיוב</a><a class="lnk dr" target="_blank" rel="noopener" href="https://drive.google.com/drive/search?q=${dq}">📁 חיפוש בדרייב</a></div>
+   <ol class="ls">${b.v.map((v,i)=>{const s=spFor(v[1],v[0]);return `<li><span class="n">${i+1}</span><span class="tt">${esc(v[1])}</span><span class="du">${esc(v[2])}</span><a class="lnk yt" target="_blank" rel="noopener" href="https://youtu.be/${esc(v[0])}">▶ יוטיוב</a>${s?`<a class="lnk sp" target="_blank" rel="noopener" href="https://player.captivate.fm/episode/${esc(s[0])}">🎧 ספוטיפיי</a>`:''}</li>`}).join('')}</ol>`;
+  $('bkSheet').hidden=false;$('bkX').focus()}
+$('shelfBody').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(b)bookOpen(b.dataset.bk)});
+$('bkSheet').addEventListener('click',e=>{if(e.target.id==='bkSheet'||e.target.id==='bkX')$('bkSheet').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('bkSheet').hidden=true});
+$('shelfQ').addEventListener('input',()=>SHELF&&shelfRender());
+window.__shelfOpen=shelfLoad;
+
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
 const hebN=n=>{const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let o='';if(n%100===15||n%100===16){o=hebN(n-n%100).replace(/["']/g,'');o+=n%100===15?'טו':'טז';return gersh(o)}for(const[v,c]of H)while(n>=v){o+=c;n-=v}return gersh(o)};
@@ -811,10 +890,11 @@ onAuthStateChanged(auth,u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   const isAdmin=['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com'].includes((u.email||'').toLowerCase());document.body.classList.toggle('team',!isAdmin);
-  if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
+  if(!isAdmin&&!['#rav','#board','#shelf',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
+  if(location.hash==='#shelf')shelfLoad();
   unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));missItems.forEach(m=>m.done=!!(m.found||m.uploaded));ravRender();bellRender()}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
