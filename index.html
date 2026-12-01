@@ -46,11 +46,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}
 .tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-inline-start:6px}
-.prog .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px}.prog .pc{color:#e6c877;font-size:22px}
-.prog .pbar{height:16px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin:10px 0}.prog .pbar.big{height:22px}
-.prog .pbar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#b8862f,#e6c877)}
-.prog .nums{display:flex;gap:8px;margin:4px 0 10px}.prog .nums span{flex:1;text-align:center;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 4px;font-size:13px;opacity:.9}.prog .nums b{display:block;font-size:20px}
-.prog .tog{width:100%}.prog .plist{margin-top:10px}.prog.sum{border-color:#c9a24a}
+.rp .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px}.rp .pc{color:#e6c877;font-size:22px}
+.rp .pbar{height:16px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin:10px 0}.rp .pbar.big{height:22px}
+.rp .pbar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#b8862f,#e6c877)}
+.rp .nums{display:flex;gap:8px;margin:4px 0 10px}.rp .nums span{flex:1;text-align:center;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 4px;font-size:13px;opacity:.9}.rp .nums b{display:block;font-size:20px}
+.rp .tog{width:100%}.rp .plist{margin-top:10px}.rp.sum{border-color:#c9a24a}
 details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .bell{margin-inline-start:auto;position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;cursor:pointer;color:#f5f1e4}
 .bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -749,12 +749,12 @@ const KIND={audio:'<span class="tag">🎧 חסר אודיו</span>',video:'<span
 function ravRender(){const g={};for(const m of missItems){const k=m.series||'אחר';(g[k]=g[k]||[]).push(m)}
   const keys=Object.keys(g).sort((a,b)=>a.localeCompare(b,'he'));
   let TT=0,TD=0,TU=0;const cards=keys.map(k=>{const A=g[k].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0)),L=A.filter(m=>!m.done),base=SERIES_HAVE[k]||0,u=A.length-L.length,d=base+u,T=base+A.length,pc=Math.round(d*100/T);TT+=T;TD+=d;TU+=u;const op=ravOpen.has(k);
-    return `<div class="ytc prog"><div class="pt"><b>📁 ${esc(k)}</b><b class="pc">${pc}%</b></div><div class="pbar"><i style="width:${pc}%"></i></div>
+    return `<div class="ytc rp"><div class="pt"><b>📁 ${esc(k)}</b><b class="pc">${pc}%</b></div><div class="pbar"><i style="width:${pc}%"></i></div>
       <div class="nums"><span><b>${d}</b>יש</span><span><b>${L.length}</b>חסרים</span><span><b>${T}</b>סה"כ</span></div>
       <button class="btn ghost tog" data-tog="${esc(k)}">${op?'סגור ▴':`הצג ${L.length} שיעורים חסרים ▾`}</button>
       ${op?`<div class="plist">${L.map(m=>`<div class="lrow"><span class="nm">${esc(m.item||m.title)} ${KIND[m.kind]||''}</span><button class="btn ghost" data-att="${m.id}">📎 צרף</button><button class="btn ghost" data-mdel="${m.id}" title="יש לנו כבר">נמצא ✓</button></div>`).join('')}</div>`:''}</div>`});
   const tp=TT?Math.round(TD*100/TT):0;
-  $('ravMissing').innerHTML=keys.length?`<div class="ytc prog sum"><div class="pt"><b>התמונה הכללית</b><b class="pc">${tp}%</b></div><div class="pbar big"><i style="width:${tp}%"></i></div>
+  $('ravMissing').innerHTML=keys.length?`<div class="ytc rp sum"><div class="pt"><b>התמונה הכללית</b><b class="pc">${tp}%</b></div><div class="pbar big"><i style="width:${tp}%"></i></div>
     <div class="nums"><span><b>${TD}</b>שיעורים יש לנו</span><span><b>${TT-TD}</b>נשאר להוסיף</span><span><b>${TU}</b>הושלמו דרך האתר</span></div></div>`+cards.join(''):'<p class="empty">אין שיעורים חסרים ברשימה.</p>';
   $('ravState').textContent=ravLive()?'✅ הדרייב מחובר להעלאה':'⬜ לחץ "חבר את הדרייב להעלאה"'}
 async function ravConnect(){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');const r=await signInWithPopup(auth,p);ravTok=GoogleAuthProvider.credentialFromResult(r).accessToken;ravExp=Date.now()+55*60e3;ravRender();ravDirs()}
