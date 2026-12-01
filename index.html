@@ -813,7 +813,7 @@ $('sdList').addEventListener('click',async e=>{const a=e.target.closest('[data-s
 
 
 /* ===== Settings: accounts ===== */
-const BASE_ADMINS=['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com'];
+const BASE_ADMINS=['ed3190109@gmail.com'];
 const OWNER='ed3190109@gmail.com';
 let usrDoc={admins:[],team:[]};
 function usrRender(){const rows=[...new Set([...BASE_ADMINS,...usrDoc.admins])].map(e=>[e,'admins']).concat(usrDoc.team.filter(e=>!BASE_ADMINS.includes(e)&&!usrDoc.admins.includes(e)).map(e=>[e,'team']));

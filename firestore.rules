@@ -8,9 +8,8 @@ service cloud.firestore {
     function users() { return get(/databases/$(database)/documents/settings/users).data; }
     function inUsers(f) { return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/settings/users) && request.auth.token.email in users()[f]; }
-    function admin() { return signed(['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com']) || inUsers('admins'); }
-    // צוות: הרב ואברהם למברגר – רואה את הלוח, מעדכן את רשימת החסרים
-    function team() { return signed(['davidgav2@gmail.com','aba8485598@gmail.com']) || inUsers('team'); }
+    function admin() { return signed(['ed3190109@gmail.com']) || inUsers('admins'); }
+    function team() { return inUsers('team'); }
 
     match /{document=**} {
       allow read, write: if admin();
