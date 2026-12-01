@@ -60,7 +60,7 @@ details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .ntf{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--line);text-align:start;font-size:15px}.ntf a{color:inherit}.ntf .i{font-size:20px;flex:none}.ntf small{display:block;color:var(--mute)}
 .top{position:relative}.brand{display:flex;align-items:center}
 body.team .stats,body.vrav .stats{display:none!important}
-body.team #tLib,body.team #tYt,body.team #tSp,body.team #tNew,body.team #addBtn{display:none!important}
+body.team #tSet,body.team #tLib,body.team #tYt,body.team #tSp,body.team #tNew,body.team #addBtn{display:none!important}
 .tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:700px){
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -152,7 +152,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat"><b id="cMiss">–</b><span>חסרים ב-4 השבועות הקרובים</span></div>
     <div class="stat"><b id="cHol">–</b><span>מועדים שנופלים על חג</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.7 15.5-3.8 1z"/></svg><span>ספרייה</span></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.7 15.5-3.8 1z"/></svg><span>ספרייה</span></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
 </header>
 
 <main>
@@ -214,6 +214,22 @@ textarea{min-height:90px;resize:vertical}
     <div id="ytList"></div>
   </section>
 
+  <section id="vSet" class="gen" hidden>
+    <h2>הגדרות</h2>
+    <h3>קישור לאפליקציה</h3>
+    <div class="acts"><input id="siteUrl" type="text" readonly value="https://ed3190109-ux.github.io/kisufim-lessons/" style="flex:1;min-width:200px;direction:ltr"><button class="btn" id="siteCopy">📋 העתק</button></div>
+    <p class="small" id="siteMsg"></p>
+    <h3>חשבונות עם גישה לאפליקציה</h3>
+    <p class="small">כל חשבון Google שמופיע כאן יכול להיכנס. <b>גישה מלאה</b> = כמוך, כל הלשוניות. <b>רק אזור הרב</b> = רואה את הלוח ואת אזור הרב, ומעלה קבצים.</p>
+    <div id="usrList"></div>
+    <div class="ytc">
+      <h3 style="margin-top:0">+ הוספת חשבון</h3>
+      <label class="f" for="usrEmail">מייל (Gmail)</label><input id="usrEmail" type="email" placeholder="name@gmail.com" autocomplete="off">
+      <label class="f" for="usrRole">סוג גישה</label><select id="usrRole"><option value="admins">גישה מלאה</option><option value="team">רק אזור הרב</option></select>
+      <div class="acts"><button class="btn" id="usrAdd">הוסף</button></div>
+      <p class="small" id="usrMsg"></p>
+    </div>
+  </section>
   <section id="vRav" class="gen" hidden>
     <h2>אזור הרב</h2>
     <h3>שיעורים חסרים – להשלים</h3>
@@ -311,7 +327,7 @@ textarea{min-height:90px;resize:vertical}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,setDoc,getDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ===== להחליף בפרטים מ-Firebase ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyCvp4KT7n8tbJhw1_F3jqdtnnQfvnBooWE",authDomain:"kisufim-lessons.firebaseapp.com",projectId:"kisufim-lessons",storageBucket:"kisufim-lessons.firebasestorage.app",messagingSenderId:"487752207548",appId:"1:487752207548:web:cd9162d3f1dc60b28754b9"};
 {
@@ -532,7 +548,7 @@ $('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-cop
 gen();
 
 /* routing */
-const VIEWS={'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+const VIEWS={'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
 function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen()}
 addEventListener('hashchange',route);route();
 
@@ -795,6 +811,25 @@ $('sdList').addEventListener('click',async e=>{const a=e.target.closest('[data-s
   const id='a_'+b.dataset.sdq.slice(0,20);await setDoc(doc(db,'spQueue',id),{n:Date.now(),title,audioId:b.dataset.sdq,fileName:id,status:'pending',err:''});
   b.outerHTML='<small>✅ נוסף לתור למטה</small>'});
 
+
+/* ===== Settings: accounts ===== */
+const BASE_ADMINS=['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com'];
+const OWNER='ed3190109@gmail.com';
+let usrDoc={admins:[],team:[]};
+function usrRender(){const rows=[...new Set([...BASE_ADMINS,...usrDoc.admins])].map(e=>[e,'admins']).concat(usrDoc.team.filter(e=>!BASE_ADMINS.includes(e)&&!usrDoc.admins.includes(e)).map(e=>[e,'team']));
+  $('usrList').innerHTML=rows.map(([e,r])=>`<div class="lrow"><span class="nm">👤 ${esc(e)} <small>· ${r==='admins'?'גישה מלאה':'רק אזור הרב'}${e===OWNER?' (אתה)':''}</small></span>${e===OWNER?'':`<button class="btn ghost" data-urole="${esc(e)}">${r==='admins'?'שנה ל"רק אזור הרב"':'שנה ל"גישה מלאה"'}</button><button class="btn ghost" data-udel="${esc(e)}">הסר</button>`}</div>`).join('')}
+async function usrSave(admins,team){usrDoc={admins,team};await setDoc(doc(db,'settings','users'),{admins,team,base:BASE_ADMINS,at:Date.now()})}
+$('usrAdd').addEventListener('click',async()=>{const e=$('usrEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('usrMsg').textContent='המייל לא תקין';return}
+  const role=$('usrRole').value;let a=usrDoc.admins.filter(x=>x!==e),t=usrDoc.team.filter(x=>x!==e);(role==='admins'?a:t).push(e);
+  try{await usrSave(a,t);$('usrEmail').value='';$('usrMsg').textContent='✅ נוסף. עכשיו הוא יכול להיכנס עם Google.'}catch(err){$('usrMsg').textContent='שגיאה: '+err.message}});
+$('usrList').addEventListener('click',async ev=>{const d=ev.target.closest('[data-udel]'),r=ev.target.closest('[data-urole]');
+  if(d){const e=d.dataset.udel;if(!confirm('להסיר את '+e+'?'))return;
+    if(BASE_ADMINS.includes(e)){$('usrMsg').textContent='את '+e+' אפשר להסיר רק דרך Claude (כרגע הוא בהגדרה הקבועה).';return}
+    await usrSave(usrDoc.admins.filter(x=>x!==e),usrDoc.team.filter(x=>x!==e))}
+  if(r){const e=r.dataset.urole;if(BASE_ADMINS.includes(e)){$('usrMsg').textContent='שינוי גישה ל-'+e+' – דרך Claude (הגדרה קבועה).';return}
+    const isA=usrDoc.admins.includes(e);await usrSave(isA?usrDoc.admins.filter(x=>x!==e):[...usrDoc.admins,e],isA?[...usrDoc.team,e]:usrDoc.team.filter(x=>x!==e))}});
+
+$('siteCopy').addEventListener('click',async()=>{const u=$('siteUrl').value;try{await navigator.clipboard.writeText(u)}catch(_){$('siteUrl').select();document.execCommand('copy')}$('siteMsg').textContent='✅ הקישור הועתק';setTimeout(()=>$('siteMsg').textContent='',2500)});
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
 const hebN=n=>{const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let o='';if(n%100===15||n%100===16){o=hebN(n-n%100).replace(/["']/g,'');o+=n%100===15?'טו':'טז';return gersh(o)}for(const[v,c]of H)while(n>=v){o+=c;n-=v}return gersh(o)};
@@ -867,10 +902,12 @@ $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState'
 $('spRun').addEventListener('click',spRun);
 window.__kisSp={run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
-onAuthStateChanged(auth,u=>{
+onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
-  const isAdmin=['ed3190109@gmail.com','davidgav2@gmail.com','aba8485598@gmail.com'].includes((u.email||'').toLowerCase());document.body.classList.toggle('team',!isAdmin);
+  const em=(u.email||'').toLowerCase();let usr={admins:[],team:[]};try{const d=await getDoc(doc(db,'settings','users'));if(d.exists())usr={admins:[],team:[],...d.data()}}catch(_){}
+  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;document.body.classList.toggle('team',!isAdmin);
+  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],...d.data()}:{admins:[],team:[]};usrRender()},()=>{}));
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
