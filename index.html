@@ -181,6 +181,13 @@ textarea{min-height:90px;resize:vertical}
     <p class="small" id="spState"></p>
     <h3>תור העלאות</h3>
     <div class="acts"><button class="btn" id="spRun">העלה את כל הממתינים</button></div>
+    <div class="ytc" id="spDrive">
+      <h3 style="margin-top:0">🔎 חיפוש בדרייב</h3>
+      <p class="small">כותבים שם של שיעור או תיקייה. לוחצים על תיקייה כדי להיכנס, ומסמנים קובץ שמע ← "לתור ספוטיפיי". (צריך "חבר את הדרייב" למעלה)</p>
+      <div class="acts"><input id="sdQ" type="search" placeholder="מה לחפש בדרייב?" style="flex:1;min-width:180px"><button class="btn" id="sdGo">חפש</button></div>
+      <div class="crumbs" id="sdCrumbs"></div>
+      <div id="sdList"></div>
+    </div>
     <div id="spList"></div>
   </section>
 
@@ -763,6 +770,29 @@ $('ydCrumbs').addEventListener('click',e=>{const b=e.target.closest('[data-yi]')
 $('ydList').addEventListener('click',async e=>{const a=e.target.closest('[data-ydopen]');if(a){e.preventDefault();ydPath.push([a.dataset.ydopen,a.dataset.n]);ydOpen();return}
   const b=e.target.closest('[data-ydq]');if(!b)return;const title=prompt('כותרת לשיעור (אפשר לתקן):',cleanName(b.dataset.n));if(!title)return;b.disabled=true;
   const id='v_'+b.dataset.ydq.slice(0,20);await setDoc(doc(db,'ytQueue',id),{n:Date.now(),title,videoId:b.dataset.ydq,size:+b.dataset.s||0,desc:'',thumbId:'',playlists:[],publishAt:'',status:'draft',err:''});
+  b.outerHTML='<small>✅ נוסף לתור למטה</small>'});
+
+
+/* ===== Spotify tab: Drive search ===== */
+let sdPath=[],sdLast=null;
+function sdRows(items){const dirs=items.filter(f=>f.mimeType==='application/vnd.google-apps.folder').sort(natCmp),aud=items.filter(f=>/^audio\//.test(f.mimeType)).sort(natCmp);const inSp=new Set(spItems.map(i=>i.audioId));
+  return (dirs.map(f=>`<div class="lrow"><span class="nm">📁 <a href="#sp" data-sdopen="${f.id}" data-n="${esc(f.name)}">${esc(f.name)}</a></span></div>`).join('')+
+   aud.map(f=>`<div class="lrow"><span class="nm">🎧 ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}</small></span>${inSp.has(f.id)?'<small>✅ בתור</small>':`<button class="btn" data-sdq="${f.id}" data-n="${esc(f.name)}">לתור ספוטיפיי</button>`}<a class="small" href="${esc(f.webViewLink||'')}" target="_blank" rel="noopener">פתח בדרייב</a></div>`).join(''))||'<p class="empty">לא נמצאו תיקיות או קבצי שמע.</p>'}
+function sdCrumbs(){$('sdCrumbs').innerHTML=(sdLast?`<button data-si="-1">🔎 תוצאות "${esc(sdLast)}"</button>`:'')+sdPath.map((p,i)=>`<button data-si="${i}">${esc(p[1])}</button>`).join('')}
+async function sdSearch(){const q=$('sdQ').value.trim();if(!q)return;if(!drvLive()){$('sdList').innerHTML='<p class="empty">קודם לחץ "חבר את הדרייב" למעלה.</p>';return}
+  sdLast=q;sdPath=[];sdCrumbs();$('sdList').innerHTML='<p class="empty">מחפש…</p>';
+  try{const words=q.replace(/["'״׳]/g,' ').split(/\s+/).filter(Boolean);const cond=words.map(w=>`name contains '${w.replace(/\\/g,'').replace(/'/g,"\\'")}'`).join(' and ');
+    const qq=encodeURIComponent(`${cond} and trashed=false and (mimeType='application/vnd.google-apps.folder' or mimeType contains 'audio/')`);
+    const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${qq}&pageSize=200&fields=files(id,name,mimeType,size,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives`);
+    const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);$('sdList').innerHTML=sdRows(j.files||[])}
+  catch(e){$('sdList').innerHTML='<p class="note warn">שגיאה: '+esc(e.message)+'</p>'}}
+async function sdOpen(){sdCrumbs();if(!sdPath.length){sdSearch();return}$('sdList').innerHTML='<p class="empty">טוען…</p>';
+  try{$('sdList').innerHTML=sdRows(await libLoad(sdPath[sdPath.length-1][0]))}catch(e){$('sdList').innerHTML='<p class="note warn">שגיאה: '+esc(e.message)+'</p>'}}
+$('sdGo').addEventListener('click',sdSearch);$('sdQ').addEventListener('keydown',e=>{if(e.key==='Enter')sdSearch()});
+$('sdCrumbs').addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(!b)return;sdPath=sdPath.slice(0,+b.dataset.si+1);sdOpen()});
+$('sdList').addEventListener('click',async e=>{const a=e.target.closest('[data-sdopen]');if(a){e.preventDefault();sdPath.push([a.dataset.sdopen,a.dataset.n]);sdOpen();return}
+  const b=e.target.closest('[data-sdq]');if(!b)return;const title=prompt('כותרת לפרק (אפשר לתקן):',cleanName(b.dataset.n));if(!title)return;b.disabled=true;
+  const id='a_'+b.dataset.sdq.slice(0,20);await setDoc(doc(db,'spQueue',id),{n:Date.now(),title,audioId:b.dataset.sdq,fileName:id,status:'pending',err:''});
   b.outerHTML='<small>✅ נוסף לתור למטה</small>'});
 
 /* ===== Rav tab ===== */
