@@ -197,6 +197,13 @@ textarea{min-height:90px;resize:vertical}
     <p class="small">בלי הורדה למחשב: הסרטון עובר מהדרייב ליוטיוב בחלקים. מוסיפים שיעורים מלשונית "ספרייה". לכל שיעור: כותרת, תיאור, תמונה, פלייליסטים ותזמון. יוטיוב מאפשר בערך 6 העלאות ביום.</p>
     <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
     <p class="small" id="ytState"></p>
+    <div class="ytc" id="ytDrive">
+      <h3 style="margin-top:0">🔎 חיפוש בדרייב</h3>
+      <p class="small">כותבים שם של שיעור או תיקייה (למשל "תורה כה" או "שיחה קנב"). לוחצים על תיקייה כדי להיכנס אליה, ומסמנים סרטון ← "לתור יוטיוב".</p>
+      <div class="acts"><input id="ydQ" type="search" placeholder="מה לחפש בדרייב?" style="flex:1;min-width:180px"><button class="btn" id="ydGo">חפש</button></div>
+      <div class="crumbs" id="ydCrumbs"></div>
+      <div id="ydList"></div>
+    </div>
     <div id="ytList"></div>
   </section>
 
@@ -734,6 +741,29 @@ $('bellList').addEventListener('click',()=>{$('bellPanel').hidden=true});
 $('bellPush').addEventListener('click',async()=>{const r=await Notification.requestPermission();bellRender();if(r==='granted')navigator.serviceWorker?.ready.then(x=>x.showNotification('כיסופים',{body:'ההתראות במכשיר פועלות ✓',icon:'icon-192.png'}))});
 setInterval(bellRender,60e3);
 window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytOk,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
+
+
+/* ===== YouTube tab: Drive search ===== */
+let ydPath=[],ydLast=null;
+function ydRows(items){const dirs=items.filter(f=>f.mimeType==='application/vnd.google-apps.folder').sort(natCmp),vids=items.filter(f=>/^video\//.test(f.mimeType)).sort(natCmp);const inYt=new Set(ytItems.map(i=>i.videoId));
+  return (dirs.map(f=>`<div class="lrow"><span class="nm">📁 <a href="#yt" data-ydopen="${f.id}" data-n="${esc(f.name)}">${esc(f.name)}</a></span></div>`).join('')+
+   vids.map(f=>`<div class="lrow"><span class="nm">🎬 ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}</small></span>${inYt.has(f.id)?'<small>✅ בתור</small>':`<button class="btn" data-ydq="${f.id}" data-n="${esc(f.name)}" data-s="${f.size||0}">לתור יוטיוב</button>`}<a class="small" href="${esc(f.webViewLink||'')}" target="_blank" rel="noopener">פתח בדרייב</a></div>`).join(''))||'<p class="empty">לא נמצאו תיקיות או סרטונים.</p>'}
+function ydCrumbs(){$('ydCrumbs').innerHTML=ydLast||ydPath.length?(ydLast?`<button data-yi="-1">🔎 תוצאות "${esc(ydLast)}"</button>`:'')+ydPath.map((p,i)=>`<button data-yi="${i}">${esc(p[1])}</button>`).join(''):''}
+async function ydSearch(){const q=$('ydQ').value.trim();if(!q)return;if(!drvLive()){$('ydList').innerHTML='<p class="empty">קודם לחץ "חבר את הדרייב + יוטיוב" למעלה.</p>';return}
+  ydLast=q;ydPath=[];ydCrumbs();$('ydList').innerHTML='<p class="empty">מחפש…</p>';
+  try{const words=q.replace(/["'״׳]/g,' ').split(/\s+/).filter(Boolean);const cond=words.map(w=>`name contains '${w.replace(/\\/g,'').replace(/'/g,"\\'")}'`).join(' and ');
+    const qq=encodeURIComponent(`${cond} and trashed=false and (mimeType='application/vnd.google-apps.folder' or mimeType contains 'video/')`);
+    const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${qq}&pageSize=200&fields=files(id,name,mimeType,size,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives`);
+    const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);$('ydList').innerHTML=ydRows(j.files||[])}
+  catch(e){$('ydList').innerHTML='<p class="note warn">שגיאה: '+esc(e.message)+'</p>'}}
+async function ydOpen(){ydCrumbs();if(!ydPath.length){ydSearch();return}$('ydList').innerHTML='<p class="empty">טוען…</p>';
+  try{$('ydList').innerHTML=ydRows(await libLoad(ydPath[ydPath.length-1][0]))}catch(e){$('ydList').innerHTML='<p class="note warn">שגיאה: '+esc(e.message)+'</p>'}}
+$('ydGo').addEventListener('click',ydSearch);$('ydQ').addEventListener('keydown',e=>{if(e.key==='Enter')ydSearch()});
+$('ydCrumbs').addEventListener('click',e=>{const b=e.target.closest('[data-yi]');if(!b)return;ydPath=ydPath.slice(0,+b.dataset.yi+1);ydOpen()});
+$('ydList').addEventListener('click',async e=>{const a=e.target.closest('[data-ydopen]');if(a){e.preventDefault();ydPath.push([a.dataset.ydopen,a.dataset.n]);ydOpen();return}
+  const b=e.target.closest('[data-ydq]');if(!b)return;const title=prompt('כותרת לשיעור (אפשר לתקן):',cleanName(b.dataset.n));if(!title)return;b.disabled=true;
+  const id='v_'+b.dataset.ydq.slice(0,20);await setDoc(doc(db,'ytQueue',id),{n:Date.now(),title,videoId:b.dataset.ydq,size:+b.dataset.s||0,desc:'',thumbId:'',playlists:[],publishAt:'',status:'draft',err:''});
+  b.outerHTML='<small>✅ נוסף לתור למטה</small>'});
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
