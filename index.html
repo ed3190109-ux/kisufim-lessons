@@ -1130,7 +1130,7 @@ async function progShow(){if(!progData){try{const d=await getDoc(doc(db,'setting
     const sp=(j.episodes||[]).filter(e=>/publish/i.test(e.status||'')).map(e=>e.title||'');
     if(!yt&&progData?.series){const old=Object.fromEntries(progData.series.map(s=>[s.k,s]));const nw=progCalc(null,sp);nw.forEach(s=>{if(old[s.k])s.yt=old[s.k].yt});progData={series:nw,at:Date.now(),noYt:true}}
     else progData={series:progCalc(yt,sp,pls),at:Date.now(),noYt:!yt};
-    progRender();if(window.__kisIsAdmin)setDoc(doc(db,'settings','progress'),progData).catch(()=>{})}catch(_){}}
+    progRender();if(window.__kisIsAdmin&&!progData.noYt)setDoc(doc(db,'settings','progress'),progData).catch(()=>{})}catch(_){}}
 window.addEventListener('hashchange',()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()});setTimeout(()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()},2500);
 
 /* ===== שחרור קבצים לדרייב – ניתוב לפי שם ===== */
