@@ -45,7 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sercards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.sercard{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:start;background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit}.sercard b{display:block;font-size:16px}.sercard.on{border-color:#c9a24a}
 .progBox .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:start}.progBox .pcard.now{border-color:#c9a24a}.progBox .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}.progBox .pb{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:3px 0 6px}.progBox .pb i{display:block;height:100%}.progBox .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.progBox .chips span{font-size:12px;padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--line)}.progBox .chips .b{background:#1e7a4a;color:#fff}.progBox .chips .y{background:#b33;color:#fff}.progBox .chips .s{background:#2a6db0;color:#fff}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer}.drop.on{border-color:#c9a24a;background:rgba(201,162,74,.08)}
-.thead{display:flex;align-items:center;justify-content:space-between;gap:8px}.thead h2{margin:0}.ibtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}.ibtn.on{border-color:#c9a24a}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:8px}.thead h2{margin:0}.ibtn{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}.ibtn.on{border-color:#c9a24a}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}details.box>summary{font-weight:700;cursor:pointer;padding:4px 0;list-style-position:inside}details.box .cnt{font-weight:400;font-size:13px;color:var(--mute)}
 #vSp,#vYt{font-size:15px}#vSp .ytc,#vYt .ytc{padding:10px}#vSp .btn,#vYt .btn{padding:8px 12px;font-size:14px}#vSp .sercard,#vYt .sercard{padding:9px}.sercard b{font-size:14px!important}
 .howto{margin:4px 0 12px;padding-inline-start:20px;color:var(--mute);font-size:14px;line-height:1.7}
@@ -72,7 +72,7 @@ details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .bellh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.bellh .btn{min-height:34px;padding:6px 10px;font-size:13px}
 .ntf{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--line);text-align:start;font-size:15px}.ntf a{color:inherit}.ntf .i{font-size:20px;flex:none}.ntf small{display:block;color:var(--mute)}
 .top{position:relative}.brand{display:flex;align-items:center}
-body.team .stats,body.vrav .stats{display:none!important}
+body.team .stats,body:not(.vboard) .stats{display:none!important}.stat .nxl{font-size:14px;line-height:1.6}
 body.team #tSet,body.team #tLib,body.team #tYt,body.team #tSp,body.team #tNew,body.team #addBtn{display:none!important}
 .tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:700px){
@@ -161,9 +161,8 @@ textarea{min-height:90px;resize:vertical}
     <div id="bellList"></div>
   </div>
   <div class="stats">
-    <div class="stat next"><b id="nextT">טוען…</b><span id="nextS">הבא בתור ביוטיוב</span></div>
-    <div class="stat"><b id="cMiss">–</b><span>חסרים ב-4 השבועות הקרובים</span></div>
-    <div class="stat"><b id="cHol">–</b><span>מועדים שנופלים על חג</span></div>
+    <div class="stat next"><span>📅 הבא בתור ביוטיוב</span><div id="nextT">טוען…</div></div>
+    <div class="stat"><b id="cMiss">–</b><span id="cMissS">חסרים ביוטיוב ב-4 השבועות הקרובים</span></div>
   </div>
   <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.7 15.5-3.8 1z"/></svg><span>ספרייה</span></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
 </header>
@@ -183,7 +182,7 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vSp" class="gen" hidden>
-    <div class="thead"><h2>ספוטיפיי</h2><button class="ibtn" data-srch="spDrive" title="חיפוש בדרייב">🔍</button></div>
+    <div class="thead"><h2>ספוטיפיי</h2><button class="ibtn" data-srch="spDrive" title="חיפוש בדרייב"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#f4b400"/><path d="M3 9h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#ffcd43"/><circle cx="14" cy="13.5" r="3" fill="#fff" stroke="#1a73e8" stroke-width="1.8"/><path d="M16.2 15.7l2.6 2.6" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="ytc" id="spDrive" hidden>
       <div class="acts"><input id="sdQ" type="search" placeholder="🔎 מה לחפש בדרייב?" style="flex:1;min-width:160px"><button class="btn" id="sdGo">חפש</button></div>
       <div class="crumbs" id="sdCrumbs"></div>
@@ -220,7 +219,7 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vYt" class="gen" hidden>
-    <div class="thead"><h2>יוטיוב</h2><button class="ibtn" data-srch="ytDrive" title="חיפוש בדרייב">🔍</button></div>
+    <div class="thead"><h2>יוטיוב</h2><button class="ibtn" data-srch="ytDrive" title="חיפוש בדרייב"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#f4b400"/><path d="M3 9h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#ffcd43"/><circle cx="14" cy="13.5" r="3" fill="#fff" stroke="#1a73e8" stroke-width="1.8"/><path d="M16.2 15.7l2.6 2.6" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <ol class="howto"><li>מוסיפים סרטון מהדרייב (🔎 חיפוש למטה).</li><li>בכרטיס של השיעור בודקים: כותרת, תמונה, תאריך ופלייליסט.</li><li>לוחצים <b>"שמור והעלה"</b> – הסרטון עולה ומתוזמן, והשמע נשלח לבד לספוטיפיי.</li></ol>
     <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
     <p class="small" id="ytState"></p>
@@ -496,11 +495,9 @@ function render(){
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><b>שבוע ${dm(s)}–${dm(e)}</b><small>${esc(heb(s))} – ${esc(heb(e))}</small>${k===thisWk?'<span class="badge">השבוע</span>':''}</div>${rs.map(slotHtml).join('')}</div>`}).join('');
   const up=rows.filter(r=>pd(r.date)>=today).sort((a,b)=>a.date<b.date?-1:1);
   const nx=up[0];
-  $('nextT').textContent=nx?`${DAYS[pd(nx.date).getDay()]} ${dm(pd(nx.date))} · ${nx.label||SER[nx.series]||''}`:'אין מועד קרוב';
-  $('nextS').textContent=nx?`הבא בתור ביוטיוב · ${(ST[nx.yt]||ST.check)[0]}`:'הבא בתור ביוטיוב';
-  const near=up.filter(r=>pd(r.date)<=add(today,28));
-  $('cMiss').textContent=near.filter(r=>r.yt==='missing').length;
-  $('cHol').textContent=up.filter(r=>{const h=holiday(r.date);return h&&h[0]==='bad'}).length;
+  $('nextT').innerHTML=up.length?up.slice(0,2).map(r=>{const st=ST[r.yt]||ST.check;return `<div class="nxl"><b>${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))}</b> · ${esc(r.label||SER[r.series]||'')} <i style="color:${st[1]};font-style:normal">● ${st[0]}</i></div>`}).join(''):'אין מועד קרוב';
+  const near=up.filter(r=>pd(r.date)<=add(today,28)),miss=near.filter(r=>!['scheduled','up'].includes(r.yt));
+  $('cMiss').textContent=miss.length;$('cMissS').textContent=miss.length?'חסרים ביוטיוב ב-4 השבועות: '+miss.map(r=>dm(pd(r.date))+' '+(SER[r.series]||r.label||'')).join(', '):'✅ הכל מתוזמן ב-4 השבועות הקרובים';
 }
 
 function openPanel(r){
@@ -577,7 +574,7 @@ gen();
 
 /* routing */
 const VIEWS={'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
-function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
+function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');document.body.classList.toggle('vboard',!VIEWS[location.hash]);for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
