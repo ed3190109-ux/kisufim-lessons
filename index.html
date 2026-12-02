@@ -45,6 +45,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sercards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.sercard{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:start;background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit}.sercard b{display:block;font-size:16px}.sercard.on{border-color:#c9a24a}
 .progBox .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:start}.progBox .pcard.now{border-color:#c9a24a}.progBox .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}.progBox .pb{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:3px 0 6px}.progBox .pb i{display:block;height:100%}.progBox .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.progBox .chips span{font-size:12px;padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--line)}.progBox .chips .b{background:#1e7a4a;color:#fff}.progBox .chips .y{background:#b33;color:#fff}.progBox .chips .s{background:#2a6db0;color:#fff}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer}.drop.on{border-color:#c9a24a;background:rgba(201,162,74,.08)}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:8px}.thead h2{margin:0}.ibtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}.ibtn.on{border-color:#c9a24a}
+details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}details.box>summary{font-weight:700;cursor:pointer;padding:4px 0;list-style-position:inside}details.box .cnt{font-weight:400;font-size:13px;color:var(--mute)}
+#vSp,#vYt{font-size:15px}#vSp .ytc,#vYt .ytc{padding:10px}#vSp .btn,#vYt .btn{padding:8px 12px;font-size:14px}#vSp .sercard,#vYt .sercard{padding:9px}.sercard b{font-size:14px!important}
 .howto{margin:4px 0 12px;padding-inline-start:20px;color:var(--mute);font-size:14px;line-height:1.7}
 [data-pl]{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 [data-pl] .chk{min-height:0;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;gap:6px;color:var(--ink)}
@@ -180,38 +183,32 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vSp" class="gen" hidden>
-    <h2>העלאה אוטומטית לספוטיפיי</h2>
-    <div class="progBox"></div>
-    <p class="small">המערכת לוקחת כל שיחה מהדרייב ומעלה אותה ל-Captivate (פודקאסט "הרב דוד גבירצמן – כיסופים") כטיוטה. Claude מוסיף תמונה ופלייליסט ומפרסם.</p>
-    <h3>חיבור חד-פעמי</h3>
-    <div class="two">
-      <div><label class="f" for="cvUser">Captivate – User ID</label><input id="cvUser" type="text" autocomplete="off"></div>
-      <div><label class="f" for="cvKey">Captivate – API Key</label><input id="cvKey" type="password" autocomplete="off"></div>
-    </div>
-    <div class="acts"><button class="btn" id="cvSave">שמור פרטי Captivate</button><button class="btn ghost" id="drvBtn">חבר את הדרייב</button></div>
-    <p class="small" id="spState"></p>
-    <h3>תור העלאות</h3>
-    <div class="acts"><button class="btn" id="spRun">העלה את כל הממתינים</button></div>
-    <div class="ytc" id="spDrive">
-      <h3 style="margin-top:0">🔎 חיפוש בדרייב</h3>
-      <p class="small">כותבים שם של שיעור או תיקייה. לוחצים על תיקייה כדי להיכנס, ומסמנים קובץ שמע ← "לתור ספוטיפיי". (צריך "חבר את הדרייב" למעלה)</p>
-      <div class="acts"><input id="sdQ" type="search" placeholder="מה לחפש בדרייב?" style="flex:1;min-width:180px"><button class="btn" id="sdGo">חפש</button></div>
+    <div class="thead"><h2>ספוטיפיי</h2><button class="ibtn" data-srch="spDrive" title="חיפוש בדרייב">🔍</button></div>
+    <div class="ytc" id="spDrive" hidden>
+      <div class="acts"><input id="sdQ" type="search" placeholder="🔎 מה לחפש בדרייב?" style="flex:1;min-width:160px"><button class="btn" id="sdGo">חפש</button></div>
       <div class="crumbs" id="sdCrumbs"></div>
       <div id="sdList"></div>
     </div>
-    <div class="ytc" id="serBox">
-      <h3 style="margin-top:0">📚 כל הנושאים בדרייב</h3>
-      <ol class="howto"><li>לוחצים על נושא, ונכנסים פנימה עד הסדרה.</li><li>מסמנים את השיעורים ← <b>"אשר והעלה"</b>.</li><li>מסרטון השמע נחלץ לבד; קובץ שמע עולה כמו שהוא. הכל נכנס לספוטיפיי כטיוטה.</li></ol>
+    <div class="progBox"></div>
+    <div class="acts"><button class="btn ghost" id="drvBtn">חבר את הדרייב</button><span class="small" id="spState"></span></div>
+    <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
+      <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
+      <div class="acts"><button class="btn" id="spRun">העלה הכל</button><button class="btn ghost" id="audRunBtn">חלץ אודיו מהסרטונים</button><span class="small" id="audState"></span></div>
+      <div id="audList"></div>
+      <div id="spList"></div>
+    </details>
+    <details class="box" id="serBox"><summary>📚 כל הנושאים בדרייב</summary>
+      <ol class="howto"><li>לוחצים על נושא ונכנסים פנימה.</li><li>מסמנים שיעורים ← <b>"אשר והעלה"</b>.</li><li>סרטון – השמע נחלץ לבד; שמע – עולה כמו שהוא.</li></ol>
       <div id="serCards" class="sercards"></div>
       <div id="serList"></div>
-    </div>
-    <div class="ytc" id="audBox">
-      <h3 style="margin-top:0">🎧 חילוץ אודיו מסרטונים</h3>
-      <p class="small">כל סרטון שעולה ליוטיוב נכנס לכאן לבד. המערכת קוראת מהדרייב רק את השמע (בלי להוריד את כל הסרטון) ומעלה אותו ישר לספוטיפיי כטיוטה – בלי לשמור עותק בדרייב. אפשר גם להוסיף ידנית מ"🔎 חיפוש בדרייב" (כפתור "🎧 חלץ אודיו").</p>
-      <div class="acts"><button class="btn" id="audRunBtn">חלץ את כל הממתינים</button><span class="small" id="audState"></span></div>
-      <div id="audList"></div>
-    </div>
-    <div id="spList"></div>
+    </details>
+    <details class="box"><summary>⚙️ פרטי Captivate (חד-פעמי)</summary>
+      <div class="two">
+        <div><label class="f" for="cvUser">Captivate – User ID</label><input id="cvUser" type="text" autocomplete="off"></div>
+        <div><label class="f" for="cvKey">Captivate – API Key</label><input id="cvKey" type="password" autocomplete="off"></div>
+      </div>
+      <div class="acts"><button class="btn" id="cvSave">שמור פרטי Captivate</button></div>
+    </details>
   </section>
 
   <section id="vLib" class="gen" hidden>
@@ -223,15 +220,13 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vYt" class="gen" hidden>
-    <h2>העלאה ליוטיוב</h2>
-    <div class="progBox"></div>
+    <div class="thead"><h2>יוטיוב</h2><button class="ibtn" data-srch="ytDrive" title="חיפוש בדרייב">🔍</button></div>
     <ol class="howto"><li>מוסיפים סרטון מהדרייב (🔎 חיפוש למטה).</li><li>בכרטיס של השיעור בודקים: כותרת, תמונה, תאריך ופלייליסט.</li><li>לוחצים <b>"שמור והעלה"</b> – הסרטון עולה ומתוזמן, והשמע נשלח לבד לספוטיפיי.</li></ol>
     <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
     <p class="small" id="ytState"></p>
-    <div class="ytc" id="ytDrive">
-      <h3 style="margin-top:0">🔎 חיפוש בדרייב</h3>
-      <p class="small">כותבים שם של שיעור או תיקייה (למשל "תורה כה" או "שיחה קנב"). לוחצים על תיקייה כדי להיכנס אליה, ומסמנים סרטון ← "לתור יוטיוב".</p>
-      <div class="acts"><input id="ydQ" type="search" placeholder="מה לחפש בדרייב?" style="flex:1;min-width:180px"><button class="btn" id="ydGo">חפש</button></div>
+    <div class="progBox"></div>
+    <div class="ytc" id="ytDrive" hidden>
+      <div class="acts"><input id="ydQ" type="search" placeholder="🔎 מה לחפש בדרייב? (למשל: תורה כה)" style="flex:1;min-width:160px"><button class="btn" id="ydGo">חפש</button></div>
       <div class="crumbs" id="ydCrumbs"></div>
       <div id="ydList"></div>
     </div>
@@ -624,7 +619,7 @@ const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'
 let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false,spStopId=null,spAbort=null;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
 function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
-function spRender(){const V=spItems.filter(i=>!i.hidden);$('spList').innerHTML=V.length?V.map(it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',paused:'⏸️ נעצר',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small>${it.status==='working'||it.status==='pending'?`<div class="acts"><button class="btn ghost" data-sstop="${it.id}">⏸️ עצור</button></div>`:''}${it.status==='paused'?`<div class="acts"><button class="btn ghost" data-sgo="${it.id}">▶️ המשך</button></div>`:''}</div>`).join('')+'<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p>':'<p class="empty">התור ריק.</p>';spState()}
+function spRender(){const R=it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',paused:'⏸️ נעצר',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small>${it.status==='working'||it.status==='pending'?`<div class="acts"><button class="btn ghost" data-sstop="${it.id}">⏸️ עצור</button></div>`:''}${it.status==='paused'?`<div class="acts"><button class="btn ghost" data-sgo="${it.id}">▶️ המשך</button></div>`:''}</div>`;const A=spItems.filter(i=>!i.hidden&&!['done','draft'].includes(i.status)),D=spItems.filter(i=>!i.hidden&&['done','draft'].includes(i.status));$('spList').innerHTML=A.map(R).join('')+(D.length?`<details><summary class="small">✅ עלו כבר (${D.length})</summary>${D.map(R).join('')}<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p></details>`:'');qCntUpd();spState()}
 async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
@@ -950,7 +945,7 @@ const AUD_DIRS=[[/שיחות הר|שיחה /,'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'
 const audDir=t=>(AUD_DIRS.find(([re])=>re.test(t))||[0,'root'])[1];
 async function audAdd(videoId,title,name,art){const id='x_'+videoId.slice(0,24);await setDoc(doc(db,'audQueue',id),{n:Date.now(),videoId,title,name:String(name).replace(/\.[a-z0-9]{2,4}$/i,''),art:art||'',folder:audDir(title+' '+name),status:'pending',err:''},{merge:true})}
 function audRender(){if(!$('audList'))return;const L=audItems.filter(i=>i.status!=='done'||Date.now()-(i.doneAt||0)<864e5);
-  $('audList').innerHTML=L.length?L.map(i=>`<div class="lrow"><span class="nm">${i.status==='done'?'✅':i.status==='error'?'❌':i.status==='working'?'⏳':i.status==='paused'?'⏸️':'🕓'} ${esc(i.title)} <small>${i.status==='working'?(audProg[i.id]||0)+'%':i.status==='done'?'עלה לספוטיפיי כטיוטה':i.status==='paused'?'נעצר':esc(i.err||'')}</small></span>${i.status==='error'?`<button class="btn ghost" data-aret="${i.id}">נסה שוב</button>`:''}${i.status==='working'||i.status==='pending'?`<button class="btn ghost" data-astop="${i.id}">⏸️ עצור</button>`:''}${i.status==='paused'?`<button class="btn ghost" data-aret="${i.id}">▶️ המשך</button>`:''}${i.status!=='done'?`<button class="btn ghost" data-acan="${i.id}">✖️ בטל</button>`:''}</div>`).join(''):'<p class="empty">אין סרטונים בתור.</p>';
+  $('audList').innerHTML=L.length?L.map(i=>`<div class="lrow"><span class="nm">${i.status==='done'?'✅':i.status==='error'?'❌':i.status==='working'?'⏳':i.status==='paused'?'⏸️':'🕓'} ${esc(i.title)} <small>${i.status==='working'?(audProg[i.id]||0)+'%':i.status==='done'?'עלה לספוטיפיי כטיוטה':i.status==='paused'?'נעצר':esc(i.err||'')}</small></span>${i.status==='error'?`<button class="btn ghost" data-aret="${i.id}">נסה שוב</button>`:''}${i.status==='working'||i.status==='pending'?`<button class="btn ghost" data-astop="${i.id}">⏸️ עצור</button>`:''}${i.status==='paused'?`<button class="btn ghost" data-aret="${i.id}">▶️ המשך</button>`:''}${i.status!=='done'?`<button class="btn ghost" data-acan="${i.id}">✖️ בטל</button>`:''}</div>`).join(''):'';qCntUpd();
   $('audState').textContent=drvLive()?'':'צריך "חבר את הדרייב" למעלה'}
 const drvRead=async(id,off,len)=>{const r=await gapi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${off+len-1}`}});if(!r.ok&&r.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+r.status+')');return new Uint8Array(await r.arrayBuffer())};
 async function drvUpload(bytes,name,parent,mime){
@@ -1085,6 +1080,8 @@ $('serList').addEventListener('change',async e=>{if(e.target.id!=='sichFile'||!s
     await setDoc(doc(db,'spQueue',id),sp);if(row)row.textContent='⏳ מעלה לספוטיפיי…';await spOne(sp,await capToken(),blob);r.st='draft';r.sp=sp;sichDraw()}
   catch(err){alert('נכשל: '+(err.message||err));if(row){row.disabled=false;row.textContent='📎 צרף קובץ'}}});
 
+document.addEventListener('click',e=>{const b=e.target.closest('[data-srch]');if(!b)return;const el=$(b.dataset.srch);el.hidden=!el.hidden;b.classList.toggle('on',!el.hidden);if(!el.hidden)el.querySelector('input')?.focus()});
+function qCntUpd(){const a=audItems.filter(i=>i.status!=='done').length,b=spItems.filter(i=>!i.hidden&&!['done','draft'].includes(i.status)).length;if($('qCnt'))$('qCnt').textContent=(a+b)?`(${a+b})`:'– אין כרגע';if($('audRunBtn'))$('audRunBtn').hidden=!audItems.some(i=>i.status==='pending'||i.status==='error')}
 /* ===== התקדמות לפי ספר (יוטיוב מול ספוטיפיי) ===== */
 const lmKey=(t,two)=>{if(!/מוהר"?ן/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תניינא)?/);if(!x||!!x[2]!==two)return null;return heb2n(x[1])||null};
 const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?(sichKey(t)||{}).n:null},
