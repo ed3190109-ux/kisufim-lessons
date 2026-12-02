@@ -986,7 +986,7 @@ async function serShow(){const box=$('serList');
   if(!drvLive()){$('serCards').innerHTML='';box.innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
   const crumbs='<div class="crumbs">'+['<button data-sback="-1">📚 כל הנושאים</button>',...serPath.map((p,i)=>`<button data-sback="${i}">${esc(p[1])}</button>`)].join('')+'</div>';
   if(!serPath.length){$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';let dirs=[];for(const[id,n]of SER_ROOTS){const L=await libLoad(id);dirs=dirs.concat(L.filter(isDir).map(f=>({...f,root:n})))}
-    $('serCards').innerHTML=crumbs+'<div class="sercards"><button class="sercard on" data-sich><b>📜 שיחות הר"ן – כל השיחות</b><small>מה יש, מה חסר, מה רק בווידאו</small></button>'+dirs.sort(natCmp).map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name.replace(/^\d+\s*/,''))}</b><small>${esc(f.root)}</small></button>`).join('')+'</div>';box.innerHTML='';return}
+    $('serCards').innerHTML=crumbs+'<div class="sercards">'+dirs.sort(natCmp).map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name.replace(/^\d+\s*/,''))}</b><small>${esc(f.root)}</small></button>`).join('')+'</div>';box.innerHTML='';return}
   const [id]=serPath[serPath.length-1];$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';const L=await libLoad(id);const dirs=L.filter(isDir).sort(natCmp);serFiles=L.filter(isMedia).sort(natCmp);
   $('serCards').innerHTML=crumbs+(dirs.length?'<div class="sercards">'+dirs.map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name)}</b></button>`).join('')+'</div>':'');
   const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
@@ -999,8 +999,7 @@ $('serList').addEventListener('click',async e=>{if(e.target.id==='serAll'){docum
   for(const{f,t}of list){if(/^video/.test(f.mimeType))await audAdd(f.id,t,f.name,'');else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''})}
   e.target.textContent='✅ נכנס לתור';serShow()});
 window.__serShow=()=>serShow().catch(()=>{});if(location.hash==='#sp')setTimeout(window.__serShow,1500);
-$('serCards').addEventListener('click',e=>{if(e.target.closest('[data-sich]')){sichShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
-  const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}
+$('serCards').addEventListener('click',e=>{
   const d=e.target.closest('[data-sdir]');if(d){serPath.push([d.dataset.sdir,d.dataset.n]);serShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
   const b=e.target.closest('[data-sback]');if(b){serPath=serPath.slice(0,+b.dataset.sback+1);serShow()}});
 
@@ -1023,8 +1022,9 @@ async function sichLoad(){if(sichFiles)return sichFiles;let out=[],tok='';
   do{const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&corpora=allDrives&fields=nextPageToken,files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true${tok?'&pageToken='+tok:''}`);
     const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat(j.files||[]);tok=j.nextPageToken||''}while(tok);
   return sichFiles=out}
-async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
-  serPath=[];$('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div><p class="empty">בודק בדרייב ובספוטיפיי…</p>';$('serList').innerHTML='';
+const SH=()=>document.querySelector('#vSp #sichHead')||$('serCards'),SL=()=>document.querySelector('#vSp #sichList')||$('serList');
+async function sichShow(){if(!drvLive()){SL().innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
+  SH().innerHTML='<p class="empty">בודק בדרייב ובספוטיפיי…</p>';SL().innerHTML='';
   const files=await sichLoad();const M=new Map();const get=(n,p)=>{const k=n+'.'+p;if(!M.has(k))M.set(k,{n,p,aud:null,vid:null,sp:null,q:null});return M.get(k)};
   for(const f of files){const k=sichKey(f.name);if(!k)continue;const r=get(k.n,k.p);if(/^audio/.test(f.mimeType)){if(!r.aud)r.aud=f}else if(!r.vid)r.vid=f}
   for(const it of spItems){const k=sichKey(it.title);if(!k)continue;const r=get(k.n,k.p);
@@ -1045,33 +1045,29 @@ async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty
 const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
 function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
   const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
-  const nums=new Map();for(const r of sichRows){const o=nums.get(r.n)||{sp:false,file:false,yt:false};if(r.sp)o.sp=true;if(r.aud||r.vid||r.sp)o.file=true;if(r.yt)o.yt=true;nums.set(r.n,o)}
-  const V=[...nums.values()],nSp=V.filter(o=>o.sp).length,nFile=V.filter(o=>o.file).length,nYt=V.filter(o=>o.yt).length,nYtSp=V.filter(o=>o.yt&&o.sp).length,pc=(a,b)=>b?Math.round(a/b*100):0;
-  const bar=(a,b,t)=>`<div style="margin:6px 0"><small>${t}: <b>${a}</b> מתוך ${b} (${pc(a,b)}%)</small><div class="bar2"><i style="width:${pc(a,b)}%"></i></div></div>`;
-  const stats='<div class="rp sum" style="padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0">'+
-    bar(nSp,SICH_TOTAL,'🎧 בספוטיפיי מכל הספר ('+SICH_TOTAL+' שיחות)')+
-    (ytPub?bar(nYtSp,nYt,'▶️ מה שביוטיוב (ציבורי) – כבר בספוטיפיי')+`<small>${nYt-nYtSp?`חסרות בספוטיפיי ${nYt-nYtSp} שיחות שכבר ביוטיוב`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'}</small>`:'<small>▶️ כדי לראות השוואה ליוטיוב – "חבר את הדרייב + יוטיוב" בלשונית יוטיוב</small>')+
-    bar(nFile,SICH_TOTAL,'📁 יש קובץ (בדרייב או בספוטיפיי)')+
-    (ytPub&&capEps?`<small>סה"כ ביוטיוב (ציבורי): ${ytPub.length} סרטונים · בספוטיפיי: ${capEps.length} פרקים (${pc(capEps.length,ytPub.length)}%)</small>`:'')+
-    '<br><small>שיחות שהתחלקו לכמה שיעורים נספרות פעם אחת.</small></div>';
-  $('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div>'+stats+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length;SH().innerHTML=(nAll?`<div class="acts"><button class="btn" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
   const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
-  $('serList').innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
+  SL().innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
     const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
     const fn=r.sp?r.sp.title:(r.aud||r.vid)?.name||'';
     return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${r.yt&&r.st!=='sp'?'▶️ ביוטיוב · ':''}${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
 let sichAttach=null;
+async function sichAll(){const L=sichRows.filter(r=>r.st==='aud'||r.st==='vid');if(!L.length)return;
+  const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
+  if(!confirm(`לחלץ ולהעלות לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
+  for(const x of T.filter(x=>x.t)){if(x.r.aud)await setDoc(doc(db,'spQueue','a_'+x.f.id.slice(0,20)),{n:Date.now(),title:x.t,audioId:x.f.id,fileName:cleanName(x.f.name),ext:(x.f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});else await audAdd(x.f.id,x.t,x.f.name,'');x.r.st='q'}
+  sichDraw();if(drvLive())audRun();spRun()}
 const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
   const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
   return `${t.trim()} | שיחות הר"ן שיחה ${hebN(r.n)}${r.p?' 0'+r.p:''} | הרב דוד גבירצמן`};
-$('serList').addEventListener('click',async e=>{const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
+document.addEventListener('click',async e=>{if(e.target.closest('[data-sall]')){sichAll();return}const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
   const r=sichRows.find(q=>q.n+'.'+q.p===(x||at).dataset[x?'sx':'sat']);if(!r)return;
-  if(at){sichAttach=r;$('sichFile').value='';$('sichFile').click();return}
+  if(at){sichAttach=r;document.getElementById('sichFile').value='';document.getElementById('sichFile').click();return}
   const f=r.aud||r.vid,t=sichTitle(r,f.name);if(!t)return;if(!confirm((r.aud?'להעלות לספוטיפיי:':'לחלץ אודיו ולהעלות לספוטיפיי:')+'\n\n'+t))return;
   if(r.aud){await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});spRun()}
   else{await audAdd(f.id,t,f.name,'');if(drvLive())audRun()}
   r.st='q';sichDraw()});
-$('serList').addEventListener('change',e=>{if(e.target.id!=='sichFile'||!sichAttach)return;const file=e.target.files[0];if(!file)return;const r=sichAttach;sichAttach=null;sichUpload(r,file)});
+document.addEventListener('change',e=>{if(e.target.id!=='sichFile'||!sichAttach)return;const file=e.target.files[0];if(!file)return;const r=sichAttach;sichAttach=null;sichUpload(r,file)});
 async function sichUpload(r,file){
   const t=sichTitle(r,file.name);if(!t)return;if(!capCfg){alert('חסרים פרטי Captivate');return}
   if(!confirm('להעלות לספוטיפיי כטיוטה:\n\n'+t+'\n\nמהקובץ: '+file.name))return;
@@ -1103,16 +1099,18 @@ function progCalc(yt,sp){const out=[];for(const S of PROG){const Y=new Set(),P=n
     out.push({k:S.k,name:S.name,total:S.total,yt:[...Y],sp:[...P],yc,sc,rec})}
   return out.sort((a,b)=>a.rec-b.rec)}
 function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxes.length)return;
-  let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
+  boxes.forEach(box=>{const inSp=!!box.closest('#vSp');let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
     h=progData.series.map((S,i)=>{const Y=new Set(S.yt),P=new Set(S.sp),both=S.yt.filter(n=>P.has(n)).length,ytOnly=S.yt.length-both,op=progOpen.has(S.k);
       if(!S.total)return `<div class="pcard"><b>${esc(S.name)}</b><br><small>▶️ יוטיוב: ${progData.noYt&&!S.yt.length?'עוד לא נבדק':'<b>'+S.yt.length+'</b> שיעורים'} · 🎧 ספוטיפיי: <b>${S.sp.length}</b> שיעורים</small><br><small>הספר בנוי לפי הלכות – סופרים שיעורים, בלי אחוזים.</small></div>`;
       return `<div class="pcard ${i===0&&S.rec<1e9?'now':''}"><div class="ph" data-pk="${S.k}"><b>${i===0&&S.rec<1e9?'🔥 ':''}${esc(S.name)}</b><small>${S.total} ${op?'▴':'▾'}</small></div>
       ${progData.noYt&&!S.yt.length?'<small>▶️ יוטיוב: עוד לא נבדק</small><br>':`<small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>`}
       <small>🎧 ספוטיפיי: <b>${S.sp.length}</b> מתוך ${S.total} (${pc(S.sp.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.sp.length,S.total)}%;background:#2a6db0"></i></div>
       <small>${S.yt.length?(ytOnly?`⚠️ ${ytOnly} כבר ביוטיוב ועוד לא בספוטיפיי`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'):''}</small>
-      ${op?(S.k==='sm'?`<div>${SM_NAMES.map((nm,j)=>{const n=j+1,yc=(S.yc||{})[n]||0,sc=(S.sc||{})[n]||0;return `<div class="lrow"><span class="nm">${n}. ${nm}</span><small>▶️ ${yc} · 🎧 ${sc}</small></div>`}).join('')}<small>המספרים = כמה שיעורים (פרקים) יש על כל מעשה</small></div>`:`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span ${S.k==='sichot'&&!P.has(n)?`data-pat="${n}" style="cursor:pointer"`:''} class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div>`)+`<small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה${S.k==='sichot'?' · לוחצים על שיחה שחסרה בספוטיפיי כדי לצרף קובץ':''}</small>`:''}</div>`}).join('')+
+      ${op&&inSp&&S.k==='sichot'?'<div id="sichHead"></div><div id="sichList"></div>':op?(S.k==='sm'?`<div>${SM_NAMES.map((nm,j)=>{const n=j+1,yc=(S.yc||{})[n]||0,sc=(S.sc||{})[n]||0;return `<div class="lrow"><span class="nm">${n}. ${nm} <small>▶️ ${yc} · 🎧 ${sc}</small></span>${inSp?`<button class="btn ghost" data-dfind="${esc(SM_RE[j].source.split('|')[0])}">🔎 בדרייב</button>`:''}</div>`}).join('')}<small>המספרים = כמה שיעורים (פרקים) יש על כל מעשה</small></div>`:`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span ${S.k==='sichot'&&!P.has(n)?`data-pat="${n}" style="cursor:pointer"`:''} class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div>`)+`<small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה${S.k==='sichot'?' · לוחצים על שיחה שחסרה בספוטיפיי כדי לצרף קובץ':''}</small>`:''}</div>`}).join('')+
       `<p class="small">נספר רק מה שהציבור רואה (בלי מתוזמנים). שיעור שהתחלק לכמה חלקים נספר פעם אחת. עודכן: ${new Date(progData.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}${progData.noYt?' · יוטיוב לא נבדק – "חבר את הדרייב + יוטיוב"':''}</p>`}
-  boxes.forEach(b=>b.innerHTML=h)}
+  box.innerHTML=h});
+  if(progOpen.has('sichot')&&document.querySelector('#vSp #sichList')){if(sichRows.length)sichDraw();else if(drvLive())sichShow().catch(err=>SL().innerHTML='<p class="note warn">'+esc(err.message)+'</p>');else SL().innerHTML='<p class="empty">כדי לראות קבצים ולהעלות – "חבר את הדרייב" למטה.</p>'}}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-dfind]');if(!d)return;$('spDrive').hidden=false;$('sdQ').value=d.dataset.dfind;sdSearch();$('spDrive').scrollIntoView({behavior:'smooth'})});
 document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-pat]');if(!c)return;const n=+c.dataset.pat;
   if(!confirm('לצרף קובץ (שמע או וידאו) לשיחה '+hebN(n)+'?\nהוא יעלה לספוטיפיי כטיוטה.\n(אם השיחה בכמה חלקים – יופיעו שאלות על החלק)'))return;
   let p=0;const a=prompt('אם זה חלק – כתוב את מספר החלק (1, 2, 3). אם זו שיחה שלמה – השאר ריק:','');if(a===null)return;p=+a||0;
