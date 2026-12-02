@@ -455,6 +455,7 @@ const theme=t=>THEMES.find(([re])=>re.test(t))||null;
 const tag=(cls,t)=>{const x=theme(t);return x?`<span class="hol" style="background:${x[2]};color:${x[3]};border:1px solid ${x[4]}">${x[1]} ${esc(t)}</span>`:`<span class="hol ${cls}">${esc(t)}</span>`};
 const specialOn=d=>{if(!HP)return[];const h=hp(d);return SPECIAL.filter(([m,a,b])=>h.m===m&&h.d>=a&&h.d<=b)};
 function renderSpecial(){
+  if($('special'))$('special').innerHTML='';return;
   if(!HP)return;const seen=new Set(),items=[];
   for(let i=0;i<60;i++){const d=add(today,i);for(const sp of specialOn(d)){const k=sp[3];if(seen.has(k))continue;seen.add(k);items.push([d,sp])}}
   $('special').innerHTML=items.length?`<div class="spc"><h3>זמנים מיוחדים בחודשיים הקרובים</h3><ul>${items.map(([d,sp])=>{const x=theme(sp[3]);return `<li${x?` style="background:${x[2]};color:${x[3]};border-radius:10px;padding:8px 10px;margin-top:6px;border:0"`:''}><b>${x?x[1]+' ':''}${esc(sp[3])}</b><small>מ-${DAYS[d.getDay()]} ${dm(d)} · ${esc(heb(d))} — ${esc(sp[4])}</small></li>`}).join('')}</ul></div>`:'';
@@ -480,7 +481,7 @@ function slotHtml(r){
   const spRow=`<div class="pl sp"><span class="nm">ספוטיפיי</span>${pill(r.sp)}<span class="meta">${r.sp==='up'?'באוויר':'בלי תזמון – עולה כשמוכן'}</span><span class="pn">${cnt(r,CK_SP)}/${CK_SP.length}</span></div>`;
   const list=!SHOW_SP?CK_YT:plat==='all'?CK_YT.concat(CK_SP):plat==='yt'?CK_YT:CK_SP,n=cnt(r,list);
   const tt=theme(hol?hol[1]:(specialOn(d)[0]||[])[3]||'');
-  return `<button class="slot" data-id="${esc(r.id)}"${tt?` style="background:${tt[2]};box-shadow:inset -6px 0 0 ${tt[4]}"`:''}><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
+  return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
   ${hol?tag(hol[0],hol[1]):''}${!hol?specialOn(d).map(sp=>tag('info',sp[3])).join(' '):''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
@@ -500,7 +501,7 @@ function render(){
   const tIso=iso(today);
   const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),sp=(specialOn(d)[0]||[]);
     if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
-    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span></div><div class="dl">${hol?`<span class="hx">${esc(hol[1])}</span>`:sp[3]?`<span class="hx">${esc(sp[3])}</span>`:''}<span class="dash">—</span></div></div>`}).join('');
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span></div><div class="dl"><span class="dash">—</span></div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b><br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div>${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}</div>${dayRows(s,rs)}</div>`}).join('');
@@ -804,6 +805,8 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
   for(const r of rows.filter(r=>r.id.length===10&&r.date>=tod&&r.date<=in7).sort((a,b)=>a.date<b.date?-1:1)){
     if(r.yt==='missing'||r.yt==='free')L.push(['⚠️',`חסר שיעור ליוטיוב ב-${r.date.slice(8)}.${r.date.slice(5,7)}`,r.label||'','#board',2]);
     const hol=specialOn(new Date(r.date+'T12:00'))[0];if(hol&&r.yt==='scheduled')L.push(['🕎',`שיעור מתוזמן ב${hol[3]} (${r.date.slice(8)}.${r.date.slice(5,7)})`,'לבדוק אם להשאיר','#board',1])}
+  if(HP){const seen=new Set();for(let i=0;i<=14;i++){const d=add(today,i);for(const sp of specialOn(d)){if(seen.has(sp[3]))continue;seen.add(sp[3]);
+    const st=add(d,-1);if(i>0&&specialOn(st).some(x=>x[3]===sp[3]))continue;L.push(['📌',`${i?`בעוד ${i} ימים`:'היום'}: ${sp[3]} (${dm(d)})`,sp[4]+' – יש שיעור כזה השנה?','#board',1])}}}
   for(const it of ytItems.filter(i=>i.status==='error'||i.status==='paused'))L.push(['❌','העלאה ליוטיוב נעצרה',it.title,'#yt',3]);
   for(const it of ytItems.filter(i=>i.status==='done'&&i.n>Date.now()-864e5))L.push(['✅','עלה ליוטיוב',it.title,'#yt',0]);
   const dr=spItems.filter(i=>i.status==='draft').length;if(dr)L.push(['🎧',`${dr} פרקים בספוטיפיי מחכים לתמונה ופרסום`,'','#sp',1]);
