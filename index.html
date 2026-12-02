@@ -666,7 +666,7 @@ $('libConn').addEventListener('click',()=>drvConnect(true).catch(err=>alert(err.
 /* ===== YouTube upload from Drive ===== */
 const YT_TAGS=['רב','דוד','גבירצמן','חסידות','נשמה','התחדשות','רבי','נחמן','מברסלב','רבי נחמן מברסלב','צדיקים','יהדות','הרב','כיסופים','ברסלב','צדיק','אומן','שמחה','נפש'];
 const YT_LINKS='------------------\nלהצטרפות לקבוצת הוואטסאפ:\nhttps://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2\n\nלשותפות בהפצת שיעורי הרב שליט"א:\nhttps://nedar.im/DrRg\n\nלשמיעת שיעורים וקבלת עדכונים:\n02-664-6201\n\nלקבלת גיליון \'קרוב השם\' למייל מידי שבוע ניתן לבקש במייל:\nk6646201@gmail.com';
-let ytItems=[],ytBusy=false,ytPls=null,ytProg={};
+let ytItems=[],ytBusy=false,ytPls=null,ytProg={},ytAbort=null,ytStopId=null,ytThumbs={};
 function ytState(){if($('ytState'))$('ytState').textContent=(drvLive()?'✅ דרייב מחובר':'⬜ דרייב לא מחובר')+' · '+(ytLive()?'✅ יוטיוב: '+ytChan:'⬜ יוטיוב לא מחובר')+(drvLive()&&ytLive()?'':' – לחץ "חבר את הדרייב + יוטיוב"')}
 async function ytPlaylists(){if(ytPls)return ytPls;let out=[],tok='';do{const r=await yapi('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50'+(tok?'&pageToken='+tok:''));const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat((j.items||[]).map(p=>[p.id,p.snippet.title]));tok=j.nextPageToken||''}while(tok);return ytPls=out.sort((a,b)=>a[1].localeCompare(b[1],'he'))}
 const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה'};
@@ -675,15 +675,22 @@ function ytRender(){ytState();if(!$('ytList'))return;
   $('ytList').innerHTML=ytItems.length?ytItems.map(it=>{const lock=it.status==='working'||it.status==='done';const pr=ytProg[it.id];
     return `<div class="ytc" data-id="${it.id}"><b>${esc(it.title)}</b> <small>${YST[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}${it.ytId?` · <a href="https://studio.youtube.com/video/${esc(it.ytId)}/edit" target="_blank" rel="noopener">פתח ביוטיוב</a>`:''}</small>
     ${pr!=null?`<div class="bar2"><i style="width:${pr}%"></i></div><small>${pr}%</small>`:''}
-    ${lock?'':`<div class="ytsum">${it.thumbId?`<img alt="" src="https://drive.google.com/thumbnail?id=${esc(it.thumbId)}&sz=w320">`:''}<div><small>📅 ${it.publishAt?new Date(it.publishAt).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'בלי תאריך (פרטי)'}</small><small>🎵 ${(it.playlists||[]).length?'פלייליסט ✓':'בלי פלייליסט'} · ${it.thumbId?'🖼 תמונה ✓':'🖼 בלי תמונה'}</small></div></div><details><summary class="small">✏️ עריכה</summary><label class="f">כותרת</label><input type="text" data-f="title" value="${esc(it.title)}">
+    ${it.status==='working'?`<div class="acts"><button class="btn ghost" data-stop>⏸️ עצור העלאה</button><button class="btn ghost" data-cancel>✖️ בטל העלאה</button></div>`:''}
+    ${(it.status==='paused'||it.status==='error')&&it.uploadUrl?`<div class="acts"><button class="btn ghost" data-cancel>✖️ בטל העלאה (להתחיל מחדש)</button></div>`:''}
+    ${lock?'':`<div class="ytsum">${it.thumbId?`<img alt="" data-th="${esc(it.thumbId)}" ${ytThumbs[it.thumbId]?`src="${ytThumbs[it.thumbId]}"`:''}>`:''}<div><small>📅 ${it.publishAt?new Date(it.publishAt).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'בלי תאריך (פרטי)'}</small><small>🎵 ${(it.playlists||[]).length?'פלייליסט ✓':'בלי פלייליסט'} · ${it.thumbId?'🖼 תמונה ✓':'🖼 בלי תמונה'}</small></div></div><details><summary class="small">✏️ עריכה</summary><label class="f">כותרת</label><input type="text" data-f="title" value="${esc(it.title)}">
     <label class="f">תיאור (בלוק הקישורים מתווסף לבד אם חסר)</label><textarea data-f="desc">${esc(it.desc||'')}</textarea>
     <div class="two"><div><label class="f">תזמון (ריק = פרטי)</label><input type="datetime-local" data-f="publishAt" value="${toLocal(it.publishAt)}"></div>
     <div><label class="f">תמונה (קישור לקובץ בדרייב)</label><input type="text" data-f="thumbId" value="${esc(it.thumbId||'')}" placeholder="https://drive.google.com/file/d/..."></div></div>
     <label class="f">פלייליסטים</label><div data-pl>${ytPls?ytPls.map(([id,t])=>`<label class="chk"><input type="checkbox" value="${id}" ${(it.playlists||[]).includes(id)?'checked':''}> ${esc(t)}</label>`).join(''):'<small>מתחברים כדי לראות את הפלייליסטים</small>'}</div>
-    </details><div class="acts"><button class="btn" data-go>שמור והעלה</button><button class="btn ghost" data-save>שמור</button><button class="btn ghost" data-del>הסר מהתור</button></div>`}</div>`}).join(''):'<p class="empty">התור ריק. מוסיפים סרטון מ"🔎 חיפוש בדרייב".</p>'}
+    </details><div class="acts"><button class="btn" data-go>שמור והעלה</button><button class="btn ghost" data-save>שמור</button><button class="btn ghost" data-del>הסר מהתור</button></div>`}</div>`}).join(''):'<p class="empty">התור ריק. מוסיפים סרטון מ"🔎 חיפוש בדרייב".</p>';ytLoadThumbs()}
+function ytLoadThumbs(){if(!drvLive())return;document.querySelectorAll('#ytList img[data-th]:not([src])').forEach(async im=>{const id=im.dataset.th;if(ytThumbs[id]===0)return;ytThumbs[id]=0;try{const r=await gapi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);if(!r.ok)throw 0;ytThumbs[id]=URL.createObjectURL(await r.blob());document.querySelectorAll(`#ytList img[data-th="${id}"]`).forEach(x=>x.src=ytThumbs[id])}catch(_){delete ytThumbs[id]}})}
 function ytRead(card){const v=f=>card.querySelector(`[data-f="${f}"]`)?.value||'';const th=v('thumbId').trim();const m=th.match(/[-\w]{25,}/);
   const pa=v('publishAt');return {title:v('title').trim(),desc:v('desc'),publishAt:pa?new Date(pa).toISOString():'',thumbId:m?m[0]:'',playlists:[...card.querySelectorAll('[data-pl] input:checked')].map(i=>i.value)}}
 $('ytList').addEventListener('click',async e=>{const card=e.target.closest('.ytc');if(!card)return;const id=card.dataset.id;
+  if(e.target.closest('[data-stop]')){ytStopId=id;if(ytAbort)ytAbort.abort();await setDoc(doc(db,'ytQueue',id),{status:'paused',err:''},{merge:true});delete ytProg[id];ytRender();return}
+  if(e.target.closest('[data-cancel]')){if(!confirm('לבטל את ההעלאה? מה שעלה עד עכשיו יימחק, ובפעם הבאה ההעלאה תתחיל מההתחלה.'))return;ytStopId=id;if(ytAbort)ytAbort.abort();
+    const it=ytItems.find(x=>x.id===id);if(it?.uploadUrl)try{await fetch(it.uploadUrl,{method:'DELETE'})}catch(_){}
+    await setDoc(doc(db,'ytQueue',id),{status:'ready',err:'',uploadUrl:''},{merge:true});delete ytProg[id];ytRender();return}
   if(e.target.closest('[data-del]')){if(confirm('להסיר את השיעור מהתור? (לא נמחק כלום מהדרייב או מיוטיוב)'))await deleteDoc(doc(db,'ytQueue',id));return}
   if(e.target.closest('[data-save]')||e.target.closest('[data-go]')){const d=ytRead(card);if(!d.title){alert('חסרה כותרת');return}
     await setDoc(doc(db,'ytQueue',id),{...d,status:'ready'},{merge:true});if(e.target.closest('[data-go]'))ytRun([id])}});
@@ -698,15 +705,23 @@ async function ytUploadOne(it,file){
     const r=await yapi('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Length':String(size),'X-Upload-Content-Type':'video/*'},body:JSON.stringify(meta)});
     if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error('יוטיוב סירב: '+(j?.error?.message||r.status))}
     url=r.headers.get('Location');if(!url)throw new Error('לא התקבלה כתובת העלאה');await upd({uploadUrl:url})}
-  const CH=64*1024*1024;
-  while(off<size){const end=Math.min(off+CH,size)-1;
+  const CH=16*1024*1024;ytStopId=null;ytAbort=new AbortController();const sig=ytAbort.signal;let tries=0;
+  const stopped=()=>ytStopId===it.id||sig.aborted;
+  while(off<size){if(stopped())return;const end=Math.min(off+CH,size)-1;
+   try{
     let buf;if(file)buf=await file.slice(off,end+1).arrayBuffer();else{
-    const d=await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${end}`}});
+    const d=await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${end}`},signal:sig});
     if(!d.ok&&d.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+d.status+')');buf=await d.arrayBuffer()}
-    const p=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${off+buf.byteLength-1}/${size}`},body:buf});
-    if(p.status===308){const rg=p.headers.get('Range');off=rg?+rg.split('-')[1]+1:off+buf.byteLength}
+    const p=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${off+buf.byteLength-1}/${size}`},body:buf,signal:sig});
+    if(p.status===308){const rg=p.headers.get('Range');off=rg?+rg.split('-')[1]+1:off+buf.byteLength;tries=0}
     else if(p.ok){const j=await p.json();ytProg[it.id]=100;return ytFinish(it,j.id,upd)}
+    else if(p.status>=500)throw new Error('יוטיוב '+p.status);
     else{await upd({status:'paused',err:'ההעלאה נעצרה ('+p.status+') – לחץ שוב "שמור והעלה" כדי להמשיך'});return}
+   }catch(err){if(stopped())return;
+    if(++tries>5){await upd({status:'paused',err:'החיבור נפל ('+(err.message||err)+') – לחץ "שמור והעלה" כדי להמשיך מאותה נקודה'});return}
+    await new Promise(r=>setTimeout(r,3000*tries));
+    try{const q=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(q.status===308){const rg=q.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(q.ok){const j=await q.json();return ytFinish(it,j.id,upd)}}catch(_){}
+    continue}
     ytProg[it.id]=Math.floor(off/size*100);ytRender()}}
 async function ytFinish(it,vid,upd){const notes=[];
   if(it.thumbId){try{const t=await gapi(`https://www.googleapis.com/drive/v3/files/${it.thumbId}?alt=media&supportsAllDrives=true`);const blob=await t.blob();
@@ -715,7 +730,7 @@ async function ytFinish(it,vid,upd){const notes=[];
   await upd({status:'done',ytId:vid,uploadUrl:'',err:notes.join(', ')});delete ytProg[it.id];
   try{if(it.videoId&&it.audio!==false)await audAdd(it.videoId,it.title,it.fileName||it.title,it.spArt||'')}catch(_){}}
 async function ytRun(only){if(ytBusy)return;ytBusy=true;try{for(const it of ytItems.filter(i=>only?only.includes(i.id):(i.status==='ready'||i.status==='paused'))){
-    const fresh=ytItems.find(x=>x.id===it.id)||it;try{await ytUploadOne(fresh)}catch(err){await setDoc(doc(db,'ytQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{ytBusy=false}}
+    const fresh=ytItems.find(x=>x.id===it.id)||it;if(ytStopId&&ytStopId!==it.id)ytStopId=null;try{await ytUploadOne(fresh);if(ytStopId===it.id)break}catch(err){if(ytStopId===it.id)break;await setDoc(doc(db,'ytQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{ytBusy=false}}
 $('ytConn').addEventListener('click',async()=>{try{if(!drvLive())await drvConnect(false);await ytConnect();ytPls=null;await ytPlaylists();ytRender()}catch(err){alert(err.message)}});
 $('ytRun').addEventListener('click',()=>ytRun());
 /* ===== Quick upload (new lesson tab) ===== */
