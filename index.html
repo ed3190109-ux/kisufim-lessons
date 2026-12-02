@@ -95,6 +95,11 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .chk input{width:20px;height:20px;accent-color:var(--green)}
 .week{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
 .week.now{border:2px solid var(--gold)}
+.week{box-shadow:0 2px 10px rgba(0,0,0,.08)}.wh{background:linear-gradient(90deg,var(--soft),transparent)!important}.wh .wc{color:var(--mute)}
+.dayx{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;padding:7px 16px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;align-items:center}
+.dayx .dd span{font-size:12px}.dayx .dl{display:flex;gap:8px;align-items:center}.dayx .dash{opacity:.5}.dayx .hx{font-size:12px;padding:1px 8px;border-radius:99px;background:rgba(201,162,74,.15);color:inherit}
+.dayx.sat{background:rgba(255,255,255,.02)}.today{background:rgba(201,162,74,.10)!important;box-shadow:inset 4px 0 0 var(--gold)}
+@media(max-width:600px){.dayx{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 12px}}
 .wh{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--soft)}
 .wh b{font-size:15px}.wh small{color:var(--mute);font-size:14px}
 .badge{background:var(--yellow);color:#2a2105;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
@@ -490,9 +495,15 @@ function render(){
   const list=rows.filter(r=>past||iso(wkStart(pd(r.date)))>=thisWk).sort((a,b)=>a.date<b.date?-1:1);
   const weeks=new Map();
   for(const r of list){const k=iso(wkStart(pd(r.date)));if(!weeks.has(k))weeks.set(k,[]);weeks.get(k).push(r)}
+  if(weeks.size){const ks=[...weeks.keys()].sort();for(let w=pd(ks[0]);iso(w)<=ks[ks.length-1];w=add(w,7))if(!weeks.has(iso(w)))weeks.set(iso(w),[]);}
+  const wsorted=new Map([...weeks].sort((a,b)=>a[0]<b[0]?-1:1));weeks.clear();wsorted.forEach((v,k)=>weeks.set(k,v));
+  const tIso=iso(today);
+  const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),sp=(specialOn(d)[0]||[]);
+    if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span></div><div class="dl">${hol?`<span class="hx">${esc(hol[1])}</span>`:sp[3]?`<span class="hx">${esc(sp[3])}</span>`:''}<span class="dash">—</span></div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
-      return `<div class="week${k===thisWk?' now':''}"><div class="wh"><b>שבוע ${dm(s)}–${dm(e)}</b><small>${esc(heb(s))} – ${esc(heb(e))}</small>${k===thisWk?'<span class="badge">השבוע</span>':''}</div>${rs.map(slotHtml).join('')}</div>`}).join('');
+      return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b><br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div>${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}</div>${dayRows(s,rs)}</div>`}).join('');
   const up=rows.filter(r=>pd(r.date)>=today).sort((a,b)=>a.date<b.date?-1:1);
   const nx=up[0];
   $('nextT').innerHTML=up.length?up.slice(0,2).map(r=>{const st=ST[r.yt]||ST.check;return `<div class="nxl"><b>${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))}</b> · ${esc(r.label||SER[r.series]||'')} <i style="color:${st[1]};font-style:normal">● ${st[0]}</i></div>`}).join(''):'אין מועד קרוב';
