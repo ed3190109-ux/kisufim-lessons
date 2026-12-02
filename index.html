@@ -41,6 +41,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);flex-wrap:wrap}.lrow .nm{flex:1;min-width:180px;text-align:start}.lrow button{min-height:36px;padding:6px 12px}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.crumbs button{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;color:var(--ink)}
 .ytc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;text-align:start}.ytc textarea{min-height:140px}.ytc .bar2{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.ytc .bar2 i{display:block;height:100%;background:var(--green)}
+.swp{position:relative;transition:transform .2s,opacity .2s;touch-action:pan-y}.swx{float:left;background:none;border:0;color:var(--muted,#9bb);font-size:18px;cursor:pointer}
+.sercards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.sercard{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:start;background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit}.sercard b{display:block;font-size:16px}.sercard.on{border-color:#c9a24a}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:6px}.tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:0 0 auto;display:flex;align-items:center;gap:7px;color:#e9dfc2;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font:500 16px/1.2 Rubik,sans-serif;letter-spacing:.01em;min-height:44px;white-space:nowrap;opacity:.85;transition:opacity .15s,background .15s}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}
@@ -187,6 +189,12 @@ textarea{min-height:90px;resize:vertical}
       <div class="acts"><input id="sdQ" type="search" placeholder="מה לחפש בדרייב?" style="flex:1;min-width:180px"><button class="btn" id="sdGo">חפש</button></div>
       <div class="crumbs" id="sdCrumbs"></div>
       <div id="sdList"></div>
+    </div>
+    <div class="ytc" id="serBox">
+      <h3 style="margin-top:0">📚 סדרות להעלאה לספוטיפיי</h3>
+      <p class="small">לוחצים על סדרה ורואים את כל השיעורים שלה בדרייב. מסמנים ← "אשר והעלה". סרטון – השמע שלו נחלץ אוטומטית; קובץ שמע – עולה כמו שהוא.</p>
+      <div id="serCards" class="sercards"></div>
+      <div id="serList"></div>
     </div>
     <div class="ytc" id="audBox">
       <h3 style="margin-top:0">🎧 חילוץ אודיו מסרטונים</h3>
@@ -597,7 +605,7 @@ const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'
 let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
 function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
-function spRender(){$('spList').innerHTML=spItems.length?spItems.map(it=>`<div class="note" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small></div>`).join(''):'<p class="empty">התור ריק.</p>';spState()}
+function spRender(){const V=spItems.filter(i=>!i.hidden);$('spList').innerHTML=V.length?V.map(it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small></div>`).join('')+'<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p>':'<p class="empty">התור ריק.</p>';spState()}
 async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
@@ -884,11 +892,11 @@ function buildM4A(a,data){ // data: Uint8Array of all samples in order
   const mk=co=>box('moov',mvhd,box('trak',tkhd,box('mdia',mdhd,hdlr,box('minf',smhd,dinf,box('stbl',a.stsd,a.stts,stsc,stsz,box('stco',be(0,1,co)))))));
   let moov=mk(0);const dataOff=ftyp.length+moov.length+8;moov=mk(dataOff);
   const mdat=box('mdat',data);const out=new Uint8Array(ftyp.length+moov.length+mdat.length);out.set(ftyp,0);out.set(moov,ftyp.length);out.set(mdat,ftyp.length+moov.length);return out}
-async function extract(read,size,onProg=()=>{},conc=12){
+async function extract(read,size,onProg=()=>{},conc=8){
   const mv=await locateMoov(read,size);const m=await read(mv.o,mv.sz);const a=parseAudio(m);
   let total=0;for(const c of a.chunks)total+=c.len;const data=new Uint8Array(total);
   // merge chunks that are close (<64KB gap) into ranges
-  const rng=[];let pos=0;for(const c of a.chunks){const last=rng[rng.length-1];if(last&&c.off>=last.end&&c.off-last.end<262144&&last.end-last.start<8e6){last.parts.push([c.off,c.len,pos]);last.end=c.off+c.len}else rng.push({start:c.off,end:c.off+c.len,parts:[[c.off,c.len,pos]]});pos+=c.len}
+  const rng=[];let pos=0;for(const c of a.chunks){const last=rng[rng.length-1];if(last&&c.off>=last.end&&c.off-last.end<2e6&&last.end-last.start<24e6){last.parts.push([c.off,c.len,pos]);last.end=c.off+c.len}else rng.push({start:c.off,end:c.off+c.len,parts:[[c.off,c.len,pos]]});pos+=c.len}
   let done=0,i=0;async function worker(){while(i<rng.length){const r=rng[i++];let buf,tries=0;for(;;){try{buf=await read(r.start,r.end-r.start);break}catch(e){if(++tries>4)throw e;await new Promise(z=>setTimeout(z,1500*tries))}}
     for(const[off,len,p]of r.parts)data.set(buf.subarray(off-r.start,off-r.start+len),p);done++;onProg(done/rng.length,rng.length)}}
   await Promise.all(Array.from({length:conc},worker));
@@ -923,6 +931,35 @@ window.__kisAud={AUDX,drvRead,audRun,audAdd};
 $('audRunBtn').addEventListener('click',()=>{if(!drvLive()){alert('צריך קודם "חבר את הדרייב"');return}audItems.filter(i=>i.status==='error').forEach(i=>setDoc(doc(db,'audQueue',i.id),{status:'pending'},{merge:true}));audRun()});
 $('audList').addEventListener('click',e=>{const b=e.target.closest('[data-aret]');if(b)setDoc(doc(db,'audQueue',b.dataset.aret),{status:'pending',err:''},{merge:true})});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-aud]');if(!b)return;const title=prompt('שם הפרק בספוטיפיי (לפי הכללים):',(autoTitle(b.dataset.n)||{}).title||cleanName(b.dataset.n));if(!title)return;b.disabled=true;await audAdd(b.dataset.aud,title,b.dataset.n,'');b.outerHTML='<small>✅ נכנס לחילוץ אודיו (לשונית ספוטיפיי)</small>'});
+
+
+/* ===== Spotify: swipe to hide + series picker ===== */
+async function spHide(id){const it=spItems.find(i=>i.id===id);if(!it)return;
+  if(it.status==='done'||it.status==='draft'){if(!confirm(it.status==='done'?'הפרק כבר פורסם בספוטיפיי. להוריד אותו מהרשימה?':'הפרק עלה כטיוטה. להוריד אותו מהרשימה?'))return}
+  else if(!confirm('הפרק עוד לא עלה. להוריד אותו מהתור?'))return;
+  await setDoc(doc(db,'spQueue',id),{hidden:true},{merge:true})}
+$('spList').addEventListener('click',e=>{const b=e.target.closest('[data-shide]');if(b)spHide(b.dataset.shide)});
+(()=>{let sx=0,el=null;const L=$('spList');L.addEventListener('touchstart',e=>{el=e.target.closest('.swp');sx=e.touches[0].clientX},{passive:true});
+  L.addEventListener('touchmove',e=>{if(!el)return;const dx=e.touches[0].clientX-sx;el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1-Math.min(Math.abs(dx)/250,.6))},{passive:true});
+  L.addEventListener('touchend',async e=>{if(!el)return;const dx=e.changedTouches[0].clientX-sx,t=el;el=null;t.style.transform='';t.style.opacity='';if(Math.abs(dx)>90)await spHide(t.dataset.sid)})})();
+const SERIES=[{k:'sichot',n:'שיחות הר"ן',q:"(name contains 'שיחה' or name contains 'שיחות')"},{k:'bergir',n:'מעשה מבערגיר ועני',q:"name contains 'בערגיר'"},{k:'t25',n:'ליקוטי מוהר"ן - תורה כ"ה',q:"(name contains 'תורה כה' or name contains 'תורה כ\"ה')"}];
+let serOpen=null,serFiles=[];
+function serCards(){$('serCards').innerHTML=SERIES.map(x=>`<button class="sercard${serOpen===x.k?' on':''}" data-ser="${x.k}"><b>${esc(x.n)}</b><small>לחץ לראות שיעורים</small></button>`).join('')}
+async function serLoad(k){serOpen=k;serCards();const S=SERIES.find(x=>x.k===k);if(!drvLive()){$('serList').innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
+  $('serList').innerHTML='<p class="empty">טוען…</p>';let out=[],pt='';
+  do{const q=encodeURIComponent(`${S.q} and trashed=false and (mimeType contains 'video/' or mimeType contains 'audio/')`);
+    const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=200&fields=nextPageToken,files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives${pt?'&pageToken='+pt:''}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt&&out.length<1000);
+  serFiles=out.sort(natCmp);const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
+  $('serList').innerHTML=serFiles.length?`<div class="acts"><button class="btn" id="serGo">אשר והעלה את המסומנים</button><button class="btn ghost" id="serAll">סמן הכל</button></div>`+serFiles.map(f=>{const isV=/^video/.test(f.mimeType),had=isV?doneV.has(f.id):doneA.has(f.id);
+    return `<label class="lrow"><span class="nm">${isV?'🎬':'🎧'} ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}${had?' · כבר בתור':''}</small></span><input type="checkbox" data-sf="${f.id}" ${had?'disabled':''}></label>`}).join(''):'<p class="empty">לא נמצאו שיעורים בדרייב לסדרה הזו.</p>'}
+$('serCards').addEventListener('click',e=>{const b=e.target.closest('[data-ser]');if(b)serLoad(b.dataset.ser).catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>')});
+$('serList').addEventListener('click',async e=>{if(e.target.id==='serAll'){document.querySelectorAll('#serList input[data-sf]:not(:disabled)').forEach(c=>c.checked=true);return}
+  if(e.target.id!=='serGo')return;const ids=[...document.querySelectorAll('#serList input[data-sf]:checked')].map(c=>c.dataset.sf);if(!ids.length)return;
+  const list=ids.map(id=>serFiles.find(f=>f.id===id)).map(f=>({f,t:((autoTitle(f.name)||{}).title||cleanName(f.name))}));
+  if(!confirm('להעלות לספוטיפיי '+list.length+' שיעורים?\n\n'+list.map(x=>'• '+x.t).join('\n')))return;
+  for(const{f,t}of list){if(/^video/.test(f.mimeType))await audAdd(f.id,t,f.name,'');else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''})}
+  e.target.textContent='✅ נכנס לתור';serLoad(serOpen)});
+serCards();
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
