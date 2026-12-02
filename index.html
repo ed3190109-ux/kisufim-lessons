@@ -807,7 +807,7 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
     const hol=specialOn(new Date(r.date+'T12:00'))[0];if(hol&&r.yt==='scheduled')L.push(['🕎',`שיעור מתוזמן ב${hol[3]} (${r.date.slice(8)}.${r.date.slice(5,7)})`,'לבדוק אם להשאיר','#board',1])}
   if(HP){const seen=new Set();for(let i=0;i<=14;i++){const d=add(today,i);for(const sp of specialOn(d)){if(seen.has(sp[3]))continue;seen.add(sp[3]);
     const st=add(d,-1);if(i>0&&specialOn(st).some(x=>x[3]===sp[3]))continue;L.push(['📌',`${i?`בעוד ${i} ימים`:'היום'}: ${sp[3]} (${dm(d)})`,sp[4]+' – יש שיעור כזה השנה?','#board',1])}}}
-  for(const it of ytItems.filter(i=>i.status==='error'||i.status==='paused'))L.push(['❌','העלאה ליוטיוב נעצרה',it.title,'#yt',3]);
+  for(const it of ytItems.filter(i=>i.status==='error'||i.status==='paused'))L.push(/^⛔/.test(it.err||'')?['⛔','ממתין – לא להעלות עדיין',it.title+' · '+it.err.replace(/^⛔\s*/,''),'#yt',1]:['❌','העלאה ליוטיוב נעצרה',it.title,'#yt',3]);
   for(const it of ytItems.filter(i=>i.status==='done'&&i.n>Date.now()-864e5))L.push(['✅','עלה ליוטיוב',it.title,'#yt',0]);
   const dr=spItems.filter(i=>i.status==='draft').length;if(dr)L.push(['🎧',`${dr} פרקים בספוטיפיי מחכים לתמונה ופרסום`,'','#sp',1]);
   for(const it of spItems.filter(i=>i.status==='error'))L.push(['❌','העלאה לספוטיפיי נכשלה',it.title,'#sp',3]);
