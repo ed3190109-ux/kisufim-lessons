@@ -1009,7 +1009,7 @@ const HV={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10
 const heb2n=w=>[...w].reduce((a,c)=>a+(HV[c]||0),0);
 const sichKeys=t=>{t=String(t);let m=t.match(/שיחה\s+([א-ת"'׳״]+)\s*-?\s*0?([1-9])?(?!\d)/);if(m){const n=heb2n(m[1]);return n?[{n,p:m[2]?+m[2]:0}]:[]}
   const sg=t.split(/שיחות\s+הר"?ן/)[1];if(sg==null)return [];let seg=sg.split('|')[0];const pm=seg.match(/ח"?([אבגד])(?![א-ת])/);seg=seg.replace(/ח"[אבגד]/,'').replace(/ח(?=[אבגד]['׳]?\s*$)/,'');
-  const p=pm&&/ח"/.test(sg.split('|')[0])?' אבגד'.indexOf(pm[1]):0;const tok=seg.split(/[,\-–\s]+/).map(x=>x.trim()).filter(Boolean);
+  let p=pm&&/ח"/.test(sg.split('|')[0])?' אבגד'.indexOf(pm[1]):0;let tok=seg.split(/[,\-–\s]+/).map(x=>x.trim()).filter(Boolean);const dg=tok.find(x=>/^0?[1-9]$/.test(x));if(dg){p=+dg;tok=tok.filter(x=>x!==dg)}
   if(!tok.length||tok.some(x=>!/^[א-ת]{1,3}(["״][א-ת])?['׳]?$/.test(x)))return [];const L=tok.map(x=>heb2n(x.replace(/[^א-ת]/g,''))).filter(n=>n>0&&n<=400);return L.map((n,k)=>({n,p:k===L.length-1?p:0}))};
 const sichKey=t=>sichKeys(t)[0]||null;
 let sichFiles=null,sichFlt='all',sichRows=[],ytPub=null,capEps=null;const SICH_TOTAL=308;
@@ -1088,7 +1088,7 @@ function qCntUpd(){const a=audItems.filter(i=>i.status!=='done').length,b=spItem
 /* ===== התקדמות לפי ספר (יוטיוב מול ספוטיפיי) ===== */
 const SM_NAMES=['מאבידת בת מלך','ממלך וקיסר','מחיגר','ממלך שגזר שמד','מבן מלך שהיה מאבנים טובות','ממלך עניו','מזבוב ועכביש','מרב ובן יחיד','מחכם ותם','מבערגיר ועני','מבן מלך ובן השפחה שנתחלפו','מבעל תפילה','משבעה בעטלירס'];
 const SM_RE=[/אבידת בת מלך/,/מלך וקיסר/,/חיגר/,/גזר שמד/,/אבנים טובות/,/מלך עניו/,/זבוב ועכביש/,/רב ובן יחיד/,/חכם ותם/,/בערגיר|בורגר/,/שנתחלפו|בן השפחה/,/בעל תפילה|בעל תפלה/,/שבעה בעטלר|בעטלירס|בעטלרס|שבעה קבצנים/];
-const lmKey=(t,two)=>{if(!/מוהר"?ן/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תניינא)?/);if(!x||!!x[2]!==two)return null;return heb2n(x[1])||null};
+const lmKey=(t,two)=>{if(/שיחות הר/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תנ?יינא)?/);if(!x||!!x[2]!==two)return null;const w=x[1].replace(/[^א-ת]/g,'');if(w.length>3)return null;return heb2n(w)||null};
 const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?sichKeys(t).map(k=>k.n):null},
   {k:'lm2',name:'ליקוטי מוהר"ן תניינא',total:125,m:t=>lmKey(t,true)},
   {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false)},
