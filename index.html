@@ -96,6 +96,8 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .week{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
 .week.now{border:2px solid var(--gold)}
 .week{box-shadow:0 2px 10px rgba(0,0,0,.08)}.wh{background:linear-gradient(90deg,var(--soft),transparent)!important}.wh .wc{color:var(--mute)}
+.holp{display:inline-block;font-size:13px;color:var(--mute);margin:4px 0}
+#board .week{border:2px solid var(--line);border-radius:18px;margin-bottom:22px;box-shadow:0 4px 14px rgba(0,0,0,.12)}#board .week.now{border-color:var(--gold)}
 .dayx{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;padding:7px 16px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;align-items:center}
 .dayx .dd span{font-size:12px}.dayx .dl{display:flex;gap:8px;align-items:center}.dayx .dash{opacity:.5}.dayx .hx{font-size:12px;padding:1px 8px;border-radius:99px;background:rgba(201,162,74,.15);color:inherit}
 .dayx.sat{background:rgba(255,255,255,.02)}.today{background:rgba(201,162,74,.10)!important;box-shadow:inset 4px 0 0 var(--gold)}
@@ -452,7 +454,7 @@ const THEMES=[
  [/ראש חודש/,'🌙','#e7ecfb','#26357a','#5b74d6'],
 ];
 const theme=t=>THEMES.find(([re])=>re.test(t))||null;
-const tag=(cls,t)=>{const x=theme(t);return x?`<span class="hol" style="background:${x[2]};color:${x[3]};border:1px solid ${x[4]}">${x[1]} ${esc(t)}</span>`:`<span class="hol ${cls}">${esc(t)}</span>`};
+const tag=(cls,t)=>{const x=theme(t);return `<span class="holp">${x?x[1]+' ':'📌 '}${esc(t)}</span>`};
 const specialOn=d=>{if(!HP)return[];const h=hp(d);return SPECIAL.filter(([m,a,b])=>h.m===m&&h.d>=a&&h.d<=b)};
 function renderSpecial(){
   if($('special'))$('special').innerHTML='';return;
@@ -501,7 +503,7 @@ function render(){
   const tIso=iso(today);
   const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),sp=(specialOn(d)[0]||[]);
     if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
-    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span></div><div class="dl"><span class="dash">—</span></div></div>`}).join('');
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span></div><div class="dl">${(()=>{const x=theme(hol?hol[1]:sp[3]||'');return x?`<span title="${esc(hol?hol[1]:sp[3])}">${x[1]}</span>`:''})()}<span class="dash">—</span></div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b><br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div>${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}</div>${dayRows(s,rs)}</div>`}).join('');
