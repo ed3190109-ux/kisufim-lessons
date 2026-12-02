@@ -569,7 +569,7 @@ gen();
 
 /* routing */
 const VIEWS={'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
-function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen()}
+function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
@@ -968,6 +968,13 @@ async function serShow(){const box=$('serList');
   const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
   box.innerHTML=serFiles.length?`<div class="acts"><button class="btn" id="serGo">אשר והעלה את המסומנים</button><button class="btn ghost" id="serAll">סמן הכל</button></div>`+serFiles.map(f=>{const isV=/^video/.test(f.mimeType),had=isV?doneV.has(f.id):doneA.has(f.id);
     return `<label class="lrow"><input type="checkbox" data-sf="${f.id}" ${had?'disabled':''}><span class="nm">${isV?'🎬':'🎧'} ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}${had?' · כבר בתור':''}</small></span></label>`}).join(''):(dirs.length?'':'<p class="empty">אין כאן שיעורים.</p>')}
+$('serList').addEventListener('click',async e=>{if(e.target.id==='serAll'){document.querySelectorAll('#serList input[data-sf]:not(:disabled)').forEach(c=>c.checked=true);return}
+  if(e.target.id!=='serGo')return;const ids=[...document.querySelectorAll('#serList input[data-sf]:checked')].map(c=>c.dataset.sf);if(!ids.length)return;
+  const list=ids.map(id=>serFiles.find(f=>f.id===id)).map(f=>({f,t:((autoTitle(f.name)||{}).title||cleanName(f.name))}));
+  if(!confirm('להעלות לספוטיפיי '+list.length+' שיעורים?\n\n'+list.map(x=>'• '+x.t).join('\n')))return;
+  for(const{f,t}of list){if(/^video/.test(f.mimeType))await audAdd(f.id,t,f.name,'');else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''})}
+  e.target.textContent='✅ נכנס לתור';serShow()});
+window.__serShow=()=>serShow().catch(()=>{});if(location.hash==='#sp')setTimeout(window.__serShow,1500);
 $('serCards').addEventListener('click',e=>{const d=e.target.closest('[data-sdir]');if(d){serPath.push([d.dataset.sdir,d.dataset.n]);serShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
   const b=e.target.closest('[data-sback]');if(b){serPath=serPath.slice(0,+b.dataset.sback+1);serShow()}});
 
