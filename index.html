@@ -1100,7 +1100,7 @@ function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxe
   let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
     h=progData.series.map((S,i)=>{const Y=new Set(S.yt),P=new Set(S.sp),both=S.yt.filter(n=>P.has(n)).length,ytOnly=S.yt.length-both,op=progOpen.has(S.k);
       return `<div class="pcard ${i===0&&S.rec<1e9?'now':''}"><div class="ph" data-pk="${S.k}"><b>${i===0&&S.rec<1e9?'🔥 ':''}${esc(S.name)}</b><small>${S.total} ${op?'▴':'▾'}</small></div>
-      <small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>
+      ${progData.noYt&&!S.yt.length?'<small>▶️ יוטיוב: עוד לא נבדק</small><br>':`<small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>`}
       <small>🎧 ספוטיפיי: <b>${S.sp.length}</b> מתוך ${S.total} (${pc(S.sp.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.sp.length,S.total)}%;background:#2a6db0"></i></div>
       <small>${S.yt.length?(ytOnly?`⚠️ ${ytOnly} כבר ביוטיוב ועוד לא בספוטיפיי`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'):''}</small>
       ${op?`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div><small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה</small>`:''}</div>`}).join('')+
