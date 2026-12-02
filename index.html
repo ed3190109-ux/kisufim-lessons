@@ -919,6 +919,7 @@ async function audOne(it){const upd=o=>setDoc(doc(db,'audQueue',it.id),o,{merge:
   await upd({status:'done',doneAt:Date.now(),minutes:Math.round(r.seconds/60)})}
 async function audRun(){if(audBusy||!drvLive())return;audBusy=true;try{for(;;){const it=audItems.find(i=>i.status==='pending');if(!it)break;
   try{await audOne(it)}catch(err){await setDoc(doc(db,'audQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{audBusy=false}}
+window.__kisAud={AUDX,drvRead,audRun,audAdd};
 $('audRunBtn').addEventListener('click',()=>{if(!drvLive()){alert('צריך קודם "חבר את הדרייב"');return}audItems.filter(i=>i.status==='error').forEach(i=>setDoc(doc(db,'audQueue',i.id),{status:'pending'},{merge:true}));audRun()});
 $('audList').addEventListener('click',e=>{const b=e.target.closest('[data-aret]');if(b)setDoc(doc(db,'audQueue',b.dataset.aret),{status:'pending',err:''},{merge:true})});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-aud]');if(!b)return;const title=prompt('שם הפרק בספוטיפיי (לפי הכללים):',(autoTitle(b.dataset.n)||{}).title||cleanName(b.dataset.n));if(!title)return;b.disabled=true;await audAdd(b.dataset.aud,title,b.dataset.n,'');b.outerHTML='<small>✅ נכנס לחילוץ אודיו (לשונית ספוטיפיי)</small>'});
