@@ -608,10 +608,10 @@ addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.da
 const CAP_SHOW='81d60823-52fa-4432-96b4-512d798912a9',CAP='https://api.captivate.fm';
 const NOTES=['------------------','','להצטרפות לקבוצת הוואטסאפ:','https://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2','','לשותפות בהפצת שיעורי הרב שליט"א:','https://nedar.im/DrRg','','להצטרפות לקבלת הגיליון השבועי \'קרוב השם\' במייל:','https://lp.vp4.me/khna','','לשמיעת שיעורים וקבלת עדכונים:','02-664-6201','','לפניות ושאלות:','k6646201@gmail.com'];
 const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</p>').join('');
-let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false;
+let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false,spStopId=null,spAbort=null;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
 function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
-function spRender(){const V=spItems.filter(i=>!i.hidden);$('spList').innerHTML=V.length?V.map(it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small></div>`).join('')+'<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p>':'<p class="empty">התור ריק.</p>';spState()}
+function spRender(){const V=spItems.filter(i=>!i.hidden);$('spList').innerHTML=V.length?V.map(it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',paused:'⏸️ נעצר',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(it.err):''}</small>${it.status==='working'||it.status==='pending'?`<div class="acts"><button class="btn ghost" data-sstop="${it.id}">⏸️ עצור</button></div>`:''}${it.status==='paused'?`<div class="acts"><button class="btn ghost" data-sgo="${it.id}">▶️ המשך</button></div>`:''}</div>`).join('')+'<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p>':'<p class="empty">התור ריק.</p>';spState()}
 async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
@@ -932,12 +932,12 @@ async function extract(read,size,onProg=()=>{},conc=8){
 return{extract,locateMoov,parseAudio,buildM4A}})();
 
 /* ===== Audio extraction (Drive video -> M4A -> Drive -> Spotify queue) ===== */
-let audItems=[],audBusy=false;const audProg={};
+let audItems=[],audBusy=false,audStopId=null;const audProg={};
 const AUD_DIRS=[[/שיחות הר|שיחה /,'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'],[/בערגיר/,'1XaWOVYO6IfWCTAAdHICS6sdbuKzzLgU3']];
 const audDir=t=>(AUD_DIRS.find(([re])=>re.test(t))||[0,'root'])[1];
 async function audAdd(videoId,title,name,art){const id='x_'+videoId.slice(0,24);await setDoc(doc(db,'audQueue',id),{n:Date.now(),videoId,title,name:String(name).replace(/\.[a-z0-9]{2,4}$/i,''),art:art||'',folder:audDir(title+' '+name),status:'pending',err:''},{merge:true})}
 function audRender(){if(!$('audList'))return;const L=audItems.filter(i=>i.status!=='done'||Date.now()-(i.doneAt||0)<864e5);
-  $('audList').innerHTML=L.length?L.map(i=>`<div class="lrow"><span class="nm">${i.status==='done'?'✅':i.status==='error'?'❌':i.status==='working'?'⏳':'🕓'} ${esc(i.title)} <small>${i.status==='working'?(audProg[i.id]||0)+'%':i.status==='done'?'עלה לספוטיפיי כטיוטה':esc(i.err||'')}</small></span>${i.status==='error'?`<button class="btn ghost" data-aret="${i.id}">נסה שוב</button>`:''}</div>`).join(''):'<p class="empty">אין סרטונים בתור.</p>';
+  $('audList').innerHTML=L.length?L.map(i=>`<div class="lrow"><span class="nm">${i.status==='done'?'✅':i.status==='error'?'❌':i.status==='working'?'⏳':i.status==='paused'?'⏸️':'🕓'} ${esc(i.title)} <small>${i.status==='working'?(audProg[i.id]||0)+'%':i.status==='done'?'עלה לספוטיפיי כטיוטה':i.status==='paused'?'נעצר':esc(i.err||'')}</small></span>${i.status==='error'?`<button class="btn ghost" data-aret="${i.id}">נסה שוב</button>`:''}${i.status==='working'||i.status==='pending'?`<button class="btn ghost" data-astop="${i.id}">⏸️ עצור</button>`:''}${i.status==='paused'?`<button class="btn ghost" data-aret="${i.id}">▶️ המשך</button>`:''}${i.status!=='done'?`<button class="btn ghost" data-acan="${i.id}">✖️ בטל</button>`:''}</div>`).join(''):'<p class="empty">אין סרטונים בתור.</p>';
   $('audState').textContent=drvLive()?'':'צריך "חבר את הדרייב" למעלה'}
 const drvRead=async(id,off,len)=>{const r=await gapi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`,{headers:{Range:`bytes=${off}-${off+len-1}`}});if(!r.ok&&r.status!==206)throw new Error('קריאה מהדרייב נכשלה ('+r.status+')');return new Uint8Array(await r.arrayBuffer())};
 async function drvUpload(bytes,name,parent,mime){
@@ -946,18 +946,20 @@ async function drvUpload(bytes,name,parent,mime){
   const r=await fetch(url,{method:'PUT',headers:{'Content-Type':mime},body:bytes});const j=await r.json();if(!j.id)throw new Error('שמירה בדרייב נכשלה');return j.id}
 async function audOne(it){const upd=o=>setDoc(doc(db,'audQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
   const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,name&supportsAllDrives=true`)).json();const size=+m.size;if(!size)throw new Error('לא נמצא הסרטון בדרייב');
-  let last=0;const r=await AUDX.extract((o,l)=>drvRead(it.videoId,o,l),size,(p)=>{const pc=Math.floor(p*100);if(pc!==last){last=pc;audProg[it.id]=pc;audRender()}});
+  audStopId=null;let last=0;const r=await AUDX.extract((o,l)=>{if(audStopId===it.id)throw new Error('STOP');return drvRead(it.videoId,o,l)},size,(p)=>{const pc=Math.floor(p*100);if(pc!==last){last=pc;audProg[it.id]=pc;audRender()}});
   // ישר לספוטיפיי (Captivate) – בלי לשמור עותק בדרייב, כדי לא למלא את האחסון
   const sid='v_'+it.videoId.slice(0,20),sp={id:sid,n:Date.now(),title:it.title,audioId:'',videoId:it.videoId,fileName:it.name||it.id,ext:'m4a',art:it.art||'',status:'pending',err:''};
   await setDoc(doc(db,'spQueue',sid),sp);
   if(!capCfg)throw new Error('חסרים פרטי Captivate');const tok=await capToken();
-  try{await spOne(sp,tok,new Blob([r.m4a],{type:'audio/mp4'}))}catch(err){await setDoc(doc(db,'spQueue',sid),{status:'error',err:String(err.message||err)},{merge:true});throw err}
+  if(audStopId===it.id)throw new Error('STOP');try{await spOne(sp,tok,new Blob([r.m4a],{type:'audio/mp4'}))}catch(err){if(spStopId===sp.id)throw new Error('STOP');await setDoc(doc(db,'spQueue',sid),{status:'error',err:String(err.message||err)},{merge:true});throw err}
   await upd({status:'done',doneAt:Date.now(),minutes:Math.round(r.seconds/60)})}
 async function audRun(){if(audBusy||!drvLive())return;audBusy=true;try{for(;;){const it=audItems.find(i=>i.status==='pending');if(!it)break;
-  try{await audOne(it)}catch(err){await setDoc(doc(db,'audQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{audBusy=false}}
+  try{await audOne(it)}catch(err){if(audStopId===it.id||String(err.message)==='STOP'){delete audProg[it.id];continue}await setDoc(doc(db,'audQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}finally{audBusy=false}}
 window.__kisAud={AUDX,drvRead,audRun,audAdd};
 $('audRunBtn').addEventListener('click',()=>{if(!drvLive()){alert('צריך קודם "חבר את הדרייב"');return}audItems.filter(i=>i.status==='error').forEach(i=>setDoc(doc(db,'audQueue',i.id),{status:'pending'},{merge:true}));audRun()});
-$('audList').addEventListener('click',e=>{const b=e.target.closest('[data-aret]');if(b)setDoc(doc(db,'audQueue',b.dataset.aret),{status:'pending',err:''},{merge:true})});
+$('audList').addEventListener('click',async e=>{const b=e.target.closest('[data-aret]');if(b){await setDoc(doc(db,'audQueue',b.dataset.aret),{status:'pending',err:''},{merge:true});if(drvLive())audRun();return}
+  const st=e.target.closest('[data-astop]');if(st){audStopId=st.dataset.astop;await setDoc(doc(db,'audQueue',audStopId),{status:'paused',err:''},{merge:true});return}
+  const c=e.target.closest('[data-acan]');if(c){if(!confirm('לבטל ולהוציא את הסרטון הזה מהתור?'))return;audStopId=c.dataset.acan;await deleteDoc(doc(db,'audQueue',c.dataset.acan))}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-aud]');if(!b)return;const title=prompt('שם הפרק בספוטיפיי (לפי הכללים):',(autoTitle(b.dataset.n)||{}).title||cleanName(b.dataset.n));if(!title)return;b.disabled=true;await audAdd(b.dataset.aud,title,b.dataset.n,'');b.outerHTML='<small>✅ נכנס לחילוץ אודיו (לשונית ספוטיפיי)</small>'});
 
 
@@ -966,7 +968,9 @@ async function spHide(id){const it=spItems.find(i=>i.id===id);if(!it)return;
   if(it.status==='done'||it.status==='draft'){if(!confirm(it.status==='done'?'הפרק כבר פורסם בספוטיפיי. להוריד אותו מהרשימה?':'הפרק עלה כטיוטה. להוריד אותו מהרשימה?'))return}
   else if(!confirm('הפרק עוד לא עלה. להוריד אותו מהתור?'))return;
   await setDoc(doc(db,'spQueue',id),{hidden:true},{merge:true})}
-$('spList').addEventListener('click',e=>{const b=e.target.closest('[data-shide]');if(b)spHide(b.dataset.shide)});
+$('spList').addEventListener('click',async e=>{const b=e.target.closest('[data-shide]');if(b){spHide(b.dataset.shide);return}
+  const st=e.target.closest('[data-sstop]');if(st){spStopId=st.dataset.sstop;if(spAbort)spAbort.abort();await setDoc(doc(db,'spQueue',spStopId),{status:'paused',err:''},{merge:true});return}
+  const g=e.target.closest('[data-sgo]');if(g){spStopId=null;await setDoc(doc(db,'spQueue',g.dataset.sgo),{status:'pending',err:''},{merge:true})}});
 (()=>{let sx=0,el=null;const L=$('spList');L.addEventListener('touchstart',e=>{el=e.target.closest('.swp');sx=e.touches[0].clientX},{passive:true});
   L.addEventListener('touchmove',e=>{if(!el)return;const dx=e.touches[0].clientX-sx;el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1-Math.min(Math.abs(dx)/250,.6))},{passive:true});
   L.addEventListener('touchend',async e=>{if(!el)return;const dx=e.changedTouches[0].clientX-sx,t=el;el=null;t.style.transform='';t.style.opacity='';if(Math.abs(dx)>90)await spHide(t.dataset.sid)})})();
@@ -1045,12 +1049,12 @@ $('ravMissing').addEventListener('click',async e=>{const tg=e.target.closest('[d
   const dir=SERIES_DIR[m.series];if(dir&&ravLive()){ravPath=[[dir,m.series]];await ravDirs()}
   $('ravTarget').innerHTML+=` <br>מצרפים קובץ עבור: <b>${esc(m.series+' – '+(m.item||m.title))}</b>`;$('ravFiles').scrollIntoView({behavior:'smooth',block:'center'});if(!ravLive())$('ravOut').textContent='קודם לחץ "חבר את הדרייב להעלאה".'});
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
-async function spOne(it,tok,given){
+async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbort.signal;
   await setDoc(doc(db,'spQueue',it.id),{status:'working',err:''},{merge:true});
   let blob=given;if(!blob){const a=await fetch('https://www.googleapis.com/drive/v3/files/'+it.audioId+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+drvTok}});
   if(!a.ok)throw new Error('הורדה מהדרייב נכשלה ('+a.status+')');blob=await a.blob()}
   const fd=new FormData();const ext=it.ext||'mp3';fd.append('file',new File([blob],(it.fileName||it.id)+'.'+ext,{type:ext==='m4a'?'audio/mp4':'audio/mpeg'}));
-  const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});const uj=await u.json().catch(()=>({}));
+  if(spStopId===it.id)throw new Error('STOP');const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd,signal:sig});if(spStopId===it.id)throw new Error('STOP');const uj=await u.json().catch(()=>({}));
   const mid=uj?.media?.id||uj?.id;if(!mid)throw new Error('העלאת השמע נכשלה ('+u.status+') '+JSON.stringify(uj).slice(0,150));
   const d=new Date(),pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
   const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
@@ -1058,7 +1062,7 @@ async function spOne(it,tok,given){
   const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
   await setDoc(doc(db,'spQueue',it.id),{status:'draft',mediaId:mid,episodeId:eid,err:''},{merge:true})}
 async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if(!drvTok||drvExp<Date.now()){alert('צריך לחבר את הדרייב');return}
-  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.audioId&&(i.status==='pending'||i.status==='error'))){try{await spOne(it,tok)}catch(err){await setDoc(doc(db,'spQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}
+  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.audioId&&(i.status==='pending'||i.status==='error'))){if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id)continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:String(err.message||err)},{merge:true})}}}
   catch(err){$('spState').textContent='❌ '+(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+e.message}));
