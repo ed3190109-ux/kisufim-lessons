@@ -1089,16 +1089,18 @@ $('serList').addEventListener('change',async e=>{if(e.target.id!=='sichFile'||!s
 const lmKey=(t,two)=>{if(!/מוהר"?ן/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תניינא)?/);if(!x||!!x[2]!==two)return null;return heb2n(x[1])||null};
 const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?(sichKey(t)||{}).n:null},
   {k:'lm2',name:'ליקוטי מוהר"ן תניינא',total:125,m:t=>lmKey(t,true)},
-  {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false)}];
+  {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false)},
+  {k:'lh',name:'ליקוטי הלכות',total:0,m:t=>/ליקוטי הלכות|לקוטי הלכות/.test(t)?t.split('|')[0].trim():null}];
 let progData=null,progOpen=new Set(),progAt=0;
 function progCalc(yt,sp){const out=[];for(const S of PROG){const Y=new Set(),P=new Set();let rec=1e9;
-    (yt||[]).forEach((t,i)=>{const n=S.m(t);if(n&&n<=S.total){Y.add(n);rec=Math.min(rec,i)}});
-    (sp||[]).forEach((t,i)=>{const n=S.m(t);if(n&&n<=S.total){P.add(n);rec=Math.min(rec,i)}});
+    (yt||[]).forEach((t,i)=>{const n=S.m(t);if(n&&(!S.total||n<=S.total)){Y.add(n);rec=Math.min(rec,i)}});
+    (sp||[]).forEach((t,i)=>{const n=S.m(t);if(n&&(!S.total||n<=S.total)){P.add(n);rec=Math.min(rec,i)}});
     out.push({k:S.k,name:S.name,total:S.total,yt:[...Y],sp:[...P],rec})}
   return out.sort((a,b)=>a.rec-b.rec)}
 function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxes.length)return;
   let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
     h=progData.series.map((S,i)=>{const Y=new Set(S.yt),P=new Set(S.sp),both=S.yt.filter(n=>P.has(n)).length,ytOnly=S.yt.length-both,op=progOpen.has(S.k);
+      if(!S.total)return `<div class="pcard"><b>${esc(S.name)}</b><br><small>▶️ יוטיוב: ${progData.noYt&&!S.yt.length?'עוד לא נבדק':'<b>'+S.yt.length+'</b> שיעורים'} · 🎧 ספוטיפיי: <b>${S.sp.length}</b> שיעורים</small><br><small>הספר בנוי לפי הלכות – סופרים שיעורים, בלי אחוזים.</small></div>`;
       return `<div class="pcard ${i===0&&S.rec<1e9?'now':''}"><div class="ph" data-pk="${S.k}"><b>${i===0&&S.rec<1e9?'🔥 ':''}${esc(S.name)}</b><small>${S.total} ${op?'▴':'▾'}</small></div>
       ${progData.noYt&&!S.yt.length?'<small>▶️ יוטיוב: עוד לא נבדק</small><br>':`<small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>`}
       <small>🎧 ספוטיפיי: <b>${S.sp.length}</b> מתוך ${S.total} (${pc(S.sp.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.sp.length,S.total)}%;background:#2a6db0"></i></div>
