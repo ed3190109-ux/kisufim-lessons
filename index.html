@@ -197,8 +197,8 @@ textarea{min-height:90px;resize:vertical}
       <div id="sdList"></div>
     </div>
     <div class="ytc" id="serBox">
-      <h3 style="margin-top:0">📚 סדרות להעלאה לספוטיפיי</h3>
-      <p class="small">לוחצים על סדרה ורואים את כל השיעורים שלה בדרייב. מסמנים ← "אשר והעלה". סרטון – השמע שלו נחלץ אוטומטית; קובץ שמע – עולה כמו שהוא.</p>
+      <h3 style="margin-top:0">📚 כל הנושאים בדרייב</h3>
+      <ol class="howto"><li>לוחצים על נושא, ונכנסים פנימה עד הסדרה.</li><li>מסמנים את השיעורים ← <b>"אשר והעלה"</b>.</li><li>מסרטון השמע נחלץ לבד; קובץ שמע עולה כמו שהוא. הכל נכנס לספוטיפיי כטיוטה.</li></ol>
       <div id="serCards" class="sercards"></div>
       <div id="serList"></div>
     </div>
@@ -616,7 +616,7 @@ async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('h
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
   const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;
-  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true)}
+  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true);if(window.__serShow)window.__serShow()}
 let ytOk=false;try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now())ytOk=!!t.yt}catch(_){}
 const drvLive=()=>drvTok&&drvExp>Date.now();
 const gapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
@@ -955,24 +955,21 @@ $('spList').addEventListener('click',e=>{const b=e.target.closest('[data-shide]'
 (()=>{let sx=0,el=null;const L=$('spList');L.addEventListener('touchstart',e=>{el=e.target.closest('.swp');sx=e.touches[0].clientX},{passive:true});
   L.addEventListener('touchmove',e=>{if(!el)return;const dx=e.touches[0].clientX-sx;el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1-Math.min(Math.abs(dx)/250,.6))},{passive:true});
   L.addEventListener('touchend',async e=>{if(!el)return;const dx=e.changedTouches[0].clientX-sx,t=el;el=null;t.style.transform='';t.style.opacity='';if(Math.abs(dx)>90)await spHide(t.dataset.sid)})})();
-const SERIES=[{k:'sichot',n:'שיחות הר"ן',q:"(name contains 'שיחה' or name contains 'שיחות')"},{k:'bergir',n:'מעשה מבערגיר ועני',q:"name contains 'בערגיר'"},{k:'t25',n:'ליקוטי מוהר"ן - תורה כ"ה',q:"(name contains 'תורה כה' or name contains 'תורה כ\"ה')"}];
-let serOpen=null,serFiles=[];
-function serCards(){$('serCards').innerHTML=SERIES.map(x=>`<button class="sercard${serOpen===x.k?' on':''}" data-ser="${x.k}"><b>${esc(x.n)}</b><small>לחץ לראות שיעורים</small></button>`).join('')}
-async function serLoad(k){serOpen=k;serCards();const S=SERIES.find(x=>x.k===k);if(!drvLive()){$('serList').innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
-  $('serList').innerHTML='<p class="empty">טוען…</p>';let out=[],pt='';
-  do{const q=encodeURIComponent(`${S.q} and trashed=false and (mimeType contains 'video/' or mimeType contains 'audio/')`);
-    const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=200&fields=nextPageToken,files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives${pt?'&pageToken='+pt:''}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt&&out.length<1000);
-  serFiles=out.sort(natCmp);const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
-  $('serList').innerHTML=serFiles.length?`<div class="acts"><button class="btn" id="serGo">אשר והעלה את המסומנים</button><button class="btn ghost" id="serAll">סמן הכל</button></div>`+serFiles.map(f=>{const isV=/^video/.test(f.mimeType),had=isV?doneV.has(f.id):doneA.has(f.id);
-    return `<label class="lrow"><span class="nm">${isV?'🎬':'🎧'} ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}${had?' · כבר בתור':''}</small></span><input type="checkbox" data-sf="${f.id}" ${had?'disabled':''}></label>`}).join(''):'<p class="empty">לא נמצאו שיעורים בדרייב לסדרה הזו.</p>'}
-$('serCards').addEventListener('click',e=>{const b=e.target.closest('[data-ser]');if(b)serLoad(b.dataset.ser).catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>')});
-$('serList').addEventListener('click',async e=>{if(e.target.id==='serAll'){document.querySelectorAll('#serList input[data-sf]:not(:disabled)').forEach(c=>c.checked=true);return}
-  if(e.target.id!=='serGo')return;const ids=[...document.querySelectorAll('#serList input[data-sf]:checked')].map(c=>c.dataset.sf);if(!ids.length)return;
-  const list=ids.map(id=>serFiles.find(f=>f.id===id)).map(f=>({f,t:((autoTitle(f.name)||{}).title||cleanName(f.name))}));
-  if(!confirm('להעלות לספוטיפיי '+list.length+' שיעורים?\n\n'+list.map(x=>'• '+x.t).join('\n')))return;
-  for(const{f,t}of list){if(/^video/.test(f.mimeType))await audAdd(f.id,t,f.name,'');else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''})}
-  e.target.textContent='✅ נכנס לתור';serLoad(serOpen)});
-serCards();
+let serPath=[],serFiles=[];
+const SER_ROOTS=[['1ZIs5NYHCaDBNXnuxjPOfd7Y4_aeG6Kak','מאגר שיעורי כיסופים'],['1YJpXoOqb-qbUXVLyccA8Rw4bmQT5vyn1','שיעורים חדשים להעלאה']];
+const isDir=f=>f.mimeType==='application/vnd.google-apps.folder',isMedia=f=>/^(video|audio)\//.test(f.mimeType);
+async function serShow(){const box=$('serList');
+  if(!drvLive()){$('serCards').innerHTML='';box.innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
+  const crumbs='<div class="crumbs">'+['<button data-sback="-1">📚 כל הנושאים</button>',...serPath.map((p,i)=>`<button data-sback="${i}">${esc(p[1])}</button>`)].join('')+'</div>';
+  if(!serPath.length){$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';let dirs=[];for(const[id,n]of SER_ROOTS){const L=await libLoad(id);dirs=dirs.concat(L.filter(isDir).map(f=>({...f,root:n})))}
+    $('serCards').innerHTML=crumbs+'<div class="sercards">'+dirs.sort(natCmp).map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name.replace(/^\d+\s*/,''))}</b><small>${esc(f.root)}</small></button>`).join('')+'</div>';box.innerHTML='';return}
+  const [id]=serPath[serPath.length-1];$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';const L=await libLoad(id);const dirs=L.filter(isDir).sort(natCmp);serFiles=L.filter(isMedia).sort(natCmp);
+  $('serCards').innerHTML=crumbs+(dirs.length?'<div class="sercards">'+dirs.map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name)}</b></button>`).join('')+'</div>':'');
+  const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
+  box.innerHTML=serFiles.length?`<div class="acts"><button class="btn" id="serGo">אשר והעלה את המסומנים</button><button class="btn ghost" id="serAll">סמן הכל</button></div>`+serFiles.map(f=>{const isV=/^video/.test(f.mimeType),had=isV?doneV.has(f.id):doneA.has(f.id);
+    return `<label class="lrow"><input type="checkbox" data-sf="${f.id}" ${had?'disabled':''}><span class="nm">${isV?'🎬':'🎧'} ${esc(f.name)} <small>${f.size?fmtSize(+f.size):''}${had?' · כבר בתור':''}</small></span></label>`}).join(''):(dirs.length?'':'<p class="empty">אין כאן שיעורים.</p>')}
+$('serCards').addEventListener('click',e=>{const d=e.target.closest('[data-sdir]');if(d){serPath.push([d.dataset.sdir,d.dataset.n]);serShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
+  const b=e.target.closest('[data-sback]');if(b){serPath=serPath.slice(0,+b.dataset.sback+1);serShow()}});
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
