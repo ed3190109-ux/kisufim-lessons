@@ -776,16 +776,23 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
     L.unshift(['📅','בדיקת יום שישי',need?`${need} מועדים בשבוע הקרוב עוד לא מוכנים – לבדוק תמונות, תיאורים ותזמונים`:'לעבור על השבוע הקרוב: תמונות, תיאורים ותזמונים','#board',+(localStorage.getItem('kisFri')!==tod)*2])}
   for(const m of ntfMsgs.filter(m=>!m.showFrom||m.showFrom<=tod))L.unshift(['💬',m.title,m.body||'',m.link||'#board',m.done?0:2,m.at]);
   return L}
-function bellRender(){if(!$('bellList'))return;const L=ntfBuild();const urgent=L.filter(x=>x[4]>=2).length;
+const ntfKey=(t,sub)=>t+'|'+(sub||'');let ntfHidden={};try{ntfHidden=JSON.parse(localStorage.getItem('kisNtfHide')||'{}')}catch(_){}
+function bellRender(){if(!$('bellList'))return;const L=ntfBuild().filter(x=>!ntfHidden[ntfKey(x[1],x[2])]);const urgent=L.filter(x=>x[4]>=2).length;
   $('bellN').hidden=!urgent;$('bellN').textContent=urgent;
-  $('bellList').innerHTML=L.length?L.map(([i,t,sub,href])=>`<a class="ntf" href="${href}"><span class="i">${i}</span><span><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></a>`).join(''):'<p class="empty">אין התראות. הכל מסודר ✓</p>';
+  $('bellList').innerHTML=L.length?L.map(([i,t,sub,href])=>`<a class="ntf swp" data-nk="${esc(ntfKey(t,sub))}" href="${href}"><span class="i">${i}</span><span style="flex:1"><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><button class="swx" data-nhide="1" title="נקה">✕</button></a>`).join('')+(L.length>1?'<button class="btn ghost" id="ntfClear" style="width:100%;margin-top:6px">נקה הכל</button>':''):'<p class="empty">אין התראות. הכל מסודר ✓</p>';
   $('bellPush').hidden=!('Notification' in window)||Notification.permission==='granted';
   if('Notification' in window&&Notification.permission==='granted'){const k='kisPushed';let done={};try{done=JSON.parse(localStorage.getItem(k)||'{}')}catch(_){}
     for(const [i,t,sub,,lvl] of L.filter(x=>x[4]>=2)){const key=t+sub;if(done[key])continue;done[key]=1;navigator.serviceWorker?.ready.then(r=>r.showNotification('כיסופים: '+t,{body:sub,icon:'icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
     try{localStorage.setItem(k,JSON.stringify(done))}catch(_){}}}
 $('bellBtn').addEventListener('click',e=>{e.stopPropagation();const p=$('bellPanel');p.hidden=!p.hidden;$('bellBtn').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){ntfSeen=Date.now();try{localStorage.setItem('kisSeen',ntfSeen);if(new Date().getDay()===5)localStorage.setItem('kisFri',new Date(today).toISOString().slice(0,10))}catch(_){}bellRender()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#bellPanel,#bellBtn'))$('bellPanel').hidden=true});
-$('bellList').addEventListener('click',()=>{$('bellPanel').hidden=true});
+async function ntfHide(k){ntfHidden[k]=Date.now();try{localStorage.setItem('kisNtfHide',JSON.stringify(ntfHidden))}catch(_){}
+  const t=k.split('|')[0];for(const m of ntfMsgs.filter(m=>m.title===t&&!m.done))try{await setDoc(doc(db,'notifications',m.id),{done:true},{merge:true})}catch(_){}bellRender()}
+$('bellList').addEventListener('click',e=>{if(e.target.id==='ntfClear'){e.preventDefault();document.querySelectorAll('#bellList [data-nk]').forEach(a=>ntfHide(a.dataset.nk));return}
+  const x=e.target.closest('[data-nhide]');if(x){e.preventDefault();e.stopPropagation();ntfHide(x.closest('[data-nk]').dataset.nk);return}$('bellPanel').hidden=true});
+(()=>{let sx=0,el=null;const L=$('bellList');L.addEventListener('touchstart',e=>{el=e.target.closest('[data-nk]');sx=e.touches[0].clientX},{passive:true});
+  L.addEventListener('touchmove',e=>{if(!el)return;const dx=e.touches[0].clientX-sx;el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1-Math.min(Math.abs(dx)/250,.6))},{passive:true});
+  L.addEventListener('touchend',e=>{if(!el)return;const dx=e.changedTouches[0].clientX-sx,t=el;el=null;t.style.transform='';t.style.opacity='';if(Math.abs(dx)>90){e.preventDefault();ntfHide(t.dataset.nk)}})})();
 $('bellPush').addEventListener('click',async()=>{const r=await Notification.requestPermission();bellRender();if(r==='granted')navigator.serviceWorker?.ready.then(x=>x.showNotification('כיסופים',{body:'ההתראות במכשיר פועלות ✓',icon:'icon-192.png'}))});
 setInterval(bellRender,60e3);
 window.__kisYt={run:ytRun,state:()=>({drv:drvLive(),yt:ytLive(),ch:ytChan,busy:ytBusy,items:ytItems.map(i=>[i.id,i.status,i.err||''])})};
