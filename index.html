@@ -1015,6 +1015,8 @@ async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty
   for(const f of files){const k=sichKey(f.name);if(!k)continue;const r=get(k.n,k.p);if(/^audio/.test(f.mimeType)){if(!r.aud)r.aud=f}else if(!r.vid)r.vid=f}
   for(const it of spItems){const k=sichKey(it.title);if(!k)continue;const r=get(k.n,k.p);
     if(it.status==='done'||it.status==='draft')r.sp=it;else if(!it.hidden)r.q=r.q||it}
+  if(capCfg)try{const tk=await capToken();const r=await fetch(CAP+'/shows/'+CAP_SHOW+'/episodes',{headers:{Authorization:'Bearer '+tk}});const j=await r.json();
+    for(const ep of (j.episodes||[])){const k=sichKey(ep.title||'');if(!k)continue;const rr=get(k.n,k.p);if(!rr.sp||rr.sp.status!=='done')rr.sp={title:ep.title,status:/publish/i.test(ep.status)?'done':'draft'}}}catch(_){}
   for(const it of audItems){if(it.status==='done')continue;const k=sichKey(it.title);if(k)get(k.n,k.p).q=get(k.n,k.p).q||it}
   let max=141;for(const r of M.values())if(r.n<400)max=Math.max(max,r.n);
   const parts=new Map();for(const r of M.values())if(r.p)parts.set(r.n,true);
