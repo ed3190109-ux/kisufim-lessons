@@ -43,6 +43,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ytc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;text-align:start}.ytc textarea{min-height:140px}.ytc .bar2{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.ytc .bar2 i{display:block;height:100%;background:var(--green)}
 .swp{position:relative;transition:transform .2s,opacity .2s;touch-action:pan-y}.swx{float:left;background:none;border:0;color:var(--muted,#9bb);font-size:18px;cursor:pointer}
 .sercards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.sercard{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:start;background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit}.sercard b{display:block;font-size:16px}.sercard.on{border-color:#c9a24a}
+.progBox .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:start}.progBox .pcard.now{border-color:#c9a24a}.progBox .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}.progBox .pb{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:3px 0 6px}.progBox .pb i{display:block;height:100%}.progBox .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.progBox .chips span{font-size:12px;padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--line)}.progBox .chips .b{background:#1e7a4a;color:#fff}.progBox .chips .y{background:#b33;color:#fff}.progBox .chips .s{background:#2a6db0;color:#fff}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer}.drop.on{border-color:#c9a24a;background:rgba(201,162,74,.08)}
 .howto{margin:4px 0 12px;padding-inline-start:20px;color:var(--mute);font-size:14px;line-height:1.7}
 [data-pl]{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 [data-pl] .chk{min-height:0;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;gap:6px;color:var(--ink)}
@@ -179,6 +181,7 @@ textarea{min-height:90px;resize:vertical}
 
   <section id="vSp" class="gen" hidden>
     <h2>העלאה אוטומטית לספוטיפיי</h2>
+    <div class="progBox"></div>
     <p class="small">המערכת לוקחת כל שיחה מהדרייב ומעלה אותה ל-Captivate (פודקאסט "הרב דוד גבירצמן – כיסופים") כטיוטה. Claude מוסיף תמונה ופלייליסט ומפרסם.</p>
     <h3>חיבור חד-פעמי</h3>
     <div class="two">
@@ -221,6 +224,7 @@ textarea{min-height:90px;resize:vertical}
 
   <section id="vYt" class="gen" hidden>
     <h2>העלאה ליוטיוב</h2>
+    <div class="progBox"></div>
     <ol class="howto"><li>מוסיפים סרטון מהדרייב (🔎 חיפוש למטה).</li><li>בכרטיס של השיעור בודקים: כותרת, תמונה, תאריך ופלייליסט.</li><li>לוחצים <b>"שמור והעלה"</b> – הסרטון עולה ומתוזמן, והשמע נשלח לבד לספוטיפיי.</li></ol>
     <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
     <p class="small" id="ytState"></p>
@@ -252,6 +256,8 @@ textarea{min-height:90px;resize:vertical}
   </section>
   <section id="vRav" class="gen" hidden>
     <h2>אזור הרב</h2>
+    <h3>מה כבר עלה לציבור – לפי ספר</h3>
+    <div class="progBox"></div>
     <h3>שיעורים חסרים – להשלים</h3>
     <p class="small">לוחצים על התיקייה, ובכל שיעור לוחצים <b>📎 צרף קובץ</b>. הקובץ עולה ישר לתיקייה הנכונה בדרייב.</p>
     <div id="ravMissing"></div>
@@ -283,6 +289,13 @@ textarea{min-height:90px;resize:vertical}
 
   <section id="vNew" class="gen" hidden>
     <h2>שיעור חדש</h2>
+    <div class="ytc">
+      <h3 style="margin-top:0">📥 שחרור קבצים לדרייב</h3>
+      <ol class="howto"><li>מתחברים לדרייב (פעם אחת).</li><li>גוררים לכאן קבצים, או לוחצים ובוחרים.</li><li>לפי שם הקובץ נבחרת לבד התיקייה הנכונה ב"שיעורים חדשים להעלאה". רואים את הרשימה ומאשרים.</li></ol>
+      <div class="acts"><button class="btn ghost" id="dzConn">חבר את הדרייב</button></div>
+      <div class="drop" id="dz">⬇️ גוררים קבצים לכאן<br><small>או לוחצים לבחירה</small></div><input type="file" id="dzFile" multiple accept="audio/*,video/*,image/*" hidden>
+      <div id="dzPlan"></div>
+    </div>
     <div class="ytc">
       <h3 style="margin-top:0">העלאה מהירה – מצרפים קובץ</h3>
       <p class="small">מצרפים קובץ (מהמכשיר או קישור מהדרייב). השם נוצר לבד לפי הכללים, ואפשר לתקן אותו. בוחרים לאן להעלות.</p>
@@ -1071,6 +1084,64 @@ $('serList').addEventListener('change',async e=>{if(e.target.id!=='sichFile'||!s
     const id='f_'+r.n+'_'+r.p+'_'+Date.now().toString(36),sp={id,n:Date.now(),title:t,audioId:'',fileName:cleanName(file.name),ext,status:'pending',err:''};
     await setDoc(doc(db,'spQueue',id),sp);if(row)row.textContent='⏳ מעלה לספוטיפיי…';await spOne(sp,await capToken(),blob);r.st='draft';r.sp=sp;sichDraw()}
   catch(err){alert('נכשל: '+(err.message||err));if(row){row.disabled=false;row.textContent='📎 צרף קובץ'}}});
+
+/* ===== התקדמות לפי ספר (יוטיוב מול ספוטיפיי) ===== */
+const lmKey=(t,two)=>{if(!/מוהר"?ן/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תניינא)?/);if(!x||!!x[2]!==two)return null;return heb2n(x[1])||null};
+const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?(sichKey(t)||{}).n:null},
+  {k:'lm2',name:'ליקוטי מוהר"ן תניינא',total:125,m:t=>lmKey(t,true)},
+  {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false)}];
+let progData=null,progOpen=new Set(),progAt=0;
+function progCalc(yt,sp){const out=[];for(const S of PROG){const Y=new Set(),P=new Set();let rec=1e9;
+    (yt||[]).forEach((t,i)=>{const n=S.m(t);if(n&&n<=S.total){Y.add(n);rec=Math.min(rec,i)}});
+    (sp||[]).forEach((t,i)=>{const n=S.m(t);if(n&&n<=S.total){P.add(n);rec=Math.min(rec,i)}});
+    out.push({k:S.k,name:S.name,total:S.total,yt:[...Y],sp:[...P],rec})}
+  return out.sort((a,b)=>a.rec-b.rec)}
+function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxes.length)return;
+  let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
+    h=progData.series.map((S,i)=>{const Y=new Set(S.yt),P=new Set(S.sp),both=S.yt.filter(n=>P.has(n)).length,ytOnly=S.yt.length-both,op=progOpen.has(S.k);
+      return `<div class="pcard ${i===0&&S.rec<1e9?'now':''}"><div class="ph" data-pk="${S.k}"><b>${i===0&&S.rec<1e9?'🔥 ':''}${esc(S.name)}</b><small>${S.total} ${op?'▴':'▾'}</small></div>
+      <small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>
+      <small>🎧 ספוטיפיי: <b>${S.sp.length}</b> מתוך ${S.total} (${pc(S.sp.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.sp.length,S.total)}%;background:#2a6db0"></i></div>
+      <small>${S.yt.length?(ytOnly?`⚠️ ${ytOnly} כבר ביוטיוב ועוד לא בספוטיפיי`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'):''}</small>
+      ${op?`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div><small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה</small>`:''}</div>`}).join('')+
+      `<p class="small">נספר רק מה שהציבור רואה (בלי מתוזמנים). שיעור שהתחלק לכמה חלקים נספר פעם אחת. עודכן: ${new Date(progData.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}${progData.noYt?' · יוטיוב לא נבדק – "חבר את הדרייב + יוטיוב"':''}</p>`}
+  boxes.forEach(b=>b.innerHTML=h)}
+document.addEventListener('click',e=>{const p=e.target.closest('.progBox [data-pk]');if(!p)return;const k=p.dataset.pk;progOpen.has(k)?progOpen.delete(k):progOpen.add(k);progRender()});
+async function progShow(){if(!progData){try{const d=await getDoc(doc(db,'settings','progress'));if(d.exists())progData=d.data()}catch(_){}}progRender();
+  if(Date.now()-progAt<6e5||!capCfg)return;progAt=Date.now();
+  try{let yt=null;if(ytLive())try{yt=await ytPublic()}catch(_){}
+    const tk=await capToken();const j=await (await fetch(CAP+'/shows/'+CAP_SHOW+'/episodes',{headers:{Authorization:'Bearer '+tk}})).json();
+    const sp=(j.episodes||[]).filter(e=>/publish/i.test(e.status||'')).map(e=>e.title||'');
+    if(!yt&&progData?.series){const old=Object.fromEntries(progData.series.map(s=>[s.k,s]));const nw=progCalc(null,sp);nw.forEach(s=>{if(old[s.k])s.yt=old[s.k].yt});progData={series:nw,at:Date.now(),noYt:true}}
+    else progData={series:progCalc(yt,sp),at:Date.now(),noYt:!yt};
+    progRender();if(window.__kisIsAdmin)setDoc(doc(db,'settings','progress'),progData).catch(()=>{})}catch(_){}}
+window.addEventListener('hashchange',()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()});setTimeout(()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()},2500);
+
+/* ===== שחרור קבצים לדרייב – ניתוב לפי שם ===== */
+const DZ_ROOT='1YJpXoOqb-qbUXVLyccA8Rw4bmQT5vyn1';let dzFiles=[],dzDirs=null;
+function dzSeries(name){const a=autoTitle(name);const n=name.replace(/_/g,' ');
+  if(/בערגיר|ברגר/.test(n))return {key:/בערגיר|ברגר/,label:'מעשה מבערגיר ועני'};
+  const t=n.match(/תורה\s+([א-ת"'׳״]+)/);if(t){const two=/תניינא|תנינא/.test(n)||/תניינא/.test(a.title||'');const L=gersh(t[1]);return {key:new RegExp('תורה\\s*'+L.replace(/["']/g,'["\']?')),label:`ליקוטי מוהר"ן - תורה ${L}${two?' תניינא':''}`}}
+  if(/שיחה|שיחות הר/.test(n))return {key:/שיחות הר"?ן|שיחות הרן/,label:'שיחות הר"ן'};
+  return null}
+async function dzPlan(){if(!dzFiles.length){$('dzPlan').innerHTML='';return}
+  if(!ravLive()){$('dzPlan').innerHTML='<p class="note warn">קודם "חבר את הדרייב".</p>';return}
+  $('dzPlan').innerHTML='<p class="small">בודק תיקיות…</p>';
+  if(!dzDirs){const q=encodeURIComponent(`'${DZ_ROOT}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`);const j=await (await rapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();dzDirs=j.files||[]}
+  const plan=dzFiles.map(f=>{const s=dzSeries(f.name);const d=s&&dzDirs.find(x=>s.key.test(x.name));return {f,dir:d?d.name:(s?s.label:'לא ממוין'),id:d?d.id:'',make:!d}});
+  $('dzPlan').innerHTML=plan.map(p=>`<div class="lrow"><span class="nm">📄 ${esc(p.f.name)} <small>${fmtSize(p.f.size)} → 📁 ${esc(p.dir)}${p.make?' (תיקייה חדשה)':''}</small></span></div>`).join('')+
+    '<div class="acts"><button class="btn" id="dzGo">אשר והעלה לדרייב</button><button class="btn ghost" id="dzClr">נקה</button></div><div id="dzOut" class="small"></div>';
+  $('dzGo').onclick=async()=>{$('dzGo').disabled=true;const done=[];try{for(const p of plan){let id=p.id;
+      if(!id){const ex=dzDirs.find(x=>x.name===p.dir);if(ex)id=ex.id;else{const r=await rapi('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.dir,mimeType:'application/vnd.google-apps.folder',parents:[DZ_ROOT]})});const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||'לא הצלחתי ליצור תיקייה');dzDirs.push(j);id=j.id}}
+      $('dzOut').textContent=`🔄 מעלה ${p.f.name}…`;await ravUploadFile(p.f,id,x=>$('dzOut').textContent=`🔄 מעלה ${p.f.name} – ${x}%`);done.push(p.f.name)}
+    $('dzOut').textContent='✅ עלו לדרייב: '+done.join(', ');dzFiles=[]}catch(e){$('dzOut').textContent='❌ '+e.message+(done.length?' (עלו: '+done.join(', ')+')':'')}finally{$('dzGo').disabled=false}};
+  $('dzClr').onclick=()=>{dzFiles=[];dzPlan()}}
+$('dzConn').addEventListener('click',()=>ravConnect().then(()=>{$('dzConn').textContent='✅ הדרייב מחובר';dzPlan()}).catch(e=>alert(e.message)));
+$('dz').addEventListener('click',()=>$('dzFile').click());
+$('dzFile').addEventListener('change',e=>{dzFiles=dzFiles.concat([...e.target.files]);e.target.value='';dzPlan().catch(err=>$('dzPlan').innerHTML='<p class="note warn">'+esc(err.message)+'</p>')});
+['dragover','dragenter'].forEach(ev=>$('dz').addEventListener(ev,e=>{e.preventDefault();$('dz').classList.add('on')}));
+['dragleave','drop'].forEach(ev=>$('dz').addEventListener(ev,e=>{e.preventDefault();$('dz').classList.remove('on')}));
+$('dz').addEventListener('drop',e=>{dzFiles=dzFiles.concat([...e.dataTransfer.files]);dzPlan().catch(err=>$('dzPlan').innerHTML='<p class="note warn">'+esc(err.message)+'</p>')});
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
