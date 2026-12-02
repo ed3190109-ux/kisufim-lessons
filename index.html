@@ -1261,7 +1261,7 @@ function chatMarkRead(){if(location.hash!=='#chat'||!chatMe||document.hidden)ret
 function chatRemind(){if(!chatMe)return;const now=Date.now();
   for(const m of chatMsgs){if(!m.at||now-m.at<864e5||now-m.at>7*864e5)continue;const rb=m.readBy||{},rm=m.remind||{};
     for(const x of chatOthers(m.em)){if(rb[x]||rm[x])continue;
-      fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',email:x,title:'💬 מחכה לך הודעה בצ\'אט כיסופים',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
+      fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(x)+' – מחכה לך הודעה בצ\'אט',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
       setDoc(doc(db,'chat',m._id),{remind:{[x]:now}},{merge:true}).catch(()=>{})}}}
 function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;
   L.innerHTML=chatMsgs.length?chatMsgs.map(m=>{const nm=m.name||chatName(m.em),me=m.em===chatMe;const av=m.photo?`<img class="cav" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="cav">${esc(nm.replace(/^הרב\s*/,'').slice(0,1))}</span>`;
