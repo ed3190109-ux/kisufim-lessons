@@ -1241,7 +1241,7 @@ function chatTicks(m){const rb=m.readBy||{},oth=chatOthers(m.em),rd=oth.filter(x
   return ` <span class="tk${all?' all':''}" title="${rd.length?'נקרא ע״י: '+esc(rd.map(chatName).join(', ')):'עוד לא נקרא'}">${rd.length?'✓✓':'✓'}</span>${rd.length&&!all?`<span class="tm">(${rd.length}/${oth.length})</span>`:''}`}
 function chatMarkRead(){if(location.hash!=='#chat'||!chatMe||document.hidden)return;for(const m of chatMsgs)if(m.em!==chatMe&&!(m.readBy||{})[chatMe]&&m._id)setDoc(doc(db,'chat',m._id),{readBy:{[chatMe]:Date.now()}},{merge:true}).catch(()=>{})}
 function chatRemind(){if(!chatMe)return;const now=Date.now();
-  for(const m of chatMsgs){if(m.em!==chatMe||!m.at||now-m.at<864e5||now-m.at>7*864e5)continue;const rb=m.readBy||{},rm=m.remind||{};
+  for(const m of chatMsgs){if(!m.at||now-m.at<864e5||now-m.at>7*864e5)continue;const rb=m.readBy||{},rm=m.remind||{};
     for(const x of chatOthers(m.em)){if(rb[x]||rm[x])continue;
       fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',email:x,title:'💬 מחכה לך הודעה בצ\'אט כיסופים',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
       setDoc(doc(db,'chat',m._id),{remind:{[x]:now}},{merge:true}).catch(()=>{})}}}
