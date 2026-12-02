@@ -717,7 +717,7 @@ $('ytList').addEventListener('click',async e=>{const card=e.target.closest('.ytc
   if(e.target.closest('[data-save]')||e.target.closest('[data-go]')){const d=ytRead(card);if(!d.title){alert('חסרה כותרת');return}
     await setDoc(doc(db,'ytQueue',id),{...d,status:'ready'},{merge:true});if(e.target.closest('[data-go]'))ytRun([id])}});
 async function ytUploadOne(it,file){
-  if(!drvLive()||!ytLive())throw new Error('צריך לחבר את הדרייב + יוטיוב');
+  if(!ytLive()||(!file&&!drvLive()))throw new Error('צריך לחבר את הדרייב + יוטיוב');
   const upd=o=>setDoc(doc(db,'ytQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
   let size=file?file.size:+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
   let url=it.uploadUrl,off=0;
@@ -1124,24 +1124,44 @@ function progCalc(yt,sp,pls){const out=[];for(const S of PROG){const Y=new Set()
     out.push({k:S.k,name:S.name,total:S.total,yt:[...Y],sp:[...P],yc,sc,rec})}
   return out.sort((a,b)=>a.rec-b.rec)}
 function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxes.length)return;
-  boxes.forEach(box=>{const inSp=!!box.closest('#vSp');let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
+  boxes.forEach(box=>{const inSp=!!box.closest('#vSp'),inYt=!!box.closest('#vYt');let h='';if(!progData)h='<p class="small">טוען התקדמות…</p>';else{const pc=(a,b)=>b?Math.round(a/b*100):0;
     h=progData.series.map((S,i)=>{const Y=new Set(S.yt),P=new Set(S.sp),both=S.yt.filter(n=>P.has(n)).length,ytOnly=S.yt.length-both,op=progOpen.has(S.k);
       if(!S.total)return `<div class="pcard"><b>${esc(S.name)}</b><br><small>▶️ יוטיוב: ${progData.noYt&&!S.yt.length?'עוד לא נבדק':'<b>'+S.yt.length+'</b> שיעורים'} · 🎧 ספוטיפיי: <b>${S.sp.length}</b> שיעורים</small><br><small>הספר בנוי לפי הלכות – סופרים שיעורים, בלי אחוזים.</small></div>`;
       return `<div class="pcard ${i===0&&S.rec<1e9?'now':''}"><div class="ph" data-pk="${S.k}"><b>${i===0&&S.rec<1e9?'🔥 ':''}${esc(S.name)}</b><small>${S.total} ${op?'▴':'▾'}</small></div>
       ${progData.noYt&&!S.yt.length?'<small>▶️ יוטיוב: עוד לא נבדק</small><br>':`<small>▶️ יוטיוב: <b>${S.yt.length}</b> מתוך ${S.total} (${pc(S.yt.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.yt.length,S.total)}%;background:#b33"></i></div>`}
       <small>🎧 ספוטיפיי: <b>${S.sp.length}</b> מתוך ${S.total} (${pc(S.sp.length,S.total)}%)</small><div class="pb"><i style="width:${pc(S.sp.length,S.total)}%;background:#2a6db0"></i></div>
       <small>${S.yt.length?(ytOnly?`⚠️ ${ytOnly} כבר ביוטיוב ועוד לא בספוטיפיי`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'):''}</small>
-      ${op&&inSp&&S.k==='sichot'?'<div id="sichHead"></div><div id="sichList"></div>':op?(S.k==='sm'?`<div>${SM_NAMES.map((nm,j)=>{const n=j+1,yc=(S.yc||{})[n]||0,sc=(S.sc||{})[n]||0;return `<div class="lrow"><span class="nm">${n}. ${nm} <small>▶️ ${yc} · 🎧 ${sc}</small></span>${inSp?`<button class="btn ghost" data-dfind="${esc(SM_RE[j].source.split('|')[0])}">🔎 בדרייב</button>`:''}</div>`}).join('')}<small>המספרים = כמה שיעורים (פרקים) יש על כל מעשה</small></div>`:`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span ${S.k==='sichot'&&!P.has(n)?`data-pat="${n}" style="cursor:pointer"`:''} class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div>`)+`<small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה${S.k==='sichot'?' · לוחצים על שיחה שחסרה בספוטיפיי כדי לצרף קובץ':''}</small>`:''}</div>`}).join('')+
+      ${op&&inSp&&S.k==='sichot'?'<div id="sichHead"></div><div id="sichList"></div>':op?(S.k==='sm'?`<div>${SM_NAMES.map((nm,j)=>{const n=j+1,yc=(S.yc||{})[n]||0,sc=(S.sc||{})[n]||0;return `<div class="lrow"><span class="nm">${n}. ${nm} <small>▶️ ${yc} · 🎧 ${sc}</small></span>${inSp||inYt?`<button class="btn ghost" data-pc="sm:${n}">➕ הוסף</button>`:''}</div>`}).join('')}<small>המספרים = כמה שיעורים (פרקים) יש על כל מעשה</small></div>`:`<div class="chips">${Array.from({length:S.total},(_,j)=>j+1).map(n=>`<span ${(inYt?!Y.has(n):inSp?!P.has(n):false)?`data-pc="${S.k}:${n}" style="cursor:pointer"`:''} class="${Y.has(n)&&P.has(n)?'b':Y.has(n)?'y':P.has(n)?'s':''}">${hebN(n).replace(/["']/g,'')}</span>`).join('')}</div>`)+`<small>🟩 בשניהם · 🟥 רק יוטיוב · 🟦 רק ספוטיפיי · ⬜ עוד לא עלה${inYt||inSp?` · לוחצים על מספר שחסר ב${inYt?'יוטיוב':'ספוטיפיי'} כדי להוסיף`:''}</small><div class="pact"></div>`:''}</div>`}).join('')+
       `<p class="small">נספר רק מה שהציבור רואה (בלי מתוזמנים). שיעור שהתחלק לכמה חלקים נספר פעם אחת. עודכן: ${new Date(progData.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}${progData.noYt?' · יוטיוב לא נבדק – "חבר את הדרייב + יוטיוב"':''} <button class="btn ghost" data-prefresh>🔄 בדוק עכשיו</button></p>`}
   box.innerHTML=h});
   if(progOpen.has('sichot')&&document.querySelector('#vSp #sichList')){if(sichRows.length)sichDraw();else if(drvLive())sichShow().catch(err=>SL().innerHTML='<p class="note warn">'+esc(err.message)+'</p>');else SL().innerHTML='<p class="empty">כדי לראות קבצים ולהעלות – "חבר את הדרייב" למטה.</p>'}}
 window.__progRender=()=>progRender();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-prefresh]');if(!b)return;b.textContent='⏳ בודק… (עד חצי דקה)';b.disabled=true;progAt=0;ytPub=null;ytPlPub=null;progShow()});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-dfind]');if(!d)return;$('spDrive').hidden=false;$('sdQ').value=d.dataset.dfind;sdSearch();$('spDrive').scrollIntoView({behavior:'smooth'})});
-document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-pat]');if(!c)return;const n=+c.dataset.pat;
-  if(!confirm('לצרף קובץ (שמע או וידאו) לשיחה '+hebN(n)+'?\nהוא יעלה לספוטיפיי כטיוטה.\n(אם השיחה בכמה חלקים – יופיעו שאלות על החלק)'))return;
-  let p=0;const a=prompt('אם זה חלק – כתוב את מספר החלק (1, 2, 3). אם זו שיחה שלמה – השאר ריק:','');if(a===null)return;p=+a||0;
-  const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,video/*,.m4a,.mp3,.mp4,.mov';inp.onchange=()=>{const f=inp.files[0];if(f)sichUpload({n,p},f).then(()=>{progAt=0;progShow()})};inp.click()});
+const pLabel=(k,n)=>k==='sichot'?`שיחות הר"ן שיחה ${hebN(n)}`:k==='lm1'?`ליקוטי מוהר"ן - תורה ${hebN(n)}`:k==='lm2'?`ליקוטי מוהר"ן - תורה ${hebN(n)} תניינא`:k==='sm'?`מעשה ${SM_NAMES[n-1]}`:'';
+const pQuery=(k,n)=>k==='sichot'?'שיחה '+hebN(n).replace(/["']/g,''):k==='sm'?SM_RE[n-1].source.split('|')[0]:'תורה '+hebN(n).replace(/["']/g,'');
+let pSel=null;
+document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-pc]');if(!c)return;const [k,n]=c.dataset.pc.split(':');const card=c.closest('.pcard'),inYt=!!c.closest('#vYt');pSel={k,n:+n,inYt};
+  document.querySelectorAll('.pact').forEach(x=>x.innerHTML='');const pa=card.querySelector('.pact')||card.appendChild(Object.assign(document.createElement('div'),{className:'pact'}));
+  pa.innerHTML=`<div class="ytc" style="margin-top:8px"><b>${esc(pLabel(k,+n))}</b> <small>– חסר ב${inYt?'יוטיוב':'ספוטיפיי'}</small><div class="acts"><button class="btn" data-pa="att">📎 צרף קובץ ${inYt?'(וידאו)':'(שמע/וידאו)'}</button><button class="btn ghost" data-pa="find">🔎 חפש בדרייב</button><button class="btn ghost" data-pa="x">✖</button></div><small>${inYt?'מהדרייב: בתוצאות לוחצים "לתור יוטיוב".':'מהדרייב: וידאו → "🎧 חלץ אודיו", שמע → "לתור ספוטיפיי".'}</small></div>`;pa.scrollIntoView({behavior:'smooth',block:'nearest'})});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b||!pSel)return;const {k,n,inYt}=pSel,act=b.dataset.pa;
+  if(act==='x'){b.closest('.pact').innerHTML='';return}
+  if(act==='find'){const box=inYt?'ytDrive':'spDrive',q=inYt?'ydQ':'sdQ';$(box).hidden=false;$(q).value=pQuery(k,n);(inYt?ydSearch:sdSearch)();$(box).scrollIntoView({behavior:'smooth'});return}
+  let part='';if(k!=='sichot'||true){part=prompt(k==='sichot'?'אם זה חלק – מספר החלק (1, 2…). שיחה שלמה – להשאיר ריק:':'מספר השיעור בסדרה (למשל 03). אם אין – להשאיר ריק:','');if(part===null)return;part=part.trim()}
+  const topic=prompt('מה הנושא של השיעור? (נכנס לכותרת)','');if(!topic)return;
+  const num=part?(k==='sichot'?' 0'+(+part||part):' '+String(part).padStart(2,'0')):'';const title=`${topic.trim()} | ${pLabel(k,n)}${num} | הרב דוד גבירצמן`;
+  const inp=document.createElement('input');inp.type='file';inp.accept=inYt?'video/*,.mp4,.mov':'audio/*,video/*,.m4a,.mp3,.mp4,.mov';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    if(inYt){if(!/^video/.test(f.type)&&!/\.(mp4|mov)$/i.test(f.name)){alert('ליוטיוב צריך קובץ וידאו. (העלאת שמע עם תמונה – עוד לא קיים)');return}
+      if(!ytLive()){alert('קודם "חבר את הדרייב + יוטיוב" למעלה');return}
+      if(!confirm('להעלות ליוטיוב (כפרטי – אחר כך משלימים תמונה, פלייליסט ותאריך בכרטיס):\n\n'+title+'\n\nקובץ: '+f.name+' ('+fmtSize(f.size)+')'))return;
+      const id='f_'+Date.now().toString(36),it={id,n:Date.now(),title,desc:'',publishAt:'',thumbId:'',playlists:[],status:'ready',err:'',size:f.size};await setDoc(doc(db,'ytQueue',id),it);
+      alert('ההעלאה התחילה. לא לסגור את האפליקציה עד שמופיע ✅ בלשונית יוטיוב.');ytUploadOne(it,f).catch(err=>setDoc(doc(db,'ytQueue',id),{status:'error',err:String(err.message||err)},{merge:true}))}
+    else{if(!capCfg){alert('חסרים פרטי Captivate');return}if(!confirm('להעלות לספוטיפיי כטיוטה:\n\n'+title+'\n\nקובץ: '+f.name))return;
+      alert('מתחיל – לא לסגור את האפליקציה עד ההודעה ✅');
+      try{let blob=f,ext=(f.name.split('.').pop()||'mp3').toLowerCase();if(/^video/.test(f.type)||/^(mp4|mov)$/.test(ext)){const res=await AUDX.extract(async(o,l)=>new Uint8Array(await f.slice(o,o+l).arrayBuffer()),f.size,()=>{});blob=new Blob([res.m4a],{type:'audio/mp4'});ext='m4a'}
+        const id='f_'+Date.now().toString(36),sp={id,n:Date.now(),title,audioId:'',fileName:cleanName(f.name),ext,status:'pending',err:''};await setDoc(doc(db,'spQueue',id),sp);await spOne(sp,await capToken(),blob);alert('✅ עלה לספוטיפיי כטיוטה')}catch(err){alert('נכשל: '+(err.message||err))}}};
+  inp.click()});
 document.addEventListener('click',e=>{const p=e.target.closest('.progBox [data-pk]');if(!p)return;const k=p.dataset.pk;progOpen.has(k)?progOpen.delete(k):progOpen.add(k);progRender()});
 async function progShow(){if(!progData){try{const d=await getDoc(doc(db,'settings','progress'));if(d.exists())progData=d.data()}catch(_){}}progRender();
   if(Date.now()-progAt<6e5||!capCfg)return;progAt=Date.now();
