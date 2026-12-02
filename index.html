@@ -981,7 +981,7 @@ async function serShow(){const box=$('serList');
   if(!drvLive()){$('serCards').innerHTML='';box.innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
   const crumbs='<div class="crumbs">'+['<button data-sback="-1">📚 כל הנושאים</button>',...serPath.map((p,i)=>`<button data-sback="${i}">${esc(p[1])}</button>`)].join('')+'</div>';
   if(!serPath.length){$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';let dirs=[];for(const[id,n]of SER_ROOTS){const L=await libLoad(id);dirs=dirs.concat(L.filter(isDir).map(f=>({...f,root:n})))}
-    $('serCards').innerHTML=crumbs+'<div class="sercards">'+dirs.sort(natCmp).map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name.replace(/^\d+\s*/,''))}</b><small>${esc(f.root)}</small></button>`).join('')+'</div>';box.innerHTML='';return}
+    $('serCards').innerHTML=crumbs+'<div class="sercards"><button class="sercard on" data-sich><b>📜 שיחות הר"ן – כל השיחות</b><small>מה יש, מה חסר, מה רק בווידאו</small></button>'+dirs.sort(natCmp).map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name.replace(/^\d+\s*/,''))}</b><small>${esc(f.root)}</small></button>`).join('')+'</div>';box.innerHTML='';return}
   const [id]=serPath[serPath.length-1];$('serCards').innerHTML=crumbs+'<p class="empty">טוען…</p>';const L=await libLoad(id);const dirs=L.filter(isDir).sort(natCmp);serFiles=L.filter(isMedia).sort(natCmp);
   $('serCards').innerHTML=crumbs+(dirs.length?'<div class="sercards">'+dirs.map(f=>`<button class="sercard" data-sdir="${f.id}" data-n="${esc(f.name)}"><b>📁 ${esc(f.name)}</b></button>`).join('')+'</div>':'');
   const doneV=new Set(audItems.map(i=>i.videoId)),doneA=new Set(spItems.map(i=>i.audioId));
@@ -994,8 +994,65 @@ $('serList').addEventListener('click',async e=>{if(e.target.id==='serAll'){docum
   for(const{f,t}of list){if(/^video/.test(f.mimeType))await audAdd(f.id,t,f.name,'');else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''})}
   e.target.textContent='✅ נכנס לתור';serShow()});
 window.__serShow=()=>serShow().catch(()=>{});if(location.hash==='#sp')setTimeout(window.__serShow,1500);
-$('serCards').addEventListener('click',e=>{const d=e.target.closest('[data-sdir]');if(d){serPath.push([d.dataset.sdir,d.dataset.n]);serShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
+$('serCards').addEventListener('click',e=>{if(e.target.closest('[data-sich]')){sichShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
+  const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}
+  const d=e.target.closest('[data-sdir]');if(d){serPath.push([d.dataset.sdir,d.dataset.n]);serShow().catch(err=>$('serList').innerHTML='<p class="note warn">'+esc(err.message)+'</p>');return}
   const b=e.target.closest('[data-sback]');if(b){serPath=serPath.slice(0,+b.dataset.sback+1);serShow()}});
+
+/* ===== שיחות הר"ן – לוח מלא ===== */
+const HV={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400};
+const heb2n=w=>[...w].reduce((a,c)=>a+(HV[c]||0),0);
+const sichKey=t=>{const m=String(t).match(/שיחה\s+([א-ת"'׳״]+)\s*-?\s*0?([1-9])?(?!\d)/);if(!m)return null;const n=heb2n(m[1]);return n?{n,p:m[2]?+m[2]:0}:null};
+let sichFiles=null,sichFlt='all',sichRows=[];
+async function sichLoad(){if(sichFiles)return sichFiles;let out=[],tok='';
+  const q=encodeURIComponent(`name contains 'שיחה' and (mimeType contains 'audio/' or mimeType contains 'video/') and trashed=false`);
+  do{const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&corpora=allDrives&fields=nextPageToken,files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true${tok?'&pageToken='+tok:''}`);
+    const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat(j.files||[]);tok=j.nextPageToken||''}while(tok);
+  return sichFiles=out}
+async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty">קודם "חבר את הדרייב" למעלה.</p>';return}
+  serPath=[];$('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div><p class="empty">בודק בדרייב ובספוטיפיי…</p>';$('serList').innerHTML='';
+  const files=await sichLoad();const M=new Map();const get=(n,p)=>{const k=n+'.'+p;if(!M.has(k))M.set(k,{n,p,aud:null,vid:null,sp:null,q:null});return M.get(k)};
+  for(const f of files){const k=sichKey(f.name);if(!k)continue;const r=get(k.n,k.p);if(/^audio/.test(f.mimeType)){if(!r.aud)r.aud=f}else if(!r.vid)r.vid=f}
+  for(const it of spItems){const k=sichKey(it.title);if(!k)continue;const r=get(k.n,k.p);
+    if(it.status==='done'||it.status==='draft')r.sp=it;else if(!it.hidden)r.q=r.q||it}
+  for(const it of audItems){if(it.status==='done')continue;const k=sichKey(it.title);if(k)get(k.n,k.p).q=get(k.n,k.p).q||it}
+  let max=141;for(const r of M.values())if(r.n<400)max=Math.max(max,r.n);
+  const parts=new Map();for(const r of M.values())if(r.p)parts.set(r.n,true);
+  sichRows=[];for(let n=1;n<=max;n++){const rs=[...M.values()].filter(r=>r.n===n).sort((a,b)=>a.p-b.p);
+    if(!rs.length)sichRows.push({n,p:0,aud:null,vid:null,sp:null,q:null});else{
+      const whole=rs.find(r=>r.p===0);const ps=rs.filter(r=>r.p>0);
+      if(ps.length&&whole&&!whole.aud&&!whole.vid&&!whole.sp&&!whole.q){sichRows.push(...ps)}else sichRows.push(...rs)}}
+  for(const r of sichRows)r.st=r.sp?(r.sp.status==='done'?'sp':'draft'):r.q?'q':r.aud?'aud':r.vid?'vid':'miss';
+  sichDraw()}
+const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
+function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
+  const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
+  $('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div><div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
+  $('serList').innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
+    const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
+    const fn=r.sp?r.sp.title:(r.aud||r.vid)?.name||'';
+    return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
+let sichAttach=null;
+const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
+  const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
+  return `${t.trim()} | שיחות הר"ן שיחה ${hebN(r.n)}${r.p?' 0'+r.p:''} | הרב דוד גבירצמן`};
+$('serList').addEventListener('click',async e=>{const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
+  const r=sichRows.find(q=>q.n+'.'+q.p===(x||at).dataset[x?'sx':'sat']);if(!r)return;
+  if(at){sichAttach=r;$('sichFile').value='';$('sichFile').click();return}
+  const f=r.aud||r.vid,t=sichTitle(r,f.name);if(!t)return;if(!confirm((r.aud?'להעלות לספוטיפיי:':'לחלץ אודיו ולהעלות לספוטיפיי:')+'\n\n'+t))return;
+  if(r.aud){await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});spRun()}
+  else{await audAdd(f.id,t,f.name,'');if(drvLive())audRun()}
+  r.st='q';sichDraw()});
+$('serList').addEventListener('change',async e=>{if(e.target.id!=='sichFile'||!sichAttach)return;const file=e.target.files[0];if(!file)return;const r=sichAttach;sichAttach=null;
+  const t=sichTitle(r,file.name);if(!t)return;if(!capCfg){alert('חסרים פרטי Captivate');return}
+  if(!confirm('להעלות לספוטיפיי כטיוטה:\n\n'+t+'\n\nמהקובץ: '+file.name))return;
+  const row=[...document.querySelectorAll('#serList [data-sat]')].find(b=>b.dataset.sat===r.n+'.'+r.p);if(row){row.disabled=true;row.textContent='⏳ מעלה…'}
+  try{let blob=file,ext=(file.name.split('.').pop()||'mp3').toLowerCase();
+    if(/^video/.test(file.type)||/^(mp4|mov)$/.test(ext)){if(row)row.textContent='⏳ מחלץ אודיו…';const res=await AUDX.extract(async(o,l)=>new Uint8Array(await file.slice(o,o+l).arrayBuffer()),file.size,()=>{});blob=new Blob([res.m4a],{type:'audio/mp4'});ext='m4a'}
+    const id='f_'+r.n+'_'+r.p+'_'+Date.now().toString(36),sp={id,n:Date.now(),title:t,audioId:'',fileName:cleanName(file.name),ext,status:'pending',err:''};
+    await setDoc(doc(db,'spQueue',id),sp);if(row)row.textContent='⏳ מעלה לספוטיפיי…';await spOne(sp,await capToken(),blob);r.st='draft';r.sp=sp;sichDraw()}
+  catch(err){alert('נכשל: '+(err.message||err));if(row){row.disabled=false;row.textContent='📎 צרף קובץ'}}});
 
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
