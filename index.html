@@ -49,6 +49,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}details.box>summary{font-weight:700;cursor:pointer;padding:4px 0;list-style-position:inside}details.box .cnt{font-weight:400;font-size:13px;color:var(--mute)}
 #vSp,#vYt{font-size:15px}#vSp .ytc,#vYt .ytc{padding:10px}#vSp .btn,#vYt .btn{padding:8px 12px;font-size:14px}#vSp .sercard,#vYt .sercard{padding:9px}.sercard b{font-size:14px!important}
 .chatlist{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding:6px 2px}.cm{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);align-self:flex-start}.cm.me{align-self:flex-end;background:rgba(46,125,79,.18);border-color:rgba(46,125,79,.35)}.cmr{display:flex;gap:8px;align-items:flex-end}.cmr.me{flex-direction:row-reverse}.cav{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--gold);border:1px solid var(--line)}.cm img.att{max-width:100%;max-height:260px;border-radius:10px;display:block;margin-top:6px;cursor:pointer}.cm a.att{display:inline-block;margin-top:6px}
+.tk{font-size:12px;color:var(--mute);margin-inline-start:6px}.tk.all{color:#2a8bf2;font-weight:700}
 .cm .who{font-size:12px;font-weight:700;color:var(--gold)}.cm .tm{font-size:11px;color:var(--mute);margin-inline-start:6px}.cm .tx{white-space:pre-wrap;word-break:break-word}
 .chatin{display:flex;gap:8px;align-items:flex-end;margin-top:10px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}.chatin textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;border-radius:12px;padding:8px 10px;border:1px solid var(--line);background:var(--card)}
 .cbadge{position:absolute;top:2px;margin-inline-start:18px;background:#d93025;color:#fff;border-radius:99px;font-size:11px;padding:0 6px}#tChat{position:relative}
@@ -1235,14 +1236,24 @@ $('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]')
 const CHAT_NAMES={'ed3190109@gmail.com':'אלעזר','davidgav2@gmail.com':'הרב דוד גבירצמן','aba8485598@gmail.com':'אברהם למברגר'};
 let chatMsgs=[],chatUnsub=null,chatMe='',chatSeen=+(localStorage.getItem('kisChatSeen')||0);
 const chatName=em=>CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
+const chatOthers=em=>(window.__kisMembers||Object.keys(CHAT_NAMES)).filter(x=>x!==em);
+function chatTicks(m){const rb=m.readBy||{},oth=chatOthers(m.em),rd=oth.filter(x=>rb[x]);const all=oth.length&&rd.length===oth.length;
+  return ` <span class="tk${all?' all':''}" title="${rd.length?'נקרא ע״י: '+esc(rd.map(chatName).join(', ')):'עוד לא נקרא'}">${rd.length?'✓✓':'✓'}</span>${rd.length&&!all?`<span class="tm">(${rd.length}/${oth.length})</span>`:''}`}
+function chatMarkRead(){if(location.hash!=='#chat'||!chatMe||document.hidden)return;for(const m of chatMsgs)if(m.em!==chatMe&&!(m.readBy||{})[chatMe]&&m._id)setDoc(doc(db,'chat',m._id),{readBy:{[chatMe]:Date.now()}},{merge:true}).catch(()=>{})}
+function chatRemind(){if(!chatMe)return;const now=Date.now();
+  for(const m of chatMsgs){if(m.em!==chatMe||!m.at||now-m.at<864e5||now-m.at>7*864e5)continue;const rb=m.readBy||{},rm=m.remind||{};
+    for(const x of chatOthers(m.em)){if(rb[x]||rm[x])continue;
+      fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',email:x,title:'💬 מחכה לך הודעה בצ\'אט כיסופים',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
+      setDoc(doc(db,'chat',m._id),{remind:{[x]:now}},{merge:true}).catch(()=>{})}}}
 function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;
   L.innerHTML=chatMsgs.length?chatMsgs.map(m=>{const nm=m.name||chatName(m.em),me=m.em===chatMe;const av=m.photo?`<img class="cav" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="cav">${esc(nm.replace(/^הרב\s*/,'').slice(0,1))}</span>`;
     const at=m.file?(/^data:image\//.test(m.file)?`<img class="att" src="${m.file}" alt="" data-open="1">`:`<a class="att" href="${m.file}" download="${esc(m.fname||'קובץ')}">📎 ${esc(m.fname||'קובץ')}</a>`):'';
-    return `<div class="cmr${me?' me':''}">${av}<div class="cm${me?' me':''}"><div><span class="who">${esc(nm)}</span><span class="tm">${m.at?new Date(m.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span></div>${m.text?`<div class="tx">${esc(m.text)}</div>`:''}${at}</div></div>`}).join(''):'<p class="empty">אין עדיין הודעות. כתבו את הראשונה 🙂</p>';
+    return `<div class="cmr${me?' me':''}">${av}<div class="cm${me?' me':''}"><div><span class="who">${esc(nm)}</span><span class="tm">${m.at?new Date(m.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span>${me?chatTicks(m):''}</div>${m.text?`<div class="tx">${esc(m.text)}</div>`:''}${at}</div></div>`}).join(''):'<p class="empty">אין עדיין הודעות. כתבו את הראשונה 🙂</p>';
   if(atEnd||location.hash==='#chat')L.scrollTop=L.scrollHeight;
   const unread=chatMsgs.filter(m=>m.at>chatSeen&&m.em!==chatMe).length;$('chatBadge').hidden=!unread||location.hash==='#chat';$('chatBadge').textContent=unread;
   if(location.hash==='#chat'&&chatMsgs.length){chatSeen=Math.max(chatSeen,...chatMsgs.map(m=>m.at||0));try{localStorage.setItem('kisChatSeen',chatSeen)}catch(_){}}}
-function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>d.data()).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender()},()=>{})}
+function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender();chatMarkRead();chatRemind()},()=>{})}
+setInterval(()=>{chatRemind()},36e5);document.addEventListener('visibilitychange',()=>chatMarkRead());
 let chatFileData=null;
 async function chatPick(f){if(!f)return;$('chatAtt').textContent='⏳ מכין…';
   try{if(/^image\//.test(f.type)){const img=await createImageBitmap(f);const sc=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
@@ -1256,7 +1267,7 @@ async function chatSend(){const t=$('chatTxt').value.trim();if((!t&&!chatFileDat
   await setDoc(doc(db,'chat',at+'_'+Math.random().toString(36).slice(2,6)),{em:chatMe,name:chatName(chatMe),photo:(auth.currentUser&&auth.currentUser.photoURL)||'',text:t.slice(0,4000),at,...(fd||{})});
   try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(chatMe),message:(t||'📎 '+(fd&&fd.fname||'קובץ')).slice(0,200),click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}}
 $('chatSend').addEventListener('click',chatSend);$('chatTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}});
-window.addEventListener('hashchange',()=>{if(location.hash==='#chat')chatRender()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#chat'){chatRender();chatMarkRead()}});
 window.__chatStart=chatStart;
 
 /* ===== Rav tab ===== */
@@ -1335,7 +1346,7 @@ onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   const em=(u.email||'').toLowerCase();let usr={admins:[],team:[]};try{const d=await getDoc(doc(db,'settings','users'));if(d.exists())usr={admins:[],team:[],...d.data()}}catch(_){}
-  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
+  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;window.__kisMembers=[...new Set([...BASE_ADMINS,...(usr.admins||[]),...(usr.team||[])])];try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],...d.data()}:{admins:[],team:[]};usrRender()},()=>{}));
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
