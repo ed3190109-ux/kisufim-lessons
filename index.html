@@ -1143,13 +1143,27 @@ const pQuery=(k,n)=>k==='sichot'?'שיחה '+hebN(n).replace(/["']/g,''):k==='sm
 let pSel=null;
 document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-pc]');if(!c)return;const [k,n]=c.dataset.pc.split(':');const card=c.closest('.pcard'),inYt=!!c.closest('#vYt');pSel={k,n:+n,inYt};
   document.querySelectorAll('.pact').forEach(x=>x.innerHTML='');const pa=card.querySelector('.pact')||card.appendChild(Object.assign(document.createElement('div'),{className:'pact'}));
-  pa.innerHTML=`<div class="ytc" style="margin-top:8px"><b>${esc(pLabel(k,+n))}</b> <small>– חסר ב${inYt?'יוטיוב':'ספוטיפיי'}</small><div class="acts"><button class="btn" data-pa="att">📎 צרף קובץ ${inYt?'(וידאו)':'(שמע/וידאו)'}</button><button class="btn ghost" data-pa="find">🔎 חפש בדרייב</button><button class="btn ghost" data-pa="x">✖</button></div><small>${inYt?'מהדרייב: בתוצאות לוחצים "לתור יוטיוב".':'מהדרייב: וידאו → "🎧 חלץ אודיו", שמע → "לתור ספוטיפיי".'}</small></div>`;pa.scrollIntoView({behavior:'smooth',block:'nearest'})});
+  pa.innerHTML=`<div class="ytc" style="margin-top:8px"><b>${esc(pLabel(k,+n))}</b> <small>– חסר ב${inYt?'יוטיוב':'ספוטיפיי'}</small><div class="pfound"><small>${drvLive()?'🔎 מחפש בדרייב…':'הדרייב לא מחובר – אפשר רק לצרף קובץ מהמכשיר'}</small></div><div class="acts"><button class="btn ghost" data-pa="att">📎 צרף קובץ מהמכשיר</button><button class="btn ghost" data-pa="x">✖</button></div></div>`;pa.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(drvLive())pFind(k,+n,inYt,pa.querySelector('.pfound')).catch(err=>pa.querySelector('.pfound').innerHTML='<small>'+esc(err.message)+'</small>')});
+let pFiles=[];
+const pMatch=(k,n,name)=>k==='sichot'?sichKeys(name).some(x=>x.n===n):k==='lm1'?lmKey(name,false)===n:k==='lm2'?lmKey(name,true)===n:k==='sm'?SM_RE[n-1].test(name):false;
+async function pFind(k,n,inYt,el){const q=pQuery(k,n).replace(/'/g,"\\'");const qq=encodeURIComponent(`name contains '${q}' and (mimeType contains 'audio/' or mimeType contains 'video/') and trashed=false`);
+  const j=await (await gapi(`https://www.googleapis.com/drive/v3/files?q=${qq}&pageSize=200&corpora=allDrives&fields=files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
+  pFiles=(j.files||[]).filter(f=>pMatch(k,n,f.name)&&(!inYt||/^video/.test(f.mimeType))).sort(natCmp);
+  el.innerHTML=pFiles.length?'<small>נמצא בדרייב:</small>'+pFiles.map((f,i)=>{const v=/^video/.test(f.mimeType);return `<div class="lrow"><span class="nm">${v?'🎬':'🎧'} ${esc(cleanName(f.name))} <small>${f.size?fmtSize(+f.size):''}</small></span><button class="btn" data-pf="${i}">${inYt?'לתור יוטיוב':v?'חלץ והעלה':'העלה'}</button></div>`}).join(''):`<small>לא נמצא בדרייב ${inYt?'וידאו ':''}לשיעור הזה – אפשר לצרף קובץ מהמכשיר.</small>`}
+const pTitle=(k,n,name)=>{const a=autoTitle(name||'');if(a&&a.sure!==false&&pMatch(k,n,a.title))return a.title;
+  let part=prompt(k==='sichot'?'אם זה חלק – מספר החלק (1, 2…). שיחה שלמה – להשאיר ריק:':'מספר השיעור בסדרה (למשל 03). אם אין – להשאיר ריק:','');if(part===null)return null;part=part.trim();
+  const topic=prompt('מה הנושא של השיעור? (נכנס לכותרת)',name?cleanName(name).replace(/^.*?\s-\s/,''):'');if(!topic)return null;
+  const num=part?(k==='sichot'?' 0'+(+part||part):' '+String(part).padStart(2,'0')):'';return `${topic.trim()} | ${pLabel(k,n)}${num} | הרב דוד גבירצמן`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pf]');if(!b||!pSel)return;const f=pFiles[+b.dataset.pf];if(!f)return;const {k,n,inYt}=pSel;const t=pTitle(k,n,f.name);if(!t)return;
+  if(inYt){if(!confirm('להכניס לתור יוטיוב:\n\n'+t+'\n\nאחר כך בלשונית יוטיוב משלימים תמונה, תאריך ופלייליסט ולוחצים "שמור והעלה".'))return;
+    await setDoc(doc(db,'ytQueue','v_'+f.id.slice(0,20)),{n:Date.now(),title:t,videoId:f.id,size:+f.size||0,desc:'',thumbId:'',playlists:[],publishAt:'',status:'draft',err:''});b.textContent='✅ בתור';b.disabled=true;return}
+  const v=/^video/.test(f.mimeType);if(!confirm((v?'לחלץ אודיו ולהעלות לספוטיפיי:':'להעלות לספוטיפיי:')+'\n\n'+t))return;
+  if(v){await audAdd(f.id,t,f.name,'');if(drvLive())audRun()}else{await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:Date.now(),title:t,audioId:f.id,fileName:cleanName(f.name),ext:(f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});spRun()}
+  b.textContent='✅ בתור – רואים ב"⏳ ממתינים"';b.disabled=true});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b||!pSel)return;const {k,n,inYt}=pSel,act=b.dataset.pa;
   if(act==='x'){b.closest('.pact').innerHTML='';return}
-  if(act==='find'){const box=inYt?'ytDrive':'spDrive',q=inYt?'ydQ':'sdQ';$(box).hidden=false;$(q).value=pQuery(k,n);(inYt?ydSearch:sdSearch)();$(box).scrollIntoView({behavior:'smooth'});return}
-  let part='';if(k!=='sichot'||true){part=prompt(k==='sichot'?'אם זה חלק – מספר החלק (1, 2…). שיחה שלמה – להשאיר ריק:':'מספר השיעור בסדרה (למשל 03). אם אין – להשאיר ריק:','');if(part===null)return;part=part.trim()}
-  const topic=prompt('מה הנושא של השיעור? (נכנס לכותרת)','');if(!topic)return;
-  const num=part?(k==='sichot'?' 0'+(+part||part):' '+String(part).padStart(2,'0')):'';const title=`${topic.trim()} | ${pLabel(k,n)}${num} | הרב דוד גבירצמן`;
+  const title=pTitle(k,n,'');if(!title)return;
   const inp=document.createElement('input');inp.type='file';inp.accept=inYt?'video/*,.mp4,.mov':'audio/*,video/*,.m4a,.mp3,.mp4,.mov';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
     if(inYt){if(!/^video/.test(f.type)&&!/\.(mp4|mov)$/i.test(f.name)){alert('ליוטיוב צריך קובץ וידאו. (העלאת שמע עם תמונה – עוד לא קיים)');return}
