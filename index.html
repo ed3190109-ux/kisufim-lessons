@@ -621,7 +621,7 @@ async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('h
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
   const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;
-  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true);if(window.__serShow)window.__serShow()}
+  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true);if(window.__serShow)window.__serShow();if(window.__progRender)window.__progRender()}
 let ytOk=false;try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now())ytOk=!!t.yt}catch(_){}
 const drvLive=()=>drvTok&&drvExp>Date.now();
 const gapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
@@ -1110,6 +1110,7 @@ function progRender(){const boxes=document.querySelectorAll('.progBox');if(!boxe
       `<p class="small">נספר רק מה שהציבור רואה (בלי מתוזמנים). שיעור שהתחלק לכמה חלקים נספר פעם אחת. עודכן: ${new Date(progData.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}${progData.noYt?' · יוטיוב לא נבדק – "חבר את הדרייב + יוטיוב"':''}</p>`}
   box.innerHTML=h});
   if(progOpen.has('sichot')&&document.querySelector('#vSp #sichList')){if(sichRows.length)sichDraw();else if(drvLive())sichShow().catch(err=>SL().innerHTML='<p class="note warn">'+esc(err.message)+'</p>');else SL().innerHTML='<p class="empty">כדי לראות קבצים ולהעלות – "חבר את הדרייב" למטה.</p>'}}
+window.__progRender=()=>progRender();
 document.addEventListener('click',e=>{const d=e.target.closest('[data-dfind]');if(!d)return;$('spDrive').hidden=false;$('sdQ').value=d.dataset.dfind;sdSearch();$('spDrive').scrollIntoView({behavior:'smooth'})});
 document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-pat]');if(!c)return;const n=+c.dataset.pat;
   if(!confirm('לצרף קובץ (שמע או וידאו) לשיחה '+hebN(n)+'?\nהוא יעלה לספוטיפיי כטיוטה.\n(אם השיחה בכמה חלקים – יופיעו שאלות על החלק)'))return;
