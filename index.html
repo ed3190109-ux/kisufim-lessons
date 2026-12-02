@@ -911,7 +911,7 @@ async function drvUpload(bytes,name,parent,mime){
 async function audOne(it){const upd=o=>setDoc(doc(db,'audQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
   const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,name&supportsAllDrives=true`)).json();const size=+m.size;if(!size)throw new Error('לא נמצא הסרטון בדרייב');
   let last=0;const r=await AUDX.extract((o,l)=>drvRead(it.videoId,o,l),size,(p)=>{const pc=Math.floor(p*100);if(pc!==last){last=pc;audProg[it.id]=pc;audRender()}});
-  const fid=await drvUpload(r.m4a,(it.name||it.title)+'.m4a',it.folder||'root','audio/mp4');
+  let fid;try{fid=await drvUpload(r.m4a,(it.name||it.title)+'.m4a',it.folder||'root','audio/mp4')}catch(e){fid=await drvUpload(r.m4a,(it.name||it.title)+'.m4a','root','audio/mp4')}
   await setDoc(doc(db,'spQueue','a_'+fid.slice(0,20)),{n:Date.now(),title:it.title,audioId:fid,fileName:it.name||it.id,ext:'m4a',art:it.art||'',status:'pending',err:''});
   await upd({status:'done',audioId:fid,doneAt:Date.now(),minutes:Math.round(r.seconds/60)})}
 async function audRun(){if(audBusy||!drvLive())return;audBusy=true;try{for(;;){const it=audItems.find(i=>i.status==='pending');if(!it)break;
