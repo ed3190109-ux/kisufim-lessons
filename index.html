@@ -1012,6 +1012,11 @@ const sichKeys=t=>{t=String(t);let m=t.match(/שיחה\s+([א-ת"'׳״]+)\s*-?\s
   if(!tok.length||tok.some(x=>!/^[א-ת]{1,3}(["״][א-ת])?['׳]?$/.test(x)))return [];const L=tok.map(x=>heb2n(x.replace(/[^א-ת]/g,''))).filter(n=>n>0&&n<=400);return L.map((n,k)=>({n,p:k===L.length-1?p:0}))};
 const sichKey=t=>sichKeys(t)[0]||null;
 let sichFiles=null,sichFlt='all',sichRows=[],ytPub=null,capEps=null;const SICH_TOTAL=308;
+let ytPlPub=null;
+async function ytPlaylistsPublic(){if(ytPlPub)return ytPlPub;if(!ytLive())return null;const pls=await ytPlaylists();const out=[];
+  for(const [id,t] of pls){let items=[],tok='';do{const r=await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=50&playlistId=${id}${tok?'&pageToken='+tok:''}`);const j=await r.json();if(!r.ok)break;
+    for(const it of j.items||[])if(it.status?.privacyStatus==='public')items.push(it.snippet.title);tok=j.nextPageToken||''}while(tok);out.push({t,items})}
+  return ytPlPub=out}
 async function ytPublic(){if(ytPub)return ytPub;if(!ytLive())return null;
   const UP='UUarFl_c_N1X-PqpiStJxwHA';let out=[],tok='';
   do{const r=await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=50&playlistId=${UP}${tok?'&pageToken='+tok:''}`);const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);
@@ -1085,15 +1090,16 @@ function qCntUpd(){const a=audItems.filter(i=>i.status!=='done').length,b=spItem
 const SM_NAMES=['מאבידת בת מלך','ממלך וקיסר','מחיגר','ממלך שגזר שמד','מבן מלך שהיה מאבנים טובות','ממלך עניו','מזבוב ועכביש','מרב ובן יחיד','מחכם ותם','מבערגיר ועני','מבן מלך ובן השפחה שנתחלפו','מבעל תפילה','משבעה בעטלירס'];
 const SM_RE=[/אבידת בת מלך/,/מלך וקיסר/,/חיגר/,/גזר שמד/,/אבנים טובות/,/מלך עניו/,/זבוב ועכביש/,/רב ובן יחיד/,/חכם ותם/,/בערגיר|בורגר/,/שנתחלפו|בן השפחה/,/בעל תפילה|בעל תפלה/,/שבעה בעטלר|בעטלירס|בעטלרס|שבעה קבצנים/];
 const lmKey=(t,two)=>{if(/שיחות הר/.test(t))return null;const x=t.match(/תורה\s+([א-ת"'׳״]+)(\s+תנ?יינא)?/);if(!x||!!x[2]!==two)return null;const w=x[1].replace(/[^א-ת]/g,'');if(w.length>3)return null;return heb2n(w)||null};
-const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?sichKeys(t).map(k=>k.n):null},
-  {k:'lm2',name:'ליקוטי מוהר"ן תניינא',total:125,m:t=>lmKey(t,true)},
-  {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false)},
-  {k:'sm',name:'סיפורי מעשיות',total:13,names:SM_NAMES,m:t=>{if(/שיחות הר|מוהר"?ן/.test(t))return null;const i=SM_RE.findIndex(r=>r.test(t));return i<0?null:i+1}},
-  {k:'lh',name:'ליקוטי הלכות',total:0,m:t=>/ליקוטי הלכות|לקוטי הלכות/.test(t)?t.split('|')[0].trim():null},
+const PROG=[{k:'sichot',name:'שיחות הר"ן',total:308,m:t=>/שיחות הר/.test(t)?sichKeys(t).map(k=>k.n):null,pl:(pt,it)=>/שיחות הר/.test(pt)?sichKeys(it).map(k=>k.n):null},
+  {k:'lm2',name:'ליקוטי מוהר"ן תניינא',total:125,m:t=>lmKey(t,true),pl:pt=>lmKey(pt,true)},
+  {k:'lm1',name:'ליקוטי מוהר"ן (קמא)',total:286,m:t=>lmKey(t,false),pl:pt=>lmKey(pt,false)},
+  {k:'sm',name:'סיפורי מעשיות',total:13,names:SM_NAMES,m:t=>{if(/שיחות הר|מוהר"?ן/.test(t))return null;const i=SM_RE.findIndex(r=>r.test(t));return i<0?null:i+1},pl:pt=>{if(/שיחות הר|מוהר"?ן/.test(pt))return null;const i=SM_RE.findIndex(r=>r.test(pt));return i<0?null:i+1}},
+  {k:'lh',name:'ליקוטי הלכות',total:0,m:t=>/ליקוטי הלכות|לקוטי הלכות/.test(t)?t.split('|')[0].trim():null,pl:(pt,it)=>/הלכות/.test(pt)?it.split('|')[0].trim():null},
   ...[['lt','ליקוטי תפילות',/ליקוטי תפילות|לקוטי תפלות/],['cm','חיי מוהר"ן',/חיי מוהר"?ן/],['sh','שבחי הר"ן',/שבחי הר"?ן/],['hn','השתפכות הנפש',/השתפכות הנפש/],['al','עלים לתרופה',/עלים לתרופה/],['mi','ספר המידות',/ספר המידות|ספר המדות/],['mn','משיבת נפש',/משיבת נפש/],['ko','כוכבי אור',/כוכבי אור/],['ym','ימי מוהרנ"ת',/ימי מוהרנ"?ט|ימי מוהרנ"?ת/]].map(([k,name,re])=>({k,name,total:0,opt:true,m:t=>re.test(t)?t.split('|')[0].trim():null}))];
 let progData=null,progOpen=new Set(),progAt=0;
-function progCalc(yt,sp){const out=[];for(const S of PROG){const Y=new Set(),P=new Set(),yc={},sc={};let rec=1e9;
-    (yt||[]).forEach((t,i)=>{for(const n of [].concat(S.m(t)||[]))if(n&&(!S.total||n<=S.total)){Y.add(n);yc[n]=(yc[n]||0)+1;rec=Math.min(rec,i)}});
+function progCalc(yt,sp,pls){const out=[];for(const S of PROG){const Y=new Set(),P=new Set(),yc={},sc={};let rec=1e9;
+    const seen=new Set();if(pls&&S.pl)for(const pl of pls)for(const it of pl.items){const v=S.pl(pl.t,it);for(const n of [].concat(v||[]))if(n&&(!S.total||n<=S.total)){Y.add(n);if(!seen.has(it+'#'+n)){seen.add(it+'#'+n);yc[n]=(yc[n]||0)+1}const i=(yt||[]).indexOf(it);if(i>=0)rec=Math.min(rec,i)}}
+    (yt||[]).forEach((t,i)=>{for(const n of [].concat(S.m(t)||[]))if(n&&(!S.total||n<=S.total)){Y.add(n);if(!seen.has(t+'#'+n)){seen.add(t+'#'+n);yc[n]=(yc[n]||0)+1}rec=Math.min(rec,i)}});
     (sp||[]).forEach((t,i)=>{for(const n of [].concat(S.m(t)||[]))if(n&&(!S.total||n<=S.total)){P.add(n);sc[n]=(sc[n]||0)+1;rec=Math.min(rec,i)}});
     if(S.opt&&!Y.size&&!P.size)continue;
     out.push({k:S.k,name:S.name,total:S.total,yt:[...Y],sp:[...P],yc,sc,rec})}
@@ -1119,11 +1125,11 @@ document.addEventListener('click',e=>{const c=e.target.closest('.progBox [data-p
 document.addEventListener('click',e=>{const p=e.target.closest('.progBox [data-pk]');if(!p)return;const k=p.dataset.pk;progOpen.has(k)?progOpen.delete(k):progOpen.add(k);progRender()});
 async function progShow(){if(!progData){try{const d=await getDoc(doc(db,'settings','progress'));if(d.exists())progData=d.data()}catch(_){}}progRender();
   if(Date.now()-progAt<6e5||!capCfg)return;progAt=Date.now();
-  try{let yt=null;if(ytLive())try{yt=await ytPublic()}catch(_){}
+  try{let yt=null,pls=null;if(ytLive())try{yt=await ytPublic();pls=await ytPlaylistsPublic()}catch(_){}
     const tk=await capToken();const j=await (await fetch(CAP+'/shows/'+CAP_SHOW+'/episodes',{headers:{Authorization:'Bearer '+tk}})).json();
     const sp=(j.episodes||[]).filter(e=>/publish/i.test(e.status||'')).map(e=>e.title||'');
     if(!yt&&progData?.series){const old=Object.fromEntries(progData.series.map(s=>[s.k,s]));const nw=progCalc(null,sp);nw.forEach(s=>{if(old[s.k])s.yt=old[s.k].yt});progData={series:nw,at:Date.now(),noYt:true}}
-    else progData={series:progCalc(yt,sp),at:Date.now(),noYt:!yt};
+    else progData={series:progCalc(yt,sp,pls),at:Date.now(),noYt:!yt};
     progRender();if(window.__kisIsAdmin)setDoc(doc(db,'settings','progress'),progData).catch(()=>{})}catch(_){}}
 window.addEventListener('hashchange',()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()});setTimeout(()=>{if(['#yt','#sp','#rav'].includes(location.hash))progShow()},2500);
 
