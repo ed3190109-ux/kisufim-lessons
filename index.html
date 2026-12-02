@@ -1003,7 +1003,12 @@ $('serCards').addEventListener('click',e=>{if(e.target.closest('[data-sich]')){s
 const HV={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400};
 const heb2n=w=>[...w].reduce((a,c)=>a+(HV[c]||0),0);
 const sichKey=t=>{const m=String(t).match(/שיחה\s+([א-ת"'׳״]+)\s*-?\s*0?([1-9])?(?!\d)/);if(!m)return null;const n=heb2n(m[1]);return n?{n,p:m[2]?+m[2]:0}:null};
-let sichFiles=null,sichFlt='all',sichRows=[];
+let sichFiles=null,sichFlt='all',sichRows=[],ytPub=null,capEps=null;const SICH_TOTAL=308;
+async function ytPublic(){if(ytPub)return ytPub;if(!ytLive())return null;
+  const UP='UUarFl_c_N1X-PqpiStJxwHA';let out=[],tok='';
+  do{const r=await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=50&playlistId=${UP}${tok?'&pageToken='+tok:''}`);const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);
+    for(const it of j.items||[])if(it.status?.privacyStatus==='public')out.push(it.snippet.title);tok=j.nextPageToken||''}while(tok);
+  return ytPub=out}
 async function sichLoad(){if(sichFiles)return sichFiles;let out=[],tok='';
   const q=encodeURIComponent(`name contains 'שיחה' and (mimeType contains 'audio/' or mimeType contains 'video/') and trashed=false`);
   do{const r=await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&corpora=allDrives&fields=nextPageToken,files(id,name,mimeType,size)&supportsAllDrives=true&includeItemsFromAllDrives=true${tok?'&pageToken='+tok:''}`);
@@ -1016,12 +1021,14 @@ async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty
   for(const it of spItems){const k=sichKey(it.title);if(!k)continue;const r=get(k.n,k.p);
     if(it.status==='done'||it.status==='draft')r.sp=it;else if(!it.hidden)r.q=r.q||it}
   if(capCfg)try{const tk=await capToken();const r=await fetch(CAP+'/shows/'+CAP_SHOW+'/episodes',{headers:{Authorization:'Bearer '+tk}});const j=await r.json();
-    for(const ep of (j.episodes||[])){const k=sichKey(ep.title||'');if(!k)continue;const rr=get(k.n,k.p);if(!rr.sp||rr.sp.status!=='done')rr.sp={title:ep.title,status:/publish/i.test(ep.status)?'done':'draft'}}}catch(_){}
+    capEps=j.episodes||[];for(const ep of capEps){const k=sichKey(ep.title||'');if(!k)continue;const rr=get(k.n,k.p);if(!rr.sp||rr.sp.status!=='done')rr.sp={title:ep.title,status:/publish/i.test(ep.status)?'done':'draft'}}}catch(_){}
   for(const it of audItems){if(it.status==='done')continue;const k=sichKey(it.title);if(k)get(k.n,k.p).q=get(k.n,k.p).q||it}
-  let max=141;for(const r of M.values())if(r.n<400)max=Math.max(max,r.n);
+  let yt=null;try{yt=await ytPublic()}catch(_){}
+  if(yt)for(const t of yt){const k=sichKey(t);if(k&&/שיחות הר/.test(t))get(k.n,k.p).yt=true}
+  let max=SICH_TOTAL;
   const parts=new Map();for(const r of M.values())if(r.p)parts.set(r.n,true);
   sichRows=[];for(let n=1;n<=max;n++){const rs=[...M.values()].filter(r=>r.n===n).sort((a,b)=>a.p-b.p);
-    if(!rs.length)sichRows.push({n,p:0,aud:null,vid:null,sp:null,q:null});else{
+    if(!rs.length)sichRows.push({n,p:0,aud:null,vid:null,sp:null,q:null,none:true});else{
       const whole=rs.find(r=>r.p===0);const ps=rs.filter(r=>r.p>0);
       if(ps.length&&whole&&!whole.aud&&!whole.vid&&!whole.sp&&!whole.q){sichRows.push(...ps)}else sichRows.push(...rs)}}
   for(const r of sichRows)r.st=r.sp?(r.sp.status==='done'?'sp':'draft'):r.q?'q':r.aud?'aud':r.vid?'vid':'miss';
@@ -1029,12 +1036,21 @@ async function sichShow(){if(!drvLive()){$('serList').innerHTML='<p class="empty
 const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
 function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
   const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
-  $('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div><div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const nums=new Map();for(const r of sichRows){const o=nums.get(r.n)||{sp:false,file:false,yt:false};if(r.sp)o.sp=true;if(r.aud||r.vid||r.sp)o.file=true;if(r.yt)o.yt=true;nums.set(r.n,o)}
+  const V=[...nums.values()],nSp=V.filter(o=>o.sp).length,nFile=V.filter(o=>o.file).length,nYt=V.filter(o=>o.yt).length,nYtSp=V.filter(o=>o.yt&&o.sp).length,pc=(a,b)=>b?Math.round(a/b*100):0;
+  const bar=(a,b,t)=>`<div style="margin:6px 0"><small>${t}: <b>${a}</b> מתוך ${b} (${pc(a,b)}%)</small><div class="bar2"><i style="width:${pc(a,b)}%"></i></div></div>`;
+  const stats='<div class="rp sum" style="padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0">'+
+    bar(nSp,SICH_TOTAL,'🎧 בספוטיפיי מכל הספר ('+SICH_TOTAL+' שיחות)')+
+    (ytPub?bar(nYtSp,nYt,'▶️ מה שביוטיוב (ציבורי) – כבר בספוטיפיי')+`<small>${nYt-nYtSp?`חסרות בספוטיפיי ${nYt-nYtSp} שיחות שכבר ביוטיוב`:'✅ כל מה שביוטיוב נמצא גם בספוטיפיי'}</small>`:'<small>▶️ כדי לראות השוואה ליוטיוב – "חבר את הדרייב + יוטיוב" בלשונית יוטיוב</small>')+
+    bar(nFile,SICH_TOTAL,'📁 יש קובץ (בדרייב או בספוטיפיי)')+
+    (ytPub&&capEps?`<small>סה"כ ביוטיוב (ציבורי): ${ytPub.length} סרטונים · בספוטיפיי: ${capEps.length} פרקים (${pc(capEps.length,ytPub.length)}%)</small>`:'')+
+    '<br><small>שיחות שהתחלקו לכמה שיעורים נספרות פעם אחת.</small></div>';
+  $('serCards').innerHTML='<div class="crumbs"><button data-sback="-1">📚 כל הנושאים</button><button>📜 שיחות הר"ן</button></div>'+stats+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
   const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
   $('serList').innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
     const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
     const fn=r.sp?r.sp.title:(r.aud||r.vid)?.name||'';
-    return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
+    return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${r.yt&&r.st!=='sp'?'▶️ ביוטיוב · ':''}${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
 let sichAttach=null;
 const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
   const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
