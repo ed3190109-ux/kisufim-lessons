@@ -48,6 +48,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .thead{display:flex;align-items:center;justify-content:space-between;gap:8px}.thead h2{margin:0}.ibtn{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}.ibtn.on{border-color:#c9a24a}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}details.box>summary{font-weight:700;cursor:pointer;padding:4px 0;list-style-position:inside}details.box .cnt{font-weight:400;font-size:13px;color:var(--mute)}
 #vSp,#vYt{font-size:15px}#vSp .ytc,#vYt .ytc{padding:10px}#vSp .btn,#vYt .btn{padding:8px 12px;font-size:14px}#vSp .sercard,#vYt .sercard{padding:9px}.sercard b{font-size:14px!important}
+.chatlist{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding:6px 2px}.cm{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);align-self:flex-start}.cm.me{align-self:flex-end;background:rgba(46,125,79,.18);border-color:rgba(46,125,79,.35)}.cm .who{font-size:12px;font-weight:700;color:var(--gold)}.cm .tm{font-size:11px;color:var(--mute);margin-inline-start:6px}.cm .tx{white-space:pre-wrap;word-break:break-word}
+.chatin{display:flex;gap:8px;align-items:flex-end;margin-top:10px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}.chatin textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;border-radius:12px;padding:8px 10px;border:1px solid var(--line);background:var(--card)}
+.cbadge{position:absolute;top:2px;margin-inline-start:18px;background:#d93025;color:#fff;border-radius:99px;font-size:11px;padding:0 6px}#tChat{position:relative}
 .howto{margin:4px 0 12px;padding-inline-start:20px;color:var(--mute);font-size:14px;line-height:1.7}
 [data-pl]{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 [data-pl] .chk{min-height:0;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;gap:6px;color:var(--ink)}
@@ -56,6 +59,7 @@ details.box{background:var(--card);border:1px solid var(--line);border-radius:12
 .ytsum{display:flex;gap:10px;align-items:center;margin:6px 0}.ytsum img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#0003}.ytsum small{display:block;color:var(--mute)}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:6px}.tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:0 0 auto;display:flex;align-items:center;gap:7px;color:#e9dfc2;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font:500 16px/1.2 Rubik,sans-serif;letter-spacing:.01em;min-height:44px;white-space:nowrap;opacity:.85;transition:opacity .15s,background .15s}
+.tabs a[hidden]{display:none!important}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}
 .tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-inline-start:6px}
@@ -174,7 +178,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat next"><span>📅 הבא בתור ביוטיוב</span><div id="nextT">טוען…</div></div>
     <div class="stat"><b id="cMiss">–</b><span id="cMissS">חסרים ביוטיוב ב-4 השבועות הקרובים</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#chat" id="tChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>צ'אט</span><b class="cbadge" id="chatBadge" hidden></b></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
 </header>
 
 <main>
@@ -242,8 +246,15 @@ textarea{min-height:90px;resize:vertical}
     <div id="ytList"></div>
   </section>
 
+  <section id="vChat" class="gen" hidden>
+    <h2>צ'אט הצוות</h2>
+    <div id="chatList" class="chatlist"></div>
+    <div class="chatin"><textarea id="chatTxt" rows="1" placeholder="כתוב הודעה…"></textarea><button class="btn" id="chatSend">שלח</button></div>
+  </section>
   <section id="vSet" class="gen" hidden>
     <h2>הגדרות</h2>
+    <h3>מראה</h3>
+    <div class="seg" id="themeSeg" role="group"><button data-th="light">☀️ יום</button><button data-th="dark">🌙 לילה</button><button data-th="auto">📱 לפי המכשיר</button></div>
     <h3>קישור לאפליקציה</h3>
     <div class="acts"><input id="siteUrl" type="text" readonly value="https://ed3190109-ux.github.io/kisufim-lessons/" style="flex:1;min-width:200px;direction:ltr"><button class="btn" id="siteCopy">📋 העתק</button></div>
     <p class="small" id="siteMsg"></p>
@@ -361,6 +372,7 @@ textarea{min-height:90px;resize:vertical}
   </div>
 </div>
 
+<script>try{const t=localStorage.getItem('kisTheme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(_){}</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -590,7 +602,7 @@ $('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-cop
 gen();
 
 /* routing */
-const VIEWS={'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+const VIEWS={'#chat':['vChat','tChat'],'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
 function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');document.body.classList.toggle('vboard',!VIEWS[location.hash]);for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
 addEventListener('hashchange',route);route();
 
@@ -1213,6 +1225,27 @@ $('dzFile').addEventListener('change',e=>{dzFiles=dzFiles.concat([...e.target.fi
 ['dragleave','drop'].forEach(ev=>$('dz').addEventListener(ev,e=>{e.preventDefault();$('dz').classList.remove('on')}));
 $('dz').addEventListener('drop',e=>{dzFiles=dzFiles.concat([...e.dataTransfer.files]);dzPlan().catch(err=>$('dzPlan').innerHTML='<p class="note warn">'+esc(err.message)+'</p>')});
 
+/* ===== מראה (יום/לילה) ===== */
+function thSet(t){try{localStorage.setItem('kisTheme',t)}catch(_){}if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+$('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)thSet(b.dataset.th)});thSet((()=>{try{return localStorage.getItem('kisTheme')||'auto'}catch(_){return 'auto'}})());
+
+/* ===== צ'אט הצוות ===== */
+const CHAT_NAMES={'ed3190109@gmail.com':'אלעזר','davidgav2@gmail.com':'הרב דוד גבירצמן','aba8485598@gmail.com':'אברהם למברגר'};
+let chatMsgs=[],chatUnsub=null,chatMe='',chatSeen=+(localStorage.getItem('kisChatSeen')||0);
+const chatName=em=>CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
+function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;
+  L.innerHTML=chatMsgs.length?chatMsgs.map(m=>`<div class="cm${m.em===chatMe?' me':''}"><div><span class="who">${esc(m.name||chatName(m.em))}</span><span class="tm">${m.at?new Date(m.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="tx">${esc(m.text)}</div></div>`).join(''):'<p class="empty">אין עדיין הודעות. כתבו את הראשונה 🙂</p>';
+  if(atEnd||location.hash==='#chat')L.scrollTop=L.scrollHeight;
+  const unread=chatMsgs.filter(m=>m.at>chatSeen&&m.em!==chatMe).length;$('chatBadge').hidden=!unread||location.hash==='#chat';$('chatBadge').textContent=unread;
+  if(location.hash==='#chat'&&chatMsgs.length){chatSeen=Math.max(chatSeen,...chatMsgs.map(m=>m.at||0));try{localStorage.setItem('kisChatSeen',chatSeen)}catch(_){}}}
+function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>d.data()).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender()},()=>{})}
+async function chatSend(){const t=$('chatTxt').value.trim();if(!t||!chatMe)return;$('chatTxt').value='';const at=Date.now();
+  await setDoc(doc(db,'chat',at+'_'+Math.random().toString(36).slice(2,6)),{em:chatMe,name:chatName(chatMe),text:t.slice(0,4000),at});
+  try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(chatMe),message:t.slice(0,200),click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}}
+$('chatSend').addEventListener('click',chatSend);$('chatTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}});
+window.addEventListener('hashchange',()=>{if(location.hash==='#chat')chatRender()});
+window.__chatStart=chatStart;
+
 /* ===== Rav tab ===== */
 const SERIES_DIR={'שיחות הר"ן':'1w5uvnM4a8uv1EKMKdl9V4nD6QJnWgqx6'};
 const hebN=n=>{const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let o='';if(n%100===15||n%100===16){o=hebN(n-n%100).replace(/["']/g,'');o+=n%100===15?'טו':'טז';return gersh(o)}for(const[v,c]of H)while(n>=v){o+=c;n-=v}return gersh(o)};
@@ -1289,7 +1322,7 @@ onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   const em=(u.email||'').toLowerCase();let usr={admins:[],team:[]};try{const d=await getDoc(doc(db,'settings','users'));if(d.exists())usr={admins:[],team:[],...d.data()}}catch(_){}
-  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;document.body.classList.toggle('team',!isAdmin);
+  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],...d.data()}:{admins:[],team:[]};usrRender()},()=>{}));
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
