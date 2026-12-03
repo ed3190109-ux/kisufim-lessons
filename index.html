@@ -724,7 +724,7 @@ async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('h
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
   p.setCustomParameters({login_hint:'ed3190109@gmail.com'});
   const r=await signInWithPopup(auth,p);const c=GoogleAuthProvider.credentialFromResult(r);drvTok=c.accessToken;drvExp=Date.now()+55*60e3;
-  if(withYt)ytOk=true;try{sessionStorage.setItem('kisDrv',JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk}))}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true);if(window.__serShow)window.__serShow();if(window.__progRender)window.__progRender()}
+  if(withYt)ytOk=true;drvSave();try{localStorage.setItem('kisAuto','1')}catch(_){}spState();ytState();if(window.__libOpen)window.__libOpen(true);if(window.__serShow)window.__serShow();if(window.__progRender)window.__progRender()}
 let ytOk=false;try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now())ytOk=!!t.yt}catch(_){}
 const drvLive=()=>drvTok&&drvExp>Date.now();
 function heTxt(m){m=String(m??'');if(!m||/[֐-׿]/.test(m))return m;const L=m.toLowerCase(),T=[
@@ -745,18 +745,33 @@ function heTxt(m){m=String(m??'');if(!m||/[֐-׿]/.test(m))return m;const L=m.to
 for(const[r,h]of T)if(r.test(L))return h;
 if(/^\d{3}$/.test(m.trim()))return 'השרת החזיר שגיאה (קוד '+m.trim()+'). מנסים שוב.';
 return 'שגיאה: '+m}
-const gapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
+/* ===== חיבור פעם אחת: חידוש שקט של החיבור לגוגל (דרייב + יוטיוב) בלי לבחור חשבון שוב ===== */
+function drvSave(){try{const v=JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk});sessionStorage.setItem('kisDrv',v);localStorage.setItem('kisDrv',v)}catch(_){}}
+try{if(!drvLive()){const t=JSON.parse(localStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp;ytOk=!!t.yt}}}catch(_){}
+function silentTok(scope,hint){return loadGis().then(()=>new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:YT_CLIENT,scope,hint,prompt:'',callback:r=>r.error?no(new Error(r.error)):ok(r),error_callback:e=>no(new Error(e.type||'popup'))});c.requestAccessToken({prompt:'',hint})}))}
+let drvRef=null,ytRef=null;
+function drvRefresh(){return drvRef||(drvRef=silentTok('https://www.googleapis.com/auth/drive','ed3190109@gmail.com').then(r=>{drvTok=r.access_token;drvExp=Date.now()+(r.expires_in||3600)*1000-60e3;drvSave();spState();ytState();return true}).catch(()=>false).finally(()=>{setTimeout(()=>drvRef=null,1000)}))}
+function ytRefresh(){return ytRef||(ytRef=silentTok('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube',localStorage.getItem('kisYtHint')||undefined).then(async r=>{const t=r.access_token;const j=await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+t}})).json();if(j.items?.[0]?.id!==YT_CHANNEL)return false;
+  ytTok=t;ytExp=Date.now()+(r.expires_in||3600)*1000-60e3;ytChan=j.items[0].snippet.title;try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});sessionStorage.setItem('kisYt',v);localStorage.setItem('kisYt',v)}catch(_){}ytState();return true}).catch(()=>false).finally(()=>{setTimeout(()=>ytRef=null,1000)}))}
+const gapi=async(url,opt={})=>{let r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401&&await drvRefresh())r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
 
 const YT_CLIENT='487752207548-dg5afikpktreu9k0j5fqfq77rgmqeh1i.apps.googleusercontent.com',YT_CHANNEL='UCarFl_c_N1X-PqpiStJxwHA';
-let ytTok=null,ytExp=0,ytChan='';try{const t=JSON.parse(sessionStorage.getItem('kisYt')||'null');if(t&&t.exp>Date.now()){ytTok=t.tok;ytExp=t.exp;ytChan=t.ch||''}}catch(_){}
+let ytTok=null,ytExp=0,ytChan='';try{const t=JSON.parse(sessionStorage.getItem('kisYt')||localStorage.getItem('kisYt')||'null');if(t&&t.exp>Date.now()){ytTok=t.tok;ytExp=t.exp;ytChan=t.ch||''}}catch(_){}
 const ytLive=()=>ytTok&&ytExp>Date.now();
-const yapi=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+ytTok,...(opt.headers||{})}});if(r.status===401){ytExp=0;ytState();throw new Error('החיבור ליוטיוב פג – לחץ "חבר את הדרייב + יוטיוב" שוב')}return r};
+const yapi=async(url,opt={})=>{let r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+ytTok,...(opt.headers||{})}});if(r.status===401&&await ytRefresh())r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+ytTok,...(opt.headers||{})}});if(r.status===401){ytExp=0;ytState();throw new Error('החיבור ליוטיוב פג – לחץ "חבר את הדרייב + יוטיוב" שוב')}return r};
 function loadGis(){return window.google?.accounts?.oauth2?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=ok;sc.onerror=()=>no(new Error('לא נטען חיבור גוגל'));document.head.appendChild(sc)})}
 async function ytConnect(){await loadGis();const tok=await new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:YT_CLIENT,scope:'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube',prompt:'select_account consent',callback:r=>r.error?no(new Error(r.error)):ok(r),error_callback:e=>no(new Error(e.type||'בוטל'))});c.requestAccessToken()});
   ytTok=tok.access_token;ytExp=Date.now()+(tok.expires_in||3600)*1000-60e3;
   const j=await (await yapi('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true')).json();const ch=j.items?.[0];
   if(!ch||ch.id!==YT_CHANNEL){ytTok=null;ytExp=0;ytState();throw new Error('נבחר ערוץ אחר ('+(ch?.snippet?.title||'בלי ערוץ')+'). צריך לבחור את הערוץ "הרב דוד גבירצמן - כיסופים".')}
-  ytChan=ch.snippet.title;try{sessionStorage.setItem('kisYt',JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan}))}catch(_){}ytState()}
+  ytChan=ch.snippet.title;try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});sessionStorage.setItem('kisYt',v);localStorage.setItem('kisYt',v);localStorage.setItem('kisAuto','1')}catch(_){}ytState()}
+/* כל 3 דקות: מחדשים לפני שפג, ואם העלאה נעצרה בגלל חיבור – ממשיכים לבד (קודם מה שיוצא הכי מוקדם) */
+async function autoKeep(){try{if(localStorage.getItem('kisAuto')!=='1')return}catch(_){return}
+  if(!drvTok||drvExp-Date.now()<10*60e3)await drvRefresh();if(ytTok&&ytExp-Date.now()<10*60e3)await ytRefresh();
+  if(!drvLive()||!ytLive()||ytBusy||typeof ytRun!=='function')return;
+  const re=/החיבור נפל|פג|Failed to fetch|אין חיבור/;const L=ytItems.filter(i=>(i.status==='paused'||i.status==='error')&&i.uploadUrl&&re.test(i.err||'')&&!/⛔/.test((i.title||'')+(i.err||''))).sort((a,b)=>(a.publishAt||'9')<(b.publishAt||'9')?-1:1);
+  if(L.length)ytRun(L.map(i=>i.id))}
+setInterval(autoKeep,3*60e3);setTimeout(autoKeep,8000);addEventListener('online',()=>setTimeout(autoKeep,3000));
 /* ===== Library (Drive browser) ===== */
 const LIB_ROOTS=[['1ZIs5NYHCaDBNXnuxjPOfd7Y4_aeG6Kak','מאגר שיעורי כיסופים'],['1YJpXoOqb-qbUXVLyccA8Rw4bmQT5vyn1','שיעורים חדשים להעלאה']];
 let libKind='audio',libPath=[],libCache={};
@@ -855,7 +870,7 @@ async function ytFinish(it,vid,upd){const notes=[];
   for(const pl of it.playlists||[]){const r=await yapi('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:vid}}})});if(!r.ok)notes.push('פלייליסט לא נוסף')}
   await upd({status:'done',ytId:vid,uploadUrl:'',err:notes.join(', ')});delete ytProg[it.id];
   try{if(it.videoId&&it.audio!==false)await audAdd(it.videoId,it.title,it.fileName||it.title,it.spArt||'')}catch(_){}}
-async function ytRun(only){if(ytBusy)return;ytBusy=true;try{for(const it of ytItems.filter(i=>only?only.includes(i.id):(i.status==='ready'||i.status==='paused'))){
+async function ytRun(only){if(ytBusy)return;ytBusy=true;try{for(const it of (only?only.map(id=>ytItems.find(i=>i.id===id)).filter(Boolean):ytItems.filter(i=>i.status==='ready'||i.status==='paused'))){
     const fresh=ytItems.find(x=>x.id===it.id)||it;if(ytStopId&&ytStopId!==it.id)ytStopId=null;try{await ytUploadOne(fresh);if(ytStopId===it.id)break}catch(err){if(ytStopId===it.id)break;await setDoc(doc(db,'ytQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}finally{ytBusy=false}}
 $('ytConn').addEventListener('click',async()=>{try{if(!drvLive())await drvConnect(false);await ytConnect();ytPls=null;await ytPlaylists();ytRender()}catch(err){alert(heTxt(err.message))}});
 $('ytRun').addEventListener('click',()=>ytRun());
