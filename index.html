@@ -79,7 +79,7 @@ details.ytc summary{cursor:pointer;font-size:17px;padding:4px 0}
 .ntf{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--line);text-align:start;font-size:15px}.ntf a{color:inherit}.ntf .i{font-size:20px;flex:none}.ntf small{display:block;color:var(--mute)}
 .top{position:relative}.brand{display:flex;align-items:center}
 body.team .stats,body:not(.vboard) .stats{display:none!important}.stat .nxl{font-size:14px;line-height:1.6}
-body.team #tSet,body.team #tLib,body.team #tYt,body.team #tSp,body.team #tNew,body.team #addBtn{display:none!important}
+body.team #tSet,body.team #tLib,body.team #tLibr,body.team #tNew,body.team #addBtn{display:none!important}
 .tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:700px){
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -94,6 +94,8 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
 .btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.seg button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.lseg{display:flex;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 0 12px}.lseg a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-weight:700;color:var(--mute);text-decoration:none}.lseg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.menbox{border:1px solid var(--line);background:var(--card);border-radius:12px;margin-top:6px;overflow:hidden}.menbox button{display:block;width:100%;text-align:start;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;font-size:15px;cursor:pointer;color:var(--ink)}.menbox button:last-child{border-bottom:0}.men{color:#1a73e8;font-weight:700}.men.me{background:rgba(26,115,232,.12);border-radius:5px;padding:0 3px}
 .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px}
 .seg button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:700;font-size:15px;min-height:40px;cursor:pointer;color:var(--mute)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -180,7 +182,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="stat next"><span>📅 הבא בתור ביוטיוב</span><div id="nextT">טוען…</div></div>
     <div class="stat"><b id="cMiss">–</b><span id="cMissS">חסרים ביוטיוב ב-4 השבועות הקרובים</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tYt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3zM10 9v6l5-3z"/></svg><span>יוטיוב</span></a><a href="#sp" id="tSp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z"/></svg><span>ספוטיפיי</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#chat" id="tChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>צ'אט</span><b class="cbadge" id="chatBadge" hidden></b></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tLibr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4 1-3 14-4-1"/></svg><span>ספרייה</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#chat" id="tChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>צ'אט</span><b class="cbadge" id="chatBadge" hidden></b></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
 </header>
 
 <main>
@@ -198,6 +200,7 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vSp" class="gen" hidden>
+    <nav class="lseg" aria-label="ספרייה"><a href="#yt" data-lt="#yt">🎬 יוטיוב</a><a href="#sp" data-lt="#sp">🎧 ספוטיפיי</a><a href="#kol" data-lt="#kol">📻 קול הלשון</a></nav>
     <div class="thead"><h2>ספוטיפיי</h2><button class="ibtn" data-srch="spDrive" title="חיפוש בדרייב"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#f4b400"/><path d="M3 9h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#ffcd43"/><circle cx="14" cy="13.5" r="3" fill="#fff" stroke="#1a73e8" stroke-width="1.8"/><path d="M16.2 15.7l2.6 2.6" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="ytc" id="spDrive" hidden>
       <div class="acts"><input id="sdQ" type="search" placeholder="🔎 מה לחפש בדרייב?" style="flex:1;min-width:160px"><button class="btn" id="sdGo">חפש</button></div>
@@ -235,6 +238,7 @@ textarea{min-height:90px;resize:vertical}
   </section>
 
   <section id="vYt" class="gen" hidden>
+    <nav class="lseg" aria-label="ספרייה"><a href="#yt" data-lt="#yt">🎬 יוטיוב</a><a href="#sp" data-lt="#sp">🎧 ספוטיפיי</a><a href="#kol" data-lt="#kol">📻 קול הלשון</a></nav>
     <div class="thead"><h2>יוטיוב</h2><button class="ibtn" data-srch="ytDrive" title="חיפוש בדרייב"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#f4b400"/><path d="M3 9h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="#ffcd43"/><circle cx="14" cy="13.5" r="3" fill="#fff" stroke="#1a73e8" stroke-width="1.8"/><path d="M16.2 15.7l2.6 2.6" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <ol class="howto"><li>מוסיפים סרטון מהדרייב (🔎 חיפוש למטה).</li><li>בכרטיס של השיעור בודקים: כותרת, תמונה, תאריך ופלייליסט.</li><li>לוחצים <b>"שמור והעלה"</b> – הסרטון עולה ומתוזמן, והשמע נשלח לבד לספוטיפיי.</li></ol>
     <div class="acts"><button class="btn ghost" id="ytConn">חבר את הדרייב + יוטיוב</button><button class="btn" id="ytRun">העלה את כל המוכנים</button></div>
@@ -248,10 +252,28 @@ textarea{min-height:90px;resize:vertical}
     <div id="ytList"></div>
   </section>
 
+  <section id="vKol" class="gen" hidden>
+    <nav class="lseg" aria-label="ספרייה"><a href="#yt" data-lt="#yt">🎬 יוטיוב</a><a href="#sp" data-lt="#sp">🎧 ספוטיפיי</a><a href="#kol" data-lt="#kol">📻 קול הלשון</a></nav>
+    <h2>קול הלשון</h2>
+    <p class="small">לקול הלשון אין חיבור אוטומטי. כאן רואים כל שיעור שעלה ליוטיוב, ומסמנים ✓ אחרי שהועלה גם לקול הלשון.</p>
+    <div class="acts"><a class="btn ghost" href="https://www.kolhalashon.com/" target="_blank" rel="noopener">פתח את קול הלשון</a><span class="small" id="kolState"></span></div>
+    <div id="kolList"><p class="empty">טוען…</p></div>
+  </section>
+  <section id="vNext" class="gen" hidden>
+    <h2>❓ מה עולה הלאה בשלישי?</h2>
+    <p id="nxInfo"></p>
+    <label class="f" for="nxDir">בוחרים תיקייה מהדרייב (השיעורים שבה ייכנסו לפי הסדר)</label>
+    <div class="acts"><select id="nxDir" style="flex:1;min-width:180px"><option value="">— קודם לחבר את הדרייב —</option></select><button class="btn ghost" id="nxConn">חבר את הדרייב</button></div>
+    <label class="f" for="nxName">או כותבים שם סדרה</label><input id="nxName" type="text" placeholder='למשל: ליקוטי מוהר"ן - תורה ס"ד'>
+    <div class="two"><div><label class="f" for="nxStart">מאיזה שלישי</label><input id="nxStart" type="date"></div><div><label class="f" for="nxN">כמה שבועות</label><input id="nxN" type="number" min="1" max="52" value="4"></div></div>
+    <div class="acts"><button class="btn" id="nxGo">✅ זה מה שעולה – סדר לי</button></div>
+    <p class="small" id="nxOut"></p>
+  </section>
   <section id="vChat" class="gen" hidden>
     <h2>צ'אט הצוות</h2>
     <div id="chatList" class="chatlist"></div>
     <div id="chatAtt" class="small"></div>
+    <div id="chatMen" class="menbox" hidden></div>
     <div class="chatin"><button class="ibtn" id="chatClip" title="צרף קובץ או תמונה">📎</button><input type="file" id="chatFile" hidden><textarea id="chatTxt" rows="1" placeholder="כתוב הודעה…"></textarea><button class="btn" id="chatSend">שלח</button></div>
   </section>
   <section id="vSet" class="gen" hidden>
@@ -266,6 +288,7 @@ textarea{min-height:90px;resize:vertical}
     <div id="usrList"></div>
     <div class="ytc">
       <h3 style="margin-top:0">+ הוספת חשבון</h3>
+      <label class="f" for="usrName">שם (יופיע במקום המייל)</label><input id="usrName" type="text" placeholder="למשל: מנחם" autocomplete="off">
       <label class="f" for="usrEmail">מייל (Gmail)</label><input id="usrEmail" type="email" placeholder="name@gmail.com" autocomplete="off">
       <label class="f" for="usrRole">סוג גישה</label><select id="usrRole"><option value="admins">גישה מלאה</option><option value="team">רק אזור הרב</option></select>
       <div class="acts"><button class="btn" id="usrAdd">הוסף</button></div>
@@ -605,8 +628,8 @@ $('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-cop
 gen();
 
 /* routing */
-const VIEWS={'#chat':['vChat','tChat'],'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tSp'],'#yt':['vYt','tYt'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
-function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');document.body.classList.toggle('vboard',!VIEWS[location.hash]);for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
+const VIEWS={'#chat':['vChat','tChat'],'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tLibr'],'#yt':['vYt','tLibr'],'#kol':['vKol','tLibr'],'#next':['vNext','tBoard'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');document.body.classList.toggle('vboard',!VIEWS[location.hash]);for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}document.querySelectorAll('.lseg a').forEach(a=>a.classList.toggle('on',a.dataset.lt===location.hash));if(location.hash==='#kol'&&window.__kolRender)window.__kolRender();if(location.hash==='#next'&&window.__nxShow)window.__nxShow();if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
 addEventListener('hashchange',route);route();
 
 /* data – Firebase */
@@ -852,6 +875,8 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
   if(missItems.length)L.push(['📋',`${missItems.length} שיעורים חסרים ברשימה`,'אזור הרב','#rav',0]);
   if(now.getDay()===5){const wk=rows.filter(r=>r.id.length===10&&r.date>=tod&&r.date<=in7);const need=wk.filter(r=>r.yt!=='scheduled'&&r.yt!=='up').length;
     L.unshift(['📅','בדיקת יום שישי',need?`${need} מועדים בשבוע הקרוב עוד לא מוכנים – לבדוק תמונות, תיאורים ותזמונים`:'לעבור על השבוע הקרוב: תמונות, תיאורים ותזמונים','#board',+(localStorage.getItem('kisFri')!==tod)*2])}
+  {const a=window.__nxAsk&&window.__nxAsk();if(a)L.unshift(['❓',`הסדרה של שלישי נגמרת ב-${a.last.slice(8)}.${a.last.slice(5,7)} – מה עולה הלאה?`,(a.label||'')+' · לחץ כדי לבחור','#next',3])}
+  for(const m of (window.__chatMentions?window.__chatMentions():[]))L.unshift(['📣',chatName(m.em)+' תייג אותך בצ\'אט',(m.text||'').slice(0,80),'#chat',3]);
   for(const m of ntfMsgs.filter(m=>!m.showFrom||m.showFrom<=tod))L.unshift(['💬',m.title,m.body||'',m.link||'#board',m.done?0:2,m.at]);
   return L}
 const ntfKey=(t,sub)=>t+'|'+(sub||'');let ntfHidden={};try{ntfHidden=JSON.parse(localStorage.getItem('kisNtfHide')||'{}')}catch(_){}
@@ -925,14 +950,16 @@ $('sdList').addEventListener('click',async e=>{const a=e.target.closest('[data-s
 /* ===== Settings: accounts ===== */
 const BASE_ADMINS=['ed3190109@gmail.com'];
 const OWNER='ed3190109@gmail.com';
-let usrDoc={admins:[],team:[]};
+let usrDoc={admins:[],team:[],names:{}};
+const uName=e=>(window.__kisNames||{})[e]||'';
 function usrRender(){const rows=[...new Set([...BASE_ADMINS,...usrDoc.admins])].map(e=>[e,'admins']).concat(usrDoc.team.filter(e=>!BASE_ADMINS.includes(e)&&!usrDoc.admins.includes(e)).map(e=>[e,'team']));
-  $('usrList').innerHTML=rows.map(([e,r])=>`<div class="lrow"><span class="nm">👤 ${esc(e)} <small>· ${r==='admins'?'גישה מלאה':'רק אזור הרב'}${e===OWNER?' (אתה)':''}</small></span>${e===OWNER?'':`<button class="btn ghost" data-urole="${esc(e)}">${r==='admins'?'שנה ל"רק אזור הרב"':'שנה ל"גישה מלאה"'}</button><button class="btn ghost" data-udel="${esc(e)}">הסר</button>`}</div>`).join('')}
-async function usrSave(admins,team){usrDoc={admins,team};await setDoc(doc(db,'settings','users'),{admins,team,base:BASE_ADMINS,at:Date.now()})}
+  $('usrList').innerHTML=rows.map(([e,r])=>`<div class="lrow"><span class="nm">👤 <b>${esc(uName(e)||'(בלי שם)')}</b> <small>${esc(e)} · ${r==='admins'?'גישה מלאה':'רק אזור הרב'}${e===OWNER?' (אתה)':''}</small></span><button class="btn ghost" data-uname="${esc(e)}">✏️ שם</button>${e===OWNER?'':`<button class="btn ghost" data-urole="${esc(e)}">${r==='admins'?'שנה ל"רק אזור הרב"':'שנה ל"גישה מלאה"'}</button><button class="btn ghost" data-udel="${esc(e)}">הסר</button>`}</div>`).join('')}
+async function usrSave(admins,team,names){names=names||usrDoc.names||{};usrDoc={admins,team,names};await setDoc(doc(db,'settings','users'),{admins,team,names,base:BASE_ADMINS,at:Date.now()})}
 $('usrAdd').addEventListener('click',async()=>{const e=$('usrEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('usrMsg').textContent='המייל לא תקין';return}
   const role=$('usrRole').value;let a=usrDoc.admins.filter(x=>x!==e),t=usrDoc.team.filter(x=>x!==e);(role==='admins'?a:t).push(e);
-  try{await usrSave(a,t);$('usrEmail').value='';$('usrMsg').textContent='✅ נוסף. עכשיו הוא יכול להיכנס עם Google.'}catch(err){$('usrMsg').textContent=heTxt(err.message)}});
-$('usrList').addEventListener('click',async ev=>{const d=ev.target.closest('[data-udel]'),r=ev.target.closest('[data-urole]');
+  const nm=$('usrName').value.trim();const names={...(usrDoc.names||{})};if(nm)names[e]=nm;try{await usrSave(a,t,names);$('usrEmail').value='';$('usrName').value='';$('usrMsg').textContent='✅ נוסף. עכשיו הוא יכול להיכנס עם Google.'}catch(err){$('usrMsg').textContent=heTxt(err.message)}});
+$('usrList').addEventListener('click',async ev=>{const d=ev.target.closest('[data-udel]'),r=ev.target.closest('[data-urole]'),nb=ev.target.closest('[data-uname]');
+  if(nb){const e=nb.dataset.uname;const v=prompt('השם של '+e+':',uName(e));if(v==null)return;const names={...(usrDoc.names||{})};if(v.trim())names[e]=v.trim();else delete names[e];await usrSave(usrDoc.admins,usrDoc.team,names);return}
   if(d){const e=d.dataset.udel;if(!confirm('להסיר את '+e+'?'))return;
     if(BASE_ADMINS.includes(e)){$('usrMsg').textContent='את '+e+' אפשר להסיר רק דרך Claude (כרגע הוא בהגדרה הקבועה).';return}
     await usrSave(usrDoc.admins.filter(x=>x!==e),usrDoc.team.filter(x=>x!==e))}
@@ -1250,10 +1277,53 @@ $('dz').addEventListener('drop',e=>{dzFiles=dzFiles.concat([...e.dataTransfer.fi
 function thSet(t){try{localStorage.setItem('kisTheme',t)}catch(_){}if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
 $('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)thSet(b.dataset.th)});thSet((()=>{try{return localStorage.getItem('kisTheme')||'auto'}catch(_){return 'auto'}})());
 
+/* ===== קול הלשון: מה עלה ליוטיוב ומה כבר סומן בקול הלשון ===== */
+function kolRender(){if(!$('kolList'))return;const L=rows.filter(r=>r.id.length===10&&r.yt==='up'&&r.label).sort((a,b)=>a.date<b.date?1:-1);const done=L.filter(r=>r.kol).length;
+  $('kolState').textContent=L.length?`✅ ${done} מתוך ${L.length} (${Math.round(done*100/L.length)}%)`:'';
+  const R=r=>`<label class="lrow chk"><input type="checkbox" data-kol="${esc(r.id)}" ${r.kol?'checked':''}> <span class="nm">${esc(r.label)}${r.topic?' · '+esc(r.topic):''} <small>${r.date.slice(8)}.${r.date.slice(5,7)}.${r.date.slice(2,4)}</small></span></label>`;
+  const A=L.filter(r=>!r.kol),D=L.filter(r=>r.kol);
+  $('kolList').innerHTML=L.length?(A.length?A.map(R).join(''):'<p class="empty">הכל כבר בקול הלשון ✓</p>')+(D.length?`<details><summary class="small">✅ כבר בקול הלשון (${D.length})</summary>${D.map(R).join('')}</details>`:''):'<p class="empty">אין עדיין שיעורים שעלו ליוטיוב בלוח.</p>'}
+$('kolList').addEventListener('change',async e=>{const c=e.target.closest('[data-kol]');if(!c)return;try{await setDoc(doc(db,'lessons',c.dataset.kol),{kol:c.checked,kolAt:Date.now()},{merge:true})}catch(err){alert(heTxt(err.message));c.checked=!c.checked}});
+window.__kolRender=kolRender;
+
+/* ===== סדרה נגמרת → "מה עולה הלאה בשלישי?" ===== */
+let nxDoc=null;
+const isTue=id=>pd(id).getDay()===2;
+const hasLesson=r=>!!(r.label||r.yt==='up'||r.yt==='scheduled');
+function nxCalc(){const tod=iso(today);const T=rows.filter(r=>r.id.length===10&&isTue(r.id)&&hasLesson(r)).map(r=>r.id).sort();
+  if(!T.length)return null;const last=T[T.length-1];const lr=rows.find(r=>r.id===last);return {last,label:lr?.label||'',topic:lr?.topic||'',days:Math.round((pd(last)-today)/864e5)}}
+window.__nxAsk=()=>{if(!window.__kisIsAdmin)return null;const c=nxCalc();if(!c||c.days>14)return null;if(nxDoc&&nxDoc.after>=c.last)return null;return c};
+function nxShow(){const c=nxCalc();const st=c?iso(add(pd(c.last),7)):iso(add(today,(9-today.getDay())%7||7));
+  $('nxInfo').innerHTML=c?`השיעור האחרון שמתוכנן בשלישי: <b>${esc(c.label)}</b>${c.topic?' – '+esc(c.topic):''} ב-${c.last.slice(8)}.${c.last.slice(5,7)} (${c.days>=0?'בעוד '+c.days+' ימים':'כבר עבר'}).<br>מה עולה מיום שלישי ${st.slice(8)}.${st.slice(5,7)}?`:'אין שיעורים מתוכננים בשלישי. מה עולה?';
+  if(!$('nxStart').value)$('nxStart').value=st;
+  $('nxConn').hidden=drvLive();
+  if(drvLive()&&$('nxDir').options.length<3)(async()=>{try{const out=[];for(const [root,rn] of SER_ROOTS){const q=encodeURIComponent(`'${root}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`);const j=await (await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();for(const f of (j.files||[]).sort(natCmp))out.push([f.id,f.name,rn])}
+    $('nxDir').innerHTML='<option value="">— לבחור תיקייה —</option>'+out.map(([id,n,rn])=>`<option value="${id}">${esc(n)} (${esc(rn)})</option>`).join('')}catch(e){$('nxOut').textContent='❌ '+heTxt(e.message)}})()}
+window.__nxShow=nxShow;
+$('nxConn').addEventListener('click',()=>drvConnect(false).then(()=>{$('nxDir').innerHTML='<option value="">טוען…</option>';nxShow()}).catch(e=>alert(heTxt(e.message))));
+$('nxDir').addEventListener('change',()=>{const o=$('nxDir').selectedOptions[0];if(o&&o.value&&!$('nxName').value.trim())$('nxName').value=o.textContent.replace(/\s*\([^)]*\)\s*$/,'')});
+$('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim(),dir=$('nxDir').value;let start=$('nxStart').value,n=Math.max(1,Math.min(52,+$('nxN').value||4));
+  if(!name){$('nxOut').textContent='חסר שם סדרה (או לבחור תיקייה)';return}if(!start){$('nxOut').textContent='חסר תאריך התחלה';return}
+  $('nxGo').disabled=true;$('nxOut').textContent='⏳ מסדר…';
+  try{let files=[];if(dir&&drvLive()){const q=encodeURIComponent(`'${dir}' in parents and trashed=false and (mimeType contains 'video/' or mimeType contains 'audio/')`);const j=await (await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name,size,mimeType)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
+      files=(j.files||[]).sort(natCmp);const vids=files.filter(f=>/^video\//.test(f.mimeType));if(vids.length)files=vids;if(files.length)n=files.length}
+    let d=pd(start);while(d.getDay()!==2)d=add(d,1);const made=[],skipped=[];let i=0,guard=0;
+    while(i<n&&guard++<120){const id=iso(d);const ex=rows.find(r=>r.id===id);const h=holiday(id);
+      if(ex&&hasLesson(ex)){skipped.push(id.slice(8)+'.'+id.slice(5,7)+' (תפוס)');d=add(d,7);continue}
+      if(h&&h[0]==='bad'){skipped.push(id.slice(8)+'.'+id.slice(5,7)+' ('+h[1].split(' –')[0]+')');d=add(d,7);continue}
+      const f=files[i],num=String(i+1).padStart(2,'0'),label=`${name} ${num}`;
+      await setDoc(doc(db,'lessons',id),{date:id,series:'other',label,topic:'',yt:'missing',sp:'check',checks:{},notes:'נבחר ב"מה עולה הלאה"'+(f?' · קובץ: '+f.name:'')+(h?' · ⚠️ '+h[1]:'')},{merge:true});
+      if(f&&/^video\//.test(f.mimeType))await setDoc(doc(db,'ytQueue','v_'+f.id.slice(0,20)),{n:Date.now()+i,title:label,videoId:f.id,size:+f.size||0,desc:'',thumbId:'',playlists:[],publishAt:new Date(id+'T20:45:00+02:00').toISOString(),status:'draft',err:''},{merge:true});
+      made.push(id.slice(8)+'.'+id.slice(5,7));i++;d=add(d,7)}
+    const c=nxCalc();await setDoc(doc(db,'settings','nextSeries'),{name,dir,start,n:i,after:c?c.last:start,at:Date.now(),by:auth.currentUser?.email||''});
+    await setDoc(doc(db,'notifications','nx_'+Date.now()),{title:`📚 נבחר מה עולה בשלישי: ${name}`,body:`${i} שבועות: ${made.join(', ')}`,link:'#board',at:Date.now()});
+    $('nxOut').innerHTML=`✅ סודר! ${i} שבועות בלוח: ${made.join(', ')}`+(skipped.length?`<br>דילגתי על: ${skipped.join(', ')}`:'')+(files.some(f=>/^video\//.test(f.mimeType))?'<br>🎬 הסרטונים נכנסו לתור יוטיוב עם תאריך ו-20:45. נשאר להוסיף לכל אחד תמונה ופלייליסט – ואז "שמור והעלה".':'')}
+  catch(e){$('nxOut').textContent='❌ '+heTxt(e.message)}finally{$('nxGo').disabled=false}});
+
 /* ===== צ'אט הצוות ===== */
 const CHAT_NAMES={'ed3190109@gmail.com':'אלעזר','davidgav2@gmail.com':'הרב דוד גבירצמן','aba8485598@gmail.com':'אברהם למברגר'};
 let chatMsgs=[],chatUnsub=null,chatMe='',chatSeen=+(localStorage.getItem('kisChatSeen')||0);
-const chatName=em=>CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
+const chatName=em=>(window.__kisNames||{})[em]||CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
 const chatOthers=em=>(window.__kisMembers||Object.keys(CHAT_NAMES)).filter(x=>x!==em);
 function chatTicks(m){const rb=m.readBy||{},oth=chatOthers(m.em),rd=oth.filter(x=>rb[x]);const all=oth.length&&rd.length===oth.length;
   return ` <span class="tk${all?' all':''}" title="${rd.length?'נקרא ע״י: '+esc(rd.map(chatName).join(', ')):'עוד לא נקרא'}">${rd.length?'✓✓':'✓'}</span>${rd.length&&!all?`<span class="tm">(${rd.length}/${oth.length})</span>`:''}`}
@@ -1264,15 +1334,26 @@ function chatRemind(){if(!chatMe)return;const now=Date.now();
       fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(x)+' – מחכה לך הודעה בצ\'אט',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
       setDoc(doc(db,'chat',m._id),{remind:{[x]:now}},{merge:true}).catch(()=>{})}}}
 function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;
-  L.innerHTML=chatMsgs.length?chatMsgs.map(m=>{const nm=m.name||chatName(m.em),me=m.em===chatMe;const av=m.photo?`<img class="cav" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="cav">${esc(nm.replace(/^הרב\s*/,'').slice(0,1))}</span>`;
+  L.innerHTML=chatMsgs.length?chatMsgs.map(m=>{const nm=((window.__kisNames||{})[m.em])||m.name||chatName(m.em),me=m.em===chatMe;const av=m.photo?`<img class="cav" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="cav">${esc(nm.replace(/^הרב\s*/,'').slice(0,1))}</span>`;
     const at=m.file?(/^data:image\//.test(m.file)?`<img class="att" src="${m.file}" alt="" data-open="1">`:`<a class="att" href="${m.file}" download="${esc(m.fname||'קובץ')}">📎 ${esc(m.fname||'קובץ')}</a>`):'';
-    return `<div class="cmr${me?' me':''}">${av}<div class="cm${me?' me':''}"><div><span class="who">${esc(nm)}</span><span class="tm">${m.at?new Date(m.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span>${me?chatTicks(m):''}</div>${m.text?`<div class="tx">${esc(m.text)}</div>`:''}${at}</div></div>`}).join(''):'<p class="empty">אין עדיין הודעות. כתבו את הראשונה 🙂</p>';
+    return `<div class="cmr${me?' me':''}">${av}<div class="cm${me?' me':''}"><div><span class="who">${esc(nm)}</span><span class="tm">${m.at?new Date(m.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span>${me?chatTicks(m):''}</div>${m.text?`<div class="tx">${chatMenHtml(m.text)}</div>`:''}${at}</div></div>`}).join(''):'<p class="empty">אין עדיין הודעות. כתבו את הראשונה 🙂</p>';
   if(atEnd||location.hash==='#chat')L.scrollTop=L.scrollHeight;
   const unread=chatMsgs.filter(m=>m.at>chatSeen&&m.em!==chatMe).length;$('chatBadge').hidden=!unread||location.hash==='#chat';$('chatBadge').textContent=unread;
   if(location.hash==='#chat'&&chatMsgs.length){chatSeen=Math.max(chatSeen,...chatMsgs.map(m=>m.at||0));try{localStorage.setItem('kisChatSeen',chatSeen)}catch(_){}}}
-function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender();chatMarkRead();chatRemind()},()=>{})}
+function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender();chatMarkRead();chatRemind();try{bellRender()}catch(_){}},()=>{})}
 setInterval(()=>{chatRemind()},36e5);document.addEventListener('visibilitychange',()=>chatMarkRead());
 let chatFileData=null;
+/* ===== תיוג @ בצ'אט ===== */
+const chatPeople=()=>[...new Set([...(window.__kisMembers||[]),...Object.keys(CHAT_NAMES)])].map(e=>[e,chatName(e)]).sort((a,b)=>b[1].length-a[1].length);
+function chatMenHtml(t){let h=esc(t);for(const [e,n] of chatPeople()){const k='@'+esc(n);if(!h.includes(k))continue;h=h.split(k).join(`<span class="men${e===chatMe?' me':''}">${k}</span>`)}return h}
+function chatMentions(t){return chatPeople().filter(([e,n])=>t.includes('@'+n)).map(([e])=>e).filter(e=>e!==chatMe)}
+function chatMenShow(){const ta=$('chatTxt'),pre=ta.value.slice(0,ta.selectionStart),m=pre.match(/(^|\s)@([^\s@]*)$/);const box=$('chatMen');
+  if(!m){box.hidden=true;return}const q=m[2];const L=chatPeople().filter(([e,n])=>e!==chatMe&&(!q||n.includes(q)||e.startsWith(q)));
+  if(!L.length){box.hidden=true;return}box.innerHTML=L.map(([e,n])=>`<button type="button" data-men="${esc(n)}">@${esc(n)}</button>`).join('');box.hidden=false}
+$('chatTxt').addEventListener('input',chatMenShow);$('chatTxt').addEventListener('click',chatMenShow);
+$('chatMen').addEventListener('mousedown',e=>e.preventDefault());
+$('chatMen').addEventListener('click',e=>{const b=e.target.closest('[data-men]');if(!b)return;const ta=$('chatTxt'),pos=ta.selectionStart,pre=ta.value.slice(0,pos).replace(/@([^\s@]*)$/,'@'+b.dataset.men+' ');ta.value=pre+ta.value.slice(pos);ta.focus();ta.setSelectionRange(pre.length,pre.length);$('chatMen').hidden=true});
+window.__chatMentions=()=>chatMsgs.filter(m=>(m.mentions||[]).includes(chatMe)&&!(m.readBy||{})[chatMe]);
 async function chatPick(f){if(!f)return;$('chatAtt').textContent='⏳ מכין…';
   try{if(/^image\//.test(f.type)){const img=await createImageBitmap(f);const sc=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}chatFileData={file:d,fname:f.name}}
@@ -1281,8 +1362,9 @@ async function chatPick(f){if(!f)return;$('chatAtt').textContent='⏳ מכין�
     $('chatAtt').innerHTML='📎 '+esc(f.name)+' <button class="btn ghost" id="chatAttX">✖</button>';$('chatAttX').onclick=()=>{chatFileData=null;$('chatAtt').textContent=''}}catch(e){$('chatAtt').textContent='❌ '+heTxt(e.message);chatFileData=null}}
 $('chatClip').addEventListener('click',()=>{$('chatFile').value='';$('chatFile').click()});$('chatFile').addEventListener('change',e=>chatPick(e.target.files[0]));
 document.addEventListener('click',e=>{const i=e.target.closest('#chatList img[data-open]');if(i){const w=window.open();if(w)w.document.write('<img src="'+i.src+'" style="max-width:100%">')}});
-async function chatSend(){const t=$('chatTxt').value.trim();if((!t&&!chatFileData)||!chatMe)return;$('chatTxt').value='';const at=Date.now(),fd=chatFileData;chatFileData=null;$('chatAtt').textContent='';
-  await setDoc(doc(db,'chat',at+'_'+Math.random().toString(36).slice(2,6)),{em:chatMe,name:chatName(chatMe),photo:(auth.currentUser&&auth.currentUser.photoURL)||'',text:t.slice(0,4000),at,...(fd||{})});
+async function chatSend(){const t=$('chatTxt').value.trim();if((!t&&!chatFileData)||!chatMe)return;$('chatTxt').value='';$('chatMen').hidden=true;const men=chatMentions(t);const at=Date.now(),fd=chatFileData;chatFileData=null;$('chatAtt').textContent='';
+  await setDoc(doc(db,'chat',at+'_'+Math.random().toString(36).slice(2,6)),{em:chatMe,name:chatName(chatMe),photo:(auth.currentUser&&auth.currentUser.photoURL)||'',text:t.slice(0,4000),at,mentions:men,...(fd||{})});
+  for(const x of men)try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'📣 '+chatName(chatMe)+' תייג את '+chatName(x),message:t.slice(0,200),priority:4,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}
   try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(chatMe),message:(t||'📎 '+(fd&&fd.fname||'קובץ')).slice(0,200),click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}}
 $('chatSend').addEventListener('click',chatSend);$('chatTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}});
 window.addEventListener('hashchange',()=>{if(location.hash==='#chat'){chatRender();chatMarkRead()}});
@@ -1364,8 +1446,8 @@ onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   const em=(u.email||'').toLowerCase();let usr={admins:[],team:[]};try{const d=await getDoc(doc(db,'settings','users'));if(d.exists())usr={admins:[],team:[],...d.data()}}catch(_){}
-  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;window.__kisMembers=[...new Set([...BASE_ADMINS,...(usr.admins||[]),...(usr.team||[])])];try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
-  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],...d.data()}:{admins:[],team:[]};usrRender()},()=>{}));
+  const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;window.__kisNames={...CHAT_NAMES,...(usr.names||{})};window.__kisMembers=[...new Set([...BASE_ADMINS,...(usr.admins||[]),...(usr.team||[])])];try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
+  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],names:{},...d.data()}:{admins:[],team:[],names:{}};window.__kisNames={...CHAT_NAMES,...(usrDoc.names||{})};usrRender();try{chatRender()}catch(_){}},()=>{}));
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'audQueue'),q=>{audItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));audRender();if(drvLive()&&audItems.some(i=>i.status==='pending'))audRun()}));
@@ -1373,10 +1455,11 @@ onAuthStateChanged(auth,async u=>{
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
   unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));missItems.forEach(m=>m.done=!!(m.found||m.uploaded));ravRender();bellRender()}));
+  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','nextSeries'),d=>{nxDoc=d.exists()?d.data():null;bellRender()},()=>{}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
   if(ytLive())ytPlaylists().then(ytRender).catch(()=>{});
   unsub.push(onSnapshot(collection(db,'lessons'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));
-    for(const r of rows){const f=FIX[r.id];if(f&&Object.keys(f).some(k=>r[k]!==f[k])){Object.assign(r,f);if(isAdmin)setDoc(doc(db,'lessons',r.id),f,{merge:true}).catch(()=>{})}}loaded=true;$('msg').innerHTML='';render();bellRender();if(snap.empty&&!pendingYT)showImport();showYT()},
+    for(const r of rows){const f=FIX[r.id];if(f&&Object.keys(f).some(k=>r[k]!==f[k])){Object.assign(r,f);if(isAdmin)setDoc(doc(db,'lessons',r.id),f,{merge:true}).catch(()=>{})}}loaded=true;$('msg').innerHTML='';render();bellRender();if(location.hash==='#kol')kolRender();if(snap.empty&&!pendingYT)showImport();showYT()},
     ()=>{loaded=true;rows=[];$('msg').innerHTML='<p class="note warn">אין לחשבון הזה הרשאה ללוח. <button class="btn ghost" id="outBtn">התנתק</button></p>';$('outBtn')?.addEventListener('click',()=>signOut(auth));render()}));
   unsub.push(onSnapshot(doc(db,'settings','brand'),s=>{const v=s.exists()?String((s.data()||{}).logoUrl||''):'';
     if(v.startsWith('https://')){const img=new Image();img.alt='כיסופים';img.src=v;const l=$('logo');l.textContent='';l.appendChild(img)}},()=>{}));
