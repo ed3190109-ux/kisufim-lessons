@@ -219,6 +219,7 @@ textarea{min-height:90px;resize:vertical}
     <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
       <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
       <div class="acts"><button class="btn" id="spRun">העלה הכל</button><button class="btn ghost" id="audRunBtn">חלץ אודיו מהסרטונים</button><span class="small" id="audState"></span></div>
+      <div class="acts"><button class="btn ghost" id="spFixNotes">🔗 עדכן קישורים בפרקים</button></div>
       <div id="audList"></div>
       <div id="spList"></div>
     </details>
@@ -1638,7 +1639,20 @@ async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי C
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+heTxt(e.message)}));
 $('spRun').addEventListener('click',spRun);
-window.__kisSp={run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
+/* החלפת בלוק קישורים ישן בהערות של פרקים קיימים ב-Captivate – לפי ברירת המחדל של יוטיוב */
+const OLD_NOTES=/(?:<p>\s*-{6,}\s*<\/p>\s*(?:<p>\s*(?:<br\s*\/?>)?\s*<\/p>\s*)*)?<p>\s*להצטרפות לקבוצת הוואטסאפ:[\s\S]*?k6646201@[^<]*<\/p>/;
+const isOldNotes=h=>/EAmsIZ|nedar\.im/.test(h||'')&&!/tiktok\.com/.test(h||'');
+async function capEpisodes(tok){const j=await (await fetch(CAP+'/shows/'+CAP_SHOW+'/episodes',{headers:{Authorization:'Bearer '+tok}})).json();return j.episodes||[]}
+async function capFixOne(id,tok,dry){const g=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;const h=ep.shownotes||'';
+  if(!isOldNotes(h))return {id,skip:true};const nh=OLD_NOTES.test(h)?h.replace(OLD_NOTES,notesHtml()):h+notesHtml();if(dry)return {id,title:ep.title,before:h.slice(-300),after:nh.slice(-300)};
+  const f=new FormData();const keep=['shows_id','title','itunes_title','media_id','date','status','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','donation_link','donation_text','link'];
+  for(const k of keep)if(ep[k]!=null&&ep[k]!=='')f.append(k,ep[k]);if(!f.has('shows_id'))f.append('shows_id',CAP_SHOW);f.append('shownotes',nh);
+  const r=await fetch(CAP+'/episodes/'+id,{method:'PUT',headers:{Authorization:'Bearer '+tok},body:f});const j=await r.json().catch(()=>({}));
+  const chk=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();const ok=/tiktok\.com/.test((chk.episode||chk).shownotes||'');return {id,title:ep.title,ok,status:r.status,err:ok?'':JSON.stringify(j).slice(0,200)}}
+async function capFixNotes(filter,dry){if(!capCfg)throw new Error('חסרים פרטי Captivate');const tok=await capToken();const eps=(await capEpisodes(tok)).filter(e=>!filter||filter(e));const out=[];for(const e of eps)out.push(await capFixOne(e.id,tok,dry));return out}
+if($('spFixNotes'))$('spFixNotes').addEventListener('click',async()=>{try{const tok=await capToken();const eps=await capEpisodes(tok);const bad=[];for(const e of eps){const g=await (await fetch(CAP+'/episodes/'+e.id,{headers:{Authorization:'Bearer '+tok}})).json();if(isOldNotes((g.episode||g).shownotes))bad.push(e)}
+  if(!bad.length){alert('✅ בכל הפרקים הקישורים כבר מעודכנים');return}if(!confirm('לעדכן את בלוק הקישורים ב-'+bad.length+' פרקים לפי ברירת המחדל של יוטיוב?'))return;let ok=0;for(const e of bad){const r=await capFixOne(e.id,tok);if(r.ok)ok++}alert('✅ עודכנו '+ok+' מתוך '+bad.length)}catch(err){alert('נכשל: '+heTxt(err.message||err))}});
+window.__kisSp={fixNotes:capFixNotes,run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,async u=>{
   unsub.forEach(f=>f());unsub=[];
