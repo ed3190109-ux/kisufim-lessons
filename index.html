@@ -444,17 +444,27 @@ const CK_YT=[['ytCover','עטיפה ליוטיוב'],['desc','כותרת ותי�
 const CK_SP=[['spCover','עטיפה ריבועית'],['captivate','הועלה ל-Captivate']];
 const ALLCK=[...CK_YT,...CK_SP];
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','מוצ"ש'];
+/* בלוק הקישורים = בדיוק ברירת המחדל של יוטיוב (Studio ← הגדרות ← ברירות מחדל להעלאות). משנים כאן בלבד */
 const LINKS=`להצטרפות לקבוצת הוואטסאפ:
-https://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2
+https://chat.whatsapp.com/CsJVVGrKvIBAslzrdE0yNE?s=cl&p=a&iam=2
 
-לשותפות בהפצת שיעורי הרב שליט"א:
-https://nedar.im/DrRg
+להצטרפות לקבלת הגיליון השבועי 'קרוב השם' במייל:
+https://lp.vp4.me/khna
+
+ספוטיפיי:
+https://open.spotify.com/show/4Pg193G2e1G7CWjan0jvwT?si=b52c59b2baaa41bf
+
+טיקטוק:
+https://www.tiktok.com/@rabbidavidgvirtzm
 
 לשמיעת שיעורים וקבלת עדכונים:
 02-664-6201
 
-לקבלת גיליון 'קרוב השם' למייל מידי שבוע ניתן לבקש במייל:
+לפניות ושאלות:
 k6646201@gmail.com`;
+const DEF_BLOCK='------------------\n'+LINKS;
+/* מחליף כל בלוק קישורים ישן (מ"להצטרפות לקבוצת הוואטסאפ" עד המייל) בבלוק של ברירת המחדל; אם אין בלוק – מוסיף בסוף */
+const fixLinks=d=>{d=String(d||'').replace(/\r/g,'').trim();const re=/(?:-{6,}\s*\n\s*)?להצטרפות לקבוצת הוואטסאפ:[\s\S]*?k6646201@gmail\.com/;if(re.test(d))return d.replace(re,DEF_BLOCK);return (d?d+'\n\n\n\n':'')+DEF_BLOCK};
 const ORD=['','ראשון','שני','שלישי','רביעי','חמישי','שישי','שביעי','שמיני','תשיעי','עשירי','אחד עשר','שנים עשר','שלושה עשר','ארבעה עשר','חמישה עשר','שישה עשר','שבעה עשר','שמונה עשר','תשעה עשר','עשרים'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -703,7 +713,7 @@ addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.da
 
 /* ===== Spotify (Captivate) auto-upload ===== */
 const CAP_SHOW='81d60823-52fa-4432-96b4-512d798912a9',CAP='https://api.captivate.fm';
-const NOTES=['------------------','','להצטרפות לקבוצת הוואטסאפ:','https://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2','','לשותפות בהפצת שיעורי הרב שליט"א:','https://nedar.im/DrRg','','להצטרפות לקבלת הגיליון השבועי \'קרוב השם\' במייל:','https://lp.vp4.me/khna','','לשמיעת שיעורים וקבלת עדכונים:','02-664-6201','','לפניות ושאלות:','k6646201@gmail.com'];
+const NOTES=DEF_BLOCK.split('\n');
 const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</p>').join('');
 let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false,spStopId=null,spAbort=null;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
@@ -780,7 +790,7 @@ $('libConn').addEventListener('click',()=>drvConnect(true).catch(err=>alert(heTx
 
 /* ===== YouTube upload from Drive ===== */
 const YT_TAGS=['רב','דוד','גבירצמן','חסידות','נשמה','התחדשות','רבי','נחמן','מברסלב','רבי נחמן מברסלב','צדיקים','יהדות','הרב','כיסופים','ברסלב','צדיק','אומן','שמחה','נפש'];
-const YT_LINKS='------------------\nלהצטרפות לקבוצת הוואטסאפ:\nhttps://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2\n\nלשותפות בהפצת שיעורי הרב שליט"א:\nhttps://nedar.im/DrRg\n\nלשמיעת שיעורים וקבלת עדכונים:\n02-664-6201\n\nלקבלת גיליון \'קרוב השם\' למייל מידי שבוע ניתן לבקש במייל:\nk6646201@gmail.com';
+const YT_LINKS=DEF_BLOCK;
 let ytItems=[],ytBusy=false,ytPls=null,ytProg={},ytAbort=null,ytStopId=null,ytThumbs={};
 function ytState(){const ok=drvLive()&&ytLive();if($('ytConn'))$('ytConn').hidden=ok;if($('ytState'))$('ytState').textContent=ok?'':(drvLive()?'✅ דרייב מחובר':'⬜ דרייב לא מחובר')+' · '+(ytLive()?'✅ יוטיוב: '+ytChan:'⬜ יוטיוב לא מחובר')+' – לחץ "חבר את הדרייב + יוטיוב"'}
 async function ytPlaylists(){if(ytPls)return ytPls;let out=[],tok='';do{const r=await yapi('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50'+(tok?'&pageToken='+tok:''));const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat((j.items||[]).map(p=>[p.id,p.snippet.title]));tok=j.nextPageToken||''}while(tok);return ytPls=out.sort((a,b)=>a[1].localeCompare(b[1],'he'))}
@@ -815,7 +825,7 @@ async function ytUploadOne(it,file){
   let size=file?file.size:+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
   let url=it.uploadUrl,off=0;
   if(url){const r=await yapi(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(r.status===308){const rg=r.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(r.ok){const j=await r.json();return ytFinish(it,j.id,upd)}else url=''}
-  if(!url){let desc=(it.desc||'').trim();if(!desc.includes('nedar.im'))desc=(desc?desc+'\n\n\n\n':'')+YT_LINKS;
+  if(!url){let desc=fixLinks(it.desc);
     const meta={snippet:{title:it.title.slice(0,100),description:desc,tags:YT_TAGS,categoryId:'27',defaultLanguage:'he',defaultAudioLanguage:'he'},status:{privacyStatus:'private',selfDeclaredMadeForKids:false,license:'youtube',embeddable:true,publicStatsViewable:true,...(it.publishAt&&new Date(it.publishAt)>new Date()?{publishAt:it.publishAt}:{})}};
     const r=await yapi('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Length':String(size),'X-Upload-Content-Type':'video/*'},body:JSON.stringify(meta)});
     if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error('יוטיוב סירב: '+(j?.error?.message||r.status))}
