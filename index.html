@@ -524,10 +524,13 @@ const THEMES=[
  [/ראש חודש/,'🌙','#e7ecfb','#26357a','#5b74d6'],
 ];
 const theme=t=>THEMES.find(([re])=>re.test(t))||null;
-const tag=(cls,t)=>{const x=theme(t);return `<span class="holp">${x?x[1]+' ':'📌 '}${esc(t)}</span>`};
+const tag=(cls,t)=>{const x=/הכנה/.test(t)?null:theme(t);return `<span class="holp">${x?x[1]+' ':'📌 '}${esc(t)}</span>`};
 const specialOn=d=>{if(!HP)return[];const h=hp(d);return SPECIAL.filter(([m,a,b])=>h.m===m&&h.d>=a&&h.d<=b)};
-function wkHol(s){const n=[];for(let i=0;i<7;i++){const d=add(s,i),h=holiday(iso(d));if(h)n.push(h[1].split(/ – /)[0]);for(const sp of specialOn(add(d,1)))if(!/הכנה|אחרי החגים/.test(sp[3]))n.push(sp[3].split(/ – /)[0])}
-  return [...new Set(n)].filter((x,i,a)=>!a.some(y=>y!==x&&y.includes(x)))}
+const HDAYS={'Tishri 18':'הילולת רבינו','Heshvan 11':'הילולת רחל אמנו','Kislev 19':'י"ט כסלו','Tevet 10':'הילולת רבי נתן','Shevat 15':'ט"ו בשבט','Tamuz 15':'הילולת אור החיים','Av 5':'הילולת האריז"ל','Elul 1':'ראש חודש אלול','Nisan 1':'ראש חודש ניסן','Iyar 14':'פסח שני'};
+function dayHol(d){const h=holiday(iso(d));if(h&&!/לפני|ערב/.test(h[1]))return h[1].split(/ – /)[0];if(!HP)return '';const e=hp(add(d,1));
+  if(HDAYS[e.m+' '+e.d])return HDAYS[e.m+' '+e.d];if(e.m==='Tishri'&&e.d>=15&&e.d<=21)return 'סוכות';if(e.m==='Nisan'&&e.d>=15&&e.d<=21)return 'פסח';
+  if((e.m==='Tamuz'&&e.d>=17)||(e.m==='Av'&&e.d<9))return 'בין המצרים';return ''}
+function wkHol(s){const n=[];for(let i=0;i<7;i++){const x=dayHol(add(s,i));if(x)n.push(x)}return [...new Set(n)]}
 const wkHolTxt=s=>wkHol(s).map(x=>{const t=theme(x);return (t?t[1]+' ':'')+x}).join(' · ');
 function renderSpecial(){
   if($('special'))$('special').innerHTML='';return;
@@ -557,7 +560,7 @@ function slotHtml(r){
   const tt=theme(hol?hol[1]:(specialOn(d)[0]||[])[3]||'');
   return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
-  ${hol?tag(hol[0],hol[1]):''}${!hol?specialOn(d).map(sp=>tag('info',sp[3])).join(' '):''}
+  ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
   ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
@@ -573,9 +576,9 @@ function render(){
   if(weeks.size){const ks=[...weeks.keys()].sort();for(let w=pd(ks[0]);iso(w)<=ks[ks.length-1];w=add(w,7))if(!weeks.has(iso(w)))weeks.set(iso(w),[]);}
   const wsorted=new Map([...weeks].sort((a,b)=>a[0]<b[0]?-1:1));weeks.clear();wsorted.forEach((v,k)=>weeks.set(k,v));
   const tIso=iso(today);
-  const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),sp=(specialOn(d)[0]||[]);
+  const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),dh=dayHol(d);
     if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
-    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(hol?hol[1]:sp[3]||'');return x?`<span title="${esc(hol?hol[1]:sp[3])}">${x[1]}</span>`:''})()}<span class="dash">—</span></div></div>`}).join('');
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}<span class="dash">—</span></div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b>${wkHolTxt(s)?` <span class="holp">${esc(wkHolTxt(s))}</span>`:''}<br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div>${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}</div>${dayRows(s,rs)}</div>`}).join('');
