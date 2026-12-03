@@ -271,6 +271,10 @@ textarea{min-height:90px;resize:vertical}
   </section>
   <section id="vChat" class="gen" hidden>
     <h2>צ'אט הצוות</h2>
+    <details class="ytc" id="myNtfy"><summary>🔔 התראות לטלפון – רק שלך</summary>
+      <p class="small">כל אחד מקבל רק את ההתראות שלו: הודעות בצ'אט, תיוג @ ותזכורות. באפליקציית <b>ntfy</b>: לוחצים <b>+</b>, מדביקים את השם הזה ולוחצים <b>Subscribe</b>. את המינוי הישן (kisufim-eca8c63c11) – מי שלא מנהל יכול למחוק.</p>
+      <div class="acts"><input id="myNtfyTop" type="text" readonly style="flex:1;min-width:180px;direction:ltr"><button class="btn" id="myNtfyCopy">📋 העתק</button></div>
+    </details>
     <div id="chatList" class="chatlist"></div>
     <div id="chatAtt" class="small"></div>
     <div id="chatMen" class="menbox" hidden></div>
@@ -670,7 +674,7 @@ const NOTES=['------------------','','להצטרפות לקבוצת הוואטס
 const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</p>').join('');
 let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false,spStopId=null,spAbort=null;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
-function spState(){$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
+function spState(){const dOk=!!(drvTok&&drvExp>Date.now());['drvBtn','libConn','nxConn','dzConn'].forEach(k=>{if($(k))$(k).hidden=dOk});$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
 function spRender(){const R=it=>`<div class="note swp" data-sid="${it.id}" style="text-align:start;padding:8px;border-bottom:1px solid var(--line)"><button class="swx" data-shide="${it.id}" title="להסיר מהרשימה">✕</button><b>${esc(it.title)}</b><br><small>${{pending:'⏳ ממתין',paused:'⏸️ נעצר',working:'🔄 מעלה…',draft:'📝 עלה כטיוטה – מחכה לתמונה ופרסום',done:'✅ פורסם',error:'❌ שגיאה'}[it.status]||esc(it.status)}${it.err?' – '+esc(heTxt(it.err)):''}</small>${it.status==='working'||it.status==='pending'?`<div class="acts"><button class="btn ghost" data-sstop="${it.id}">⏸️ עצור</button></div>`:''}${it.status==='paused'?`<div class="acts"><button class="btn ghost" data-sgo="${it.id}">▶️ המשך</button></div>`:''}</div>`;const A=spItems.filter(i=>!i.hidden&&!['done','draft'].includes(i.status)),D=spItems.filter(i=>!i.hidden&&['done','draft'].includes(i.status));$('spList').innerHTML=A.map(R).join('')+(D.length?`<details><summary class="small">✅ עלו כבר (${D.length})</summary>${D.map(R).join('')}<p class="small">↔ מחליקים שורה הצידה (או ✕) כדי להוריד אותה מהרשימה.</p></details>`:'');qCntUpd();spState()}
 async function drvConnect(withYt){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive');
   if(withYt){p.addScope('https://www.googleapis.com/auth/youtube.upload');p.addScope('https://www.googleapis.com/auth/youtube')}
@@ -745,7 +749,7 @@ $('libConn').addEventListener('click',()=>drvConnect(true).catch(err=>alert(heTx
 const YT_TAGS=['רב','דוד','גבירצמן','חסידות','נשמה','התחדשות','רבי','נחמן','מברסלב','רבי נחמן מברסלב','צדיקים','יהדות','הרב','כיסופים','ברסלב','צדיק','אומן','שמחה','נפש'];
 const YT_LINKS='------------------\nלהצטרפות לקבוצת הוואטסאפ:\nhttps://chat.whatsapp.com/EAmsIZ4PTNb69fnyLNze6R?s=sw&p=a&mlu=4&amv=2\n\nלשותפות בהפצת שיעורי הרב שליט"א:\nhttps://nedar.im/DrRg\n\nלשמיעת שיעורים וקבלת עדכונים:\n02-664-6201\n\nלקבלת גיליון \'קרוב השם\' למייל מידי שבוע ניתן לבקש במייל:\nk6646201@gmail.com';
 let ytItems=[],ytBusy=false,ytPls=null,ytProg={},ytAbort=null,ytStopId=null,ytThumbs={};
-function ytState(){if($('ytState'))$('ytState').textContent=(drvLive()?'✅ דרייב מחובר':'⬜ דרייב לא מחובר')+' · '+(ytLive()?'✅ יוטיוב: '+ytChan:'⬜ יוטיוב לא מחובר')+(drvLive()&&ytLive()?'':' – לחץ "חבר את הדרייב + יוטיוב"')}
+function ytState(){const ok=drvLive()&&ytLive();if($('ytConn'))$('ytConn').hidden=ok;if($('ytState'))$('ytState').textContent=ok?'':(drvLive()?'✅ דרייב מחובר':'⬜ דרייב לא מחובר')+' · '+(ytLive()?'✅ יוטיוב: '+ytChan:'⬜ יוטיוב לא מחובר')+' – לחץ "חבר את הדרייב + יוטיוב"'}
 async function ytPlaylists(){if(ytPls)return ytPls;let out=[],tok='';do{const r=await yapi('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50'+(tok?'&pageToken='+tok:''));const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat((j.items||[]).map(p=>[p.id,p.snippet.title]));tok=j.nextPageToken||''}while(tok);return ytPls=out.sort((a,b)=>a[1].localeCompare(b[1],'he'))}
 const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה'};
 const toLocal=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
@@ -1322,6 +1326,8 @@ $('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim()
 
 /* ===== צ'אט הצוות ===== */
 const CHAT_NAMES={'ed3190109@gmail.com':'אלעזר','davidgav2@gmail.com':'הרב דוד גבירצמן','aba8485598@gmail.com':'אברהם למברגר'};
+const ntfyTop=em=>'kisufim-eca8c63c11-'+[...String(em).toLowerCase()].reduce((h,c)=>(h*33+c.charCodeAt(0))>>>0,5381).toString(36);
+const ntfyTo=(em,o)=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({...o,topic:ntfyTop(em)})}).catch(()=>{});
 let chatMsgs=[],chatUnsub=null,chatMe='',chatSeen=+(localStorage.getItem('kisChatSeen')||0);
 const chatName=em=>(window.__kisNames||{})[em]||CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
 const chatOthers=em=>(window.__kisMembers||Object.keys(CHAT_NAMES)).filter(x=>x!==em);
@@ -1331,7 +1337,7 @@ function chatMarkRead(){if(location.hash!=='#chat'||!chatMe||document.hidden)ret
 function chatRemind(){if(!chatMe)return;const now=Date.now();
   for(const m of chatMsgs){if(!m.at||now-m.at<864e5||now-m.at>7*864e5)continue;const rb=m.readBy||{},rm=m.remind||{};
     for(const x of chatOthers(m.em)){if(rb[x]||rm[x])continue;
-      fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(x)+' – מחכה לך הודעה בצ\'אט',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})}).catch(()=>{});
+      ntfyTo(x,{title:'💬 '+chatName(x)+' – מחכה לך הודעה בצ\'אט',message:`שלום ${chatName(x)},\n${chatName(m.em)} כתב לך בצ'אט של כיסופים ועוד לא ראית:\n\n"${(m.text||'📎 '+(m.fname||'קובץ')).slice(0,160)}"\n\nלפתיחה: https://ed3190109-ux.github.io/kisufim-lessons/#chat`,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'});
       setDoc(doc(db,'chat',m._id),{remind:{[x]:now}},{merge:true}).catch(()=>{})}}}
 function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<60;
   L.innerHTML=chatMsgs.length?chatMsgs.map(m=>{const nm=((window.__kisNames||{})[m.em])||m.name||chatName(m.em),me=m.em===chatMe;const av=m.photo?`<img class="cav" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="cav">${esc(nm.replace(/^הרב\s*/,'').slice(0,1))}</span>`;
@@ -1340,7 +1346,7 @@ function chatRender(){const L=$('chatList');if(!L)return;const atEnd=L.scrollHei
   if(atEnd||location.hash==='#chat')L.scrollTop=L.scrollHeight;
   const unread=chatMsgs.filter(m=>m.at>chatSeen&&m.em!==chatMe).length;$('chatBadge').hidden=!unread||location.hash==='#chat';$('chatBadge').textContent=unread;
   if(location.hash==='#chat'&&chatMsgs.length){chatSeen=Math.max(chatSeen,...chatMsgs.map(m=>m.at||0));try{localStorage.setItem('kisChatSeen',chatSeen)}catch(_){}}}
-function chatStart(em){chatMe=em;if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender();chatMarkRead();chatRemind();try{bellRender()}catch(_){}},()=>{})}
+function chatStart(em){chatMe=em;if($('myNtfyTop'))$('myNtfyTop').value=ntfyTop(em);if(chatUnsub)chatUnsub();chatUnsub=onSnapshot(collection(db,'chat'),q=>{chatMsgs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.at||0)-(b.at||0)).slice(-300);chatRender();chatMarkRead();chatRemind();try{bellRender()}catch(_){}},()=>{})}
 setInterval(()=>{chatRemind()},36e5);document.addEventListener('visibilitychange',()=>chatMarkRead());
 let chatFileData=null;
 /* ===== תיוג @ בצ'אט ===== */
@@ -1364,9 +1370,11 @@ $('chatClip').addEventListener('click',()=>{$('chatFile').value='';$('chatFile')
 document.addEventListener('click',e=>{const i=e.target.closest('#chatList img[data-open]');if(i){const w=window.open();if(w)w.document.write('<img src="'+i.src+'" style="max-width:100%">')}});
 async function chatSend(){const t=$('chatTxt').value.trim();if((!t&&!chatFileData)||!chatMe)return;$('chatTxt').value='';$('chatMen').hidden=true;const men=chatMentions(t);const at=Date.now(),fd=chatFileData;chatFileData=null;$('chatAtt').textContent='';
   await setDoc(doc(db,'chat',at+'_'+Math.random().toString(36).slice(2,6)),{em:chatMe,name:chatName(chatMe),photo:(auth.currentUser&&auth.currentUser.photoURL)||'',text:t.slice(0,4000),at,mentions:men,...(fd||{})});
-  for(const x of men)try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'📣 '+chatName(chatMe)+' תייג את '+chatName(x),message:t.slice(0,200),priority:4,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}
-  try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'kisufim-eca8c63c11',title:'💬 '+chatName(chatMe),message:(t||'📎 '+(fd&&fd.fname||'קובץ')).slice(0,200),click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'})})}catch(_){}}
-$('chatSend').addEventListener('click',chatSend);$('chatTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}});
+  for(const x of men)if(x!==chatMe)ntfyTo(x,{title:'📣 '+chatName(chatMe)+' תייג אותך',message:t.slice(0,200),priority:4,click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'});
+  for(const x of chatOthers(chatMe))if(!men.includes(x))ntfyTo(x,{title:'💬 '+chatName(chatMe),message:(t||'📎 '+(fd&&fd.fname||'קובץ')).slice(0,200),click:'https://ed3190109-ux.github.io/kisufim-lessons/#chat'});}
+$('myNtfyCopy').addEventListener('click',()=>{const v=$('myNtfyTop').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>$('myNtfyCopy').textContent='✅ הועתק').catch(()=>{$('myNtfyTop').select()})});
+$('chatSend').addEventListener('click',chatSend);
+setInterval(()=>{try{spState();ytState()}catch(_){}},60000);$('chatTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}});
 window.addEventListener('hashchange',()=>{if(location.hash==='#chat'){chatRender();chatMarkRead()}});
 window.__chatStart=chatStart;
 
