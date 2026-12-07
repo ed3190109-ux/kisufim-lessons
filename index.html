@@ -746,7 +746,7 @@ for(const[r,h]of T)if(r.test(L))return h;
 if(/^\d{3}$/.test(m.trim()))return 'השרת החזיר שגיאה (קוד '+m.trim()+'). מנסים שוב.';
 return 'שגיאה: '+m}
 /* ===== חיבור פעם אחת: חידוש שקט של החיבור לגוגל (דרייב + יוטיוב) בלי לבחור חשבון שוב ===== */
-function drvSave(){try{const v=JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk});sessionStorage.setItem('kisDrv',v);localStorage.setItem('kisDrv',v)}catch(_){}}
+function drvSave(){remoteTok();try{const v=JSON.stringify({tok:drvTok,exp:drvExp,yt:ytOk});sessionStorage.setItem('kisDrv',v);localStorage.setItem('kisDrv',v)}catch(_){}}
 try{if(!drvLive()){const t=JSON.parse(localStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp;ytOk=!!t.yt}}}catch(_){}
 function silentTok(scope,hint){return loadGis().then(()=>new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:YT_CLIENT,scope,hint,prompt:'',callback:r=>r.error?no(new Error(r.error)):ok(r),error_callback:e=>no(new Error(e.type||'popup'))});c.requestAccessToken({prompt:'',hint})}))}
 let drvRef=null,ytRef=null;
@@ -1339,22 +1339,41 @@ async function sichShow(){if(!drvLive()){SL().innerHTML='<p class="empty">קוד
 const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
 function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
   const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
-  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length,nAud=c.aud||0;SH().innerHTML=(nAll?`<div class="acts">${nAud?`<button class="btn" data-saud>🎧 העלה ופרסם – רק מה שיש אודיו (${nAud})</button>`:''}<button class="btn ghost" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length,nAud=c.aud||0;SH().innerHTML=(nAll?`<div class="acts">${nAud?`<button class="btn" data-saud>🎧 העלה ופרסם – רק מה שיש אודיו (${nAud})</button><button class="btn" data-sremote>🖥️ הפעל במחשב</button>`:''}<button class="btn ghost" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
   const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
   SL().innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
     const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
     const fn=r.sp?r.sp.title:(r.aud||r.vid)?.name||'';
     return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${r.yt&&r.st!=='sp'?'▶️ ביוטיוב · ':''}${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
+
+// ===== הפעלה מרחוק: לוחצים בטלפון, רץ במחשב (המחשב מסומן kisRunner) =====
+const isRunner=()=>{try{return localStorage.getItem('kisRunner')==='1'}catch(_){return false}};
+let remoteOn=false,remoteBusy=false;
+async function remoteSend(){if(!drvLive()){alert('קודם "חבר את הדרייב"');return}
+  if(!confirm('להפעיל במחשב: העלאה ופרסום לספוטיפיי של כל השיחות שיש להן אודיו?\nההעלאה רצה על האינטרנט של המחשב. כדאי להשאיר את האפליקציה פתוחה כאן – כך החיבור לדרייב מתחדש למחשב.'))return;
+  remoteOn=true;await setDoc(doc(db,'settings','remoteRun'),{cmd:'sichAud',status:'sent',tok:drvTok,exp:drvExp,at:Date.now(),by:auth.currentUser?.email||'',msg:''});alert('✅ נשלח למחשב. תקבל התראה כשיסתיים.')}
+function remoteTok(){if(remoteOn&&drvTok)setDoc(doc(db,'settings','remoteRun'),{tok:drvTok,exp:drvExp},{merge:true}).catch(()=>{})}
+async function remoteGot(r){if(!r)return;if(!isRunner()){if(r.status==='done'||r.status==='error')remoteOn=false;return}
+  if(r.tok&&r.exp>Date.now()&&(!drvLive()||r.exp>drvExp)){drvTok=r.tok;drvExp=r.exp;try{spState();ytState()}catch(_){}}
+  if(r.status!=='sent'||remoteBusy)return;remoteBusy=true;const R=doc(db,'settings','remoteRun');
+  try{await setDoc(R,{status:'running',msg:'🔄 רץ במחשב'},{merge:true});sichFiles=null;await sichShow();
+    const before=new Set(spItems.filter(i=>i.status==='done').map(i=>i.id));await sichAll(true,true);
+    await new Promise(ok=>{const t=setInterval(()=>{if(!spBusy&&!spItems.some(i=>i.pub&&['pending','working'].includes(i.status))){clearInterval(t);ok()}},5000)});
+    const done=spItems.filter(i=>i.pub&&i.status==='done'&&!before.has(i.id)).length,bad=spItems.filter(i=>i.pub&&i.status==='error').length;
+    const m=`✅ עלו ופורסמו בספוטיפיי ${done} שיחות`+(bad?` · ❌ ${bad} נכשלו (לחץ שוב "הפעל במחשב" לנסות שוב)`:'');
+    await setDoc(R,{status:'done',msg:m,tok:'',exp:0},{merge:true});if(r.by)ntfyTo(r.by,{title:'כיסופים: ספוטיפיי',message:m})}
+  catch(e){const m='❌ נעצר במחשב: '+heTxt(e.message||e);await setDoc(R,{status:'error',msg:m,tok:'',exp:0},{merge:true});if(r.by)ntfyTo(r.by,{title:'כיסופים: ספוטיפיי',message:m})}
+  finally{remoteBusy=false}}
 let sichAttach=null;
-async function sichAll(onlyAud){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
+async function sichAll(onlyAud,auto){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
   const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
-  if(!confirm(`${onlyAud?'להעלות ולפרסם':'לחלץ ולהעלות'} לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
+  if(!auto&&!confirm(`${onlyAud?'להעלות ולפרסם':'לחלץ ולהעלות'} לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
   for(const x of T.filter(x=>x.t)){if(x.r.aud)await setDoc(doc(db,'spQueue','a_'+x.f.id.slice(0,20)),{n:Date.now(),title:x.t,audioId:x.f.id,fileName:cleanName(x.f.name),ext:(x.f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:'',pub:!!onlyAud});else await audAdd(x.f.id,x.t,x.f.name,'');x.r.st='q'}
   sichDraw();if(drvLive())audRun();spRun()}
 const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
   const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
   return `${t.trim()} | שיחות הר"ן שיחה ${hebN(r.n)}${r.p?' 0'+r.p:''} | הרב דוד גבירצמן`};
-document.addEventListener('click',async e=>{if(e.target.closest('[data-saud]')){sichAll(true);return}if(e.target.closest('[data-sall]')){sichAll();return}const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
+document.addEventListener('click',async e=>{if(e.target.closest('[data-saud]')){sichAll(true);return}if(e.target.closest('[data-sremote]')){remoteSend();return}if(e.target.closest('[data-sall]')){sichAll();return}const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
   const r=sichRows.find(q=>q.n+'.'+q.p===(x||at).dataset[x?'sx':'sat']);if(!r)return;
   if(at){sichAttach=r;document.getElementById('sichFile').value='';document.getElementById('sichFile').click();return}
   const f=r.aud||r.vid,t=sichTitle(r,f.name);if(!t)return;if(!confirm((r.aud?'להעלות לספוטיפיי:':'לחלץ אודיו ולהעלות לספוטיפיי:')+'\n\n'+t))return;
@@ -1682,6 +1701,7 @@ onAuthStateChanged(auth,async u=>{
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
   unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));missItems.forEach(m=>m.done=!!(m.found||m.uploaded));ravRender();bellRender()}));
+  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','remoteRun'),d=>remoteGot(d.exists()?d.data():null),()=>{}));
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','nextSeries'),d=>{nxDoc=d.exists()?d.data():null;bellRender()},()=>{}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
   if(ytLive())ytPlaylists().then(ytRender).catch(()=>{});
