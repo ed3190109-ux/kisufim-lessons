@@ -292,6 +292,8 @@ textarea{min-height:90px;resize:vertical}
     <h2>הגדרות</h2>
     <h3>מראה</h3>
     <div class="seg" id="themeSeg" role="group"><button data-th="light">☀️ יום</button><button data-th="dark">🌙 לילה</button><button data-th="auto">📱 לפי המכשיר</button></div>
+    <h3>דרייב כיסופים</h3>
+    <div class="acts"><a class="btn ghost" href="#kdrive">🔗 חיבור דרייב כיסופים</a></div>
     <h3>קישור לאפליקציה</h3>
     <div class="acts"><input id="siteUrl" type="text" readonly value="https://ed3190109-ux.github.io/kisufim-lessons/" style="flex:1;min-width:200px;direction:ltr"><button class="btn" id="siteCopy">📋 העתק</button></div>
     <p class="small" id="siteMsg"></p>
@@ -306,6 +308,27 @@ textarea{min-height:90px;resize:vertical}
       <div class="acts"><button class="btn" id="usrAdd">הוסף</button></div>
       <p class="small" id="usrMsg"></p>
     </div>
+  </section>
+  <section id="vKd" class="gen" hidden>
+    <h2>🔗 חיבור דרייב כיסופים</h2>
+    <p class="small">כאן מחברים את הדרייב של כיסופים (sh.kisofm@gmail.com) פעם אחת, והחיבור נשאר קבוע. הגישה היא <b>לדרייב בלבד</b>: בלי מיילים, בלי אנשי קשר ובלי שום דבר אחר בחשבון. אפשר לבטל אותה מתי שרוצים בהגדרות החשבון בגוגל.</p>
+    <div class="ytc" id="kdState"><p class="small">טוען…</p></div>
+    <div id="kdOwner" hidden>
+      <h3>לבעל החשבון</h3>
+      <p class="small">1. לוחצים על הכפתור. 2. בוחרים את sh.kisofm@gmail.com. 3. אם מופיע "Google hasn't verified this app": לוחצים <b>Advanced</b> ואז <b>Continue</b>. 4. מאשרים את הגישה לדרייב.</p>
+      <div class="acts"><button class="btn" id="kdGo">🔗 חבר את הדרייב של כיסופים</button></div>
+    </div>
+    <div id="kdAdmin" hidden>
+      <h3>שליחת קישור לבעל החשבון</h3>
+      <p class="small">הכפתור נותן ל-sh.kisofm גישה זמנית לאפליקציה ומעתיק קישור. שולחים לו את הקישור, והוא מתחבר מהבית. אחרי החיבור הגישה שלו לאפליקציה נמחקת לבד. המחשב צריך להיות דלוק באותו זמן.</p>
+      <div class="acts"><button class="btn ghost" id="kdLink">📨 הכן קישור והעתק</button></div>
+    </div>
+    <div id="kdRunner" hidden>
+      <h3>במחשב: מפתח סודי</h3>
+      <p class="small">פעם אחת: מעתיקים מ-Google Cloud את ה-Client secret של האפליקציה ומדביקים כאן. הוא נשמר רק במחשב הזה.</p>
+      <div class="acts"><input id="kdSec" type="password" placeholder="Client secret" style="flex:1;min-width:200px;direction:ltr" autocomplete="off"><button class="btn" id="kdSecSave">שמור</button></div>
+    </div>
+    <p class="small" id="kdMsg"></p>
   </section>
   <section id="vRav" class="gen" hidden>
     <h2>אזור הרב</h2>
@@ -676,7 +699,7 @@ $('vNew').addEventListener('click',async e=>{const b=e.target.closest('[data-cop
 gen();
 
 /* routing */
-const VIEWS={'#chat':['vChat','tChat'],'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tLibr'],'#yt':['vYt','tLibr'],'#kol':['vKol','tLibr'],'#next':['vNext','tBoard'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav']};
+const VIEWS={'#chat':['vChat','tChat'],'#set':['vSet','tSet'],'#new':['vNew','tNew'],'#sp':['vSp','tLibr'],'#yt':['vYt','tLibr'],'#kol':['vKol','tLibr'],'#next':['vNext','tBoard'],'#lib':['vLib','tLib'],'#rav':['vRav','tRav'],'#kdrive':['vKd','tSet']};
 function route(){const cur=VIEWS[location.hash]||['vBoard','tBoard'];document.body.classList.toggle('vrav',location.hash==='#rav');document.body.classList.toggle('vboard',!VIEWS[location.hash]);for(const [v,t] of [...Object.values(VIEWS),['vBoard','tBoard']]){$(v).hidden=v!==cur[0];$(t).classList.toggle('on',t===cur[1])}document.querySelectorAll('.lseg a').forEach(a=>a.classList.toggle('on',a.dataset.lt===location.hash));if(location.hash==='#kol'&&window.__kolRender)window.__kolRender();if(location.hash==='#next'&&window.__nxShow)window.__nxShow();if(location.hash==='#lib'&&window.__libOpen)window.__libOpen();if(location.hash==='#sp'&&window.__serShow&&!document.querySelector('#serCards .sercard'))window.__serShow()}
 addEventListener('hashchange',route);route();
 
@@ -1364,6 +1387,57 @@ async function remoteGot(r){if(!r)return;if(!isRunner()){if(r.status==='done'||r
     await setDoc(R,{status:'done',msg:m,tok:'',exp:0},{merge:true});if(r.by)ntfyTo(r.by,{title:'כיסופים: ספוטיפיי',message:m})}
   catch(e){const m='❌ נעצר במחשב: '+heTxt(e.message||e);await setDoc(R,{status:'error',msg:m,tok:'',exp:0},{merge:true});if(r.by)ntfyTo(r.by,{title:'כיסופים: ספוטיפיי',message:m})}
   finally{remoteBusy=false}}
+
+// ===== חיבור דרייב כיסופים: בעל החשבון מאשר גישה לדרייב בלבד (מכל מקום), המחשב (kisRunner) שומר חיבור קבוע =====
+const KD_EMAIL='sh.kisofm@gmail.com',KD_DOC=()=>doc(db,'settings','kisDrive');
+let kdData=null,kdBusy=false,kdAt='',kdExp=0;
+const kdSec=()=>{try{return localStorage.getItem('kisKdSecret')||''}catch(_){return ''}};
+const kdGB=b=>(b/1073741824).toFixed(b>1e11?0:1)+'GB';
+function kdView(){const me=(auth.currentUser?.email||'').toLowerCase(),d=kdData||{};
+  $('kdOwner').hidden=me!==KD_EMAIL;$('kdAdmin').hidden=me===KD_EMAIL;$('kdRunner').hidden=!isRunner();
+  const ago=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  let h;if(d.status==='ok')h=`<p>✅ <b>מחובר</b> לדרייב של ${esc(d.email||KD_EMAIL)}</p>`+(d.total?`<p class="small">פנוי: ${kdGB(d.total-d.used)} מתוך ${kdGB(d.total)}</p>`:'')+`<p class="small">נבדק לאחרונה במחשב: ${ago(d.checked||d.at)}</p>`;
+  else if(d.status==='code')h=`<p>⏳ האישור נשלח למחשב. מחכים שהמחשב יקלוט אותו (עד דקה). אם זה לא קורה – כנראה המחשב כבוי; נסו שוב כשהוא דלוק.</p>`;
+  else if(d.status==='error')h=`<p>❌ ${esc(d.msg||'החיבור נכשל')}</p>`;
+  else h=`<p>עדיין לא מחובר.</p>`;
+  $('kdState').innerHTML=h;if(isRunner())$('kdSec').placeholder=kdSec()?'✅ שמור (להחלפה – הדבק חדש)':'Client secret'}
+async function kdGot(d){kdData=d;try{kdView()}catch(_){}
+  if(!d||!isRunner()||kdBusy)return;
+  if(d.status==='code'&&d.code){kdBusy=true;try{await kdExchange(d)}finally{kdBusy=false}}
+  else if(d.status==='ok'&&Date.now()-(d.checked||0)>6*3600e3){kdBusy=true;try{await kdCheck()}catch(_){}finally{kdBusy=false}}}
+async function kdPost(body){const sec=kdSec();if(!sec)throw new Error('חסר במחשב המפתח הסודי (Client secret). מדביקים אותו בלשונית "חיבור דרייב כיסופים" במחשב.');
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:YT_CLIENT,client_secret:sec,...body})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error==='invalid_grant'?'האישור פג או כבר נוצל. מתחברים שוב.':(j.error_description||j.error||('שגיאה '+r.status)));return j}
+async function kdAbout(t){const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress),storageQuota',{headers:{Authorization:'Bearer '+t}});if(!r.ok)throw new Error('אין גישה לדרייב ('+r.status+')');return r.json()}
+async function kdExchange(d){const R=KD_DOC();
+  try{const j=await kdPost({code:d.code,grant_type:'authorization_code',redirect_uri:'postmessage'});
+    const a=await kdAbout(j.access_token),em=(a.user?.emailAddress||'').toLowerCase();
+    if(em!==KD_EMAIL)throw new Error('חובר חשבון אחר ('+em+'). צריך לבחור את '+KD_EMAIL+'.');
+    const rt=j.refresh_token||d.rt||localStorage.getItem('kisKdRt');if(!rt)throw new Error('גוגל לא נתן חיבור קבוע. מבטלים את הגישה בהגדרות החשבון בגוגל ומתחברים שוב.');
+    try{localStorage.setItem('kisKdRt',rt)}catch(_){}
+    kdAt=j.access_token;kdExp=Date.now()+(j.expires_in||3600)*1000-60e3;const q=a.storageQuota||{};
+    await setDoc(R,{status:'ok',code:'',rt,email:em,msg:'',total:+q.limit||0,used:+q.usage||0,at:Date.now(),checked:Date.now()},{merge:true});
+    if(d.temp)try{await usrSave(usrDoc.admins.filter(x=>x!==KD_EMAIL),usrDoc.team.filter(x=>x!==KD_EMAIL))}catch(_){}
+    if(d.by)ntfyTo(d.by,{title:'כיסופים: דרייב',message:'✅ הדרייב של כיסופים מחובר קבוע'})}
+  catch(e){const m=heTxt(e.message||e);await setDoc(R,{status:'error',code:'',msg:m,at:Date.now()},{merge:true});if(d.by)ntfyTo(d.by,{title:'כיסופים: דרייב',message:'❌ '+m})}}
+async function kdTok(){if(kdAt&&kdExp>Date.now())return kdAt;
+  const rt=(()=>{try{return localStorage.getItem('kisKdRt')}catch(_){return null}})()||kdData?.rt;if(!rt)throw new Error('הדרייב של כיסופים לא מחובר');
+  const j=await kdPost({refresh_token:rt,grant_type:'refresh_token'});kdAt=j.access_token;kdExp=Date.now()+(j.expires_in||3600)*1000-60e3;return kdAt}
+window.__kdTok=kdTok;
+async function kdCheck(){const R=KD_DOC();try{const a=await kdAbout(await kdTok()),q=a.storageQuota||{};await setDoc(R,{checked:Date.now(),total:+q.limit||0,used:+q.usage||0},{merge:true})}
+  catch(e){kdAt='';await setDoc(R,{status:'error',msg:'החיבור נותק: '+heTxt(e.message||e)+'. בעל החשבון צריך להתחבר שוב.',at:Date.now()},{merge:true})}}
+setInterval(()=>{if(isRunner()&&kdData?.status==='ok'&&!kdBusy)kdGot(kdData)},30*60e3);
+$('kdGo').addEventListener('click',async()=>{$('kdMsg').textContent='';try{await loadGis();
+  const code=await new Promise((ok,no)=>{const c=google.accounts.oauth2.initCodeClient({client_id:YT_CLIENT,scope:'https://www.googleapis.com/auth/drive',ux_mode:'popup',login_hint:KD_EMAIL,select_account:true,include_granted_scopes:false,callback:r=>r.error||!r.code?no(new Error(r.error||'בוטל')):ok(r.code),error_callback:e=>no(new Error(e.type==='popup_closed'?'החלון נסגר':(e.type||'בוטל')))});c.requestCode()});
+  await setDoc(KD_DOC(),{status:'code',code,msg:'',at:Date.now()},{merge:true});$('kdMsg').textContent='✅ נשלח. מחכים למחשב…'}
+  catch(e){$('kdMsg').textContent='❌ '+heTxt(e.message||e)}});
+$('kdLink').addEventListener('click',async()=>{try{
+  if(!usrDoc.admins.includes(KD_EMAIL)){const names={...(usrDoc.names||{}),[KD_EMAIL]:usrDoc.names?.[KD_EMAIL]||'כיסופים'};await usrSave([...usrDoc.admins,KD_EMAIL],usrDoc.team.filter(x=>x!==KD_EMAIL),names)}
+  await setDoc(KD_DOC(),{temp:true,by:auth.currentUser?.email||''},{merge:true});
+  const u='https://ed3190109-ux.github.io/kisufim-lessons/#kdrive';try{await navigator.clipboard.writeText(u);$('kdMsg').textContent='✅ הקישור הועתק. שלח אותו לבעל החשבון: '+u}catch(_){$('kdMsg').textContent='שלח לבעל החשבון את הקישור: '+u}}
+  catch(e){$('kdMsg').textContent='❌ '+heTxt(e.message||e)}});
+$('kdSecSave').addEventListener('click',()=>{const v=$('kdSec').value.trim();if(v.length<10){$('kdMsg').textContent='המפתח לא נראה תקין';return}try{localStorage.setItem('kisKdSecret',v)}catch(_){}$('kdSec').value='';$('kdMsg').textContent='✅ נשמר במחשב';kdView();if(kdData?.status==='code')kdGot(kdData)});
+addEventListener('hashchange',()=>{if(location.hash==='#kdrive')kdView()});
 let sichAttach=null;
 async function sichAll(onlyAud,auto){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
   const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
@@ -1701,6 +1775,7 @@ onAuthStateChanged(auth,async u=>{
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
   unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));missItems.forEach(m=>m.done=!!(m.found||m.uploaded));ravRender();bellRender()}));
+  if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','kisDrive'),d=>kdGot(d.exists()?d.data():null),()=>{}));
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','remoteRun'),d=>remoteGot(d.exists()?d.data():null),()=>{}));
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','nextSeries'),d=>{nxDoc=d.exists()?d.data():null;bellRender()},()=>{}));
   unsub.push(onSnapshot(collection(db,'notifications'),q=>{ntfMsgs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20);bellRender()},()=>{}));
