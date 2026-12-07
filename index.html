@@ -1396,7 +1396,8 @@ const kdGB=b=>(b/1073741824).toFixed(b>1e11?0:1)+'GB';
 function kdView(){const me=(auth.currentUser?.email||'').toLowerCase(),d=kdData||{};
   $('kdOwner').hidden=me!==KD_EMAIL;$('kdAdmin').hidden=me===KD_EMAIL;$('kdRunner').hidden=!isRunner();
   const ago=t=>t?new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  let h;if(d.status==='ok')h=`<p>✅ <b>מחובר</b> לדרייב של ${esc(d.email||KD_EMAIL)}</p>`+(d.total?`<p class="small">פנוי: ${kdGB(d.total-d.used)} מתוך ${kdGB(d.total)}</p>`:'')+`<p class="small">נבדק לאחרונה במחשב: ${ago(d.checked||d.at)}</p>`;
+  let h;if(!auth.currentUser){$('kdOwner').hidden=$('kdAdmin').hidden=true;$('kdState').innerHTML='<p>קודם נכנסים לאפליקציה עם חשבון Google.</p><div class="acts"><button class="btn" id="kdIn">כניסה עם Google</button></div>';$('kdIn').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('kdMsg').textContent='❌ '+heTxt(e.message||e));return}
+  if(d.status==='ok')h=`<p>✅ <b>מחובר</b> לדרייב של ${esc(d.email||KD_EMAIL)}</p>`+(d.total?`<p class="small">פנוי: ${kdGB(d.total-d.used)} מתוך ${kdGB(d.total)}</p>`:'')+`<p class="small">נבדק לאחרונה במחשב: ${ago(d.checked||d.at)}</p>`;
   else if(d.status==='code')h=`<p>⏳ האישור נשלח למחשב. מחכים שהמחשב יקלוט אותו (עד דקה). אם זה לא קורה – כנראה המחשב כבוי; נסו שוב כשהוא דלוק.</p>`;
   else if(d.status==='error')h=`<p>❌ ${esc(d.msg||'החיבור נכשל')}</p>`;
   else h=`<p>עדיין לא מחובר.</p>`;
@@ -1437,7 +1438,7 @@ $('kdLink').addEventListener('click',async()=>{try{
   const u='https://ed3190109-ux.github.io/kisufim-lessons/#kdrive';try{await navigator.clipboard.writeText(u);$('kdMsg').textContent='✅ הקישור הועתק. שלח אותו לבעל החשבון: '+u}catch(_){$('kdMsg').textContent='שלח לבעל החשבון את הקישור: '+u}}
   catch(e){$('kdMsg').textContent='❌ '+heTxt(e.message||e)}});
 $('kdSecSave').addEventListener('click',()=>{const v=$('kdSec').value.trim();if(v.length<10){$('kdMsg').textContent='המפתח לא נראה תקין';return}try{localStorage.setItem('kisKdSecret',v)}catch(_){}$('kdSec').value='';$('kdMsg').textContent='✅ נשמר במחשב';kdView();if(kdData?.status==='code')kdGot(kdData)});
-addEventListener('hashchange',()=>{if(location.hash==='#kdrive')kdView()});
+addEventListener('hashchange',()=>{if(location.hash==='#kdrive')kdView()});try{kdView()}catch(_){}
 let sichAttach=null;
 async function sichAll(onlyAud,auto){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
   const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
@@ -1762,13 +1763,13 @@ if($('spFixNotes'))$('spFixNotes').addEventListener('click',async()=>{try{const 
   if(!bad.length){alert('✅ בכל הפרקים הקישורים כבר מעודכנים');return}if(!confirm('לעדכן את בלוק הקישורים ב-'+bad.length+' פרקים לפי ברירת המחדל של יוטיוב?'))return;let ok=0;for(const e of bad){const r=await capFixOne(e.id,tok);if(r.ok)ok++}alert('✅ עודכנו '+ok+' מתוך '+bad.length)}catch(err){alert('נכשל: '+heTxt(err.message||err))}});
 window.__kisSp={fixNotes:capFixNotes,run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
-onAuthStateChanged(auth,async u=>{
+onAuthStateChanged(auth,async u=>{try{kdData=null;kdView()}catch(_){}
   unsub.forEach(f=>f());unsub=[];
   if(!u){loaded=false;loginBox();$('nextT').textContent='—';return}
   const em=(u.email||'').toLowerCase();let usr={admins:[],team:[]};try{const d=await getDoc(doc(db,'settings','users'));if(d.exists())usr={admins:[],team:[],...d.data()}}catch(_){}
   const isAdmin=BASE_ADMINS.includes(em)||usr.admins.includes(em);window.__kisIsAdmin=isAdmin;window.__kisNames={...CHAT_NAMES,...(usr.names||{})};window.__kisMembers=[...new Set([...BASE_ADMINS,...(usr.admins||[]),...(usr.team||[])])];try{if(isAdmin||(usr.team||[]).includes(em))window.__chatStart(em)}catch(_){}document.body.classList.toggle('team',!isAdmin);
   if(isAdmin)unsub.push(onSnapshot(doc(db,'settings','users'),d=>{usrDoc=d.exists()?{admins:[],team:[],names:{},...d.data()}:{admins:[],team:[],names:{}};window.__kisNames={...CHAT_NAMES,...(usrDoc.names||{})};usrRender();try{chatRender()}catch(_){}},()=>{}));
-  if(!isAdmin&&!['#rav','#board',''].includes(location.hash))location.hash='#rav';
+  if(!isAdmin&&!['#rav','#board',''].includes(location.hash)){if(location.hash==='#kdrive'&&em==='sh.kisofm@gmail.com')$('kdMsg').textContent='לחשבון הזה עוד אין גישה. בקש מאלעזר ללחוץ "הכן קישור" ונסה שוב.';else location.hash='#rav'}
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'audQueue'),q=>{audItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));audRender();if(drvLive()&&audItems.some(i=>i.status==='pending'))audRun()}));
   unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
