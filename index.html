@@ -1339,7 +1339,7 @@ async function sichShow(){if(!drvLive()){SL().innerHTML='<p class="empty">קוד
 const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
 function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
   const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
-  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length,nAud=c.aud||0;SH().innerHTML=(nAll?`<div class="acts">${nAud?`<button class="btn" data-saud>🎧 העלה רק מה שיש אודיו (${nAud})</button>`:''}<button class="btn ghost" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length,nAud=c.aud||0;SH().innerHTML=(nAll?`<div class="acts">${nAud?`<button class="btn" data-saud>🎧 העלה ופרסם – רק מה שיש אודיו (${nAud})</button>`:''}<button class="btn ghost" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
   const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
   SL().innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
     const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
@@ -1348,8 +1348,8 @@ function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
 let sichAttach=null;
 async function sichAll(onlyAud){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
   const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
-  if(!confirm(`${onlyAud?'להעלות':'לחלץ ולהעלות'} לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
-  for(const x of T.filter(x=>x.t)){if(x.r.aud)await setDoc(doc(db,'spQueue','a_'+x.f.id.slice(0,20)),{n:Date.now(),title:x.t,audioId:x.f.id,fileName:cleanName(x.f.name),ext:(x.f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});else await audAdd(x.f.id,x.t,x.f.name,'');x.r.st='q'}
+  if(!confirm(`${onlyAud?'להעלות ולפרסם':'לחלץ ולהעלות'} לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
+  for(const x of T.filter(x=>x.t)){if(x.r.aud)await setDoc(doc(db,'spQueue','a_'+x.f.id.slice(0,20)),{n:Date.now(),title:x.t,audioId:x.f.id,fileName:cleanName(x.f.name),ext:(x.f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:'',pub:!!onlyAud});else await audAdd(x.f.id,x.t,x.f.name,'');x.r.st='q'}
   sichDraw();if(drvLive())audRun();spRun()}
 const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
   const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
@@ -1643,11 +1643,11 @@ async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbo
   const fd=new FormData();const ext=it.ext||'mp3';fd.append('file',new File([blob],(it.fileName||it.id)+'.'+ext,{type:ext==='m4a'?'audio/mp4':'audio/mpeg'}));
   if(spStopId===it.id)throw new Error('STOP');const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd,signal:sig});if(spStopId===it.id)throw new Error('STOP');const uj=await u.json().catch(()=>({}));
   const mid=uj?.media?.id||uj?.id;if(!mid)throw new Error('העלאת השמע נכשלה ('+u.status+') '+JSON.stringify(uj).slice(0,150));
-  const d=new Date(),pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
-  const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
+  const d=new Date(),pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:it.pub?'Published':'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
   const c=await fetch(CAP+'/episodes',{method:'POST',headers:{Authorization:'Bearer '+tok},body:e});const cj=await c.json().catch(()=>({}));
   const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
-  await setDoc(doc(db,'spQueue',it.id),{status:'draft',mediaId:mid,episodeId:eid,err:''},{merge:true})}
+  await setDoc(doc(db,'spQueue',it.id),{status:it.pub?'done':'draft',mediaId:mid,episodeId:eid,err:''},{merge:true})}
 async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if(!drvTok||drvExp<Date.now()){alert('צריך לחבר את הדרייב');return}
   spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.audioId&&(i.status==='pending'||i.status==='error'))){if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id)continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}
   catch(err){$('spState').textContent='❌ '+heTxt(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
