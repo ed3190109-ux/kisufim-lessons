@@ -1339,22 +1339,22 @@ async function sichShow(){if(!drvLive()){SL().innerHTML='<p class="empty">קוד
 const SST={sp:['✅','בספוטיפיי'],draft:['📝','טיוטה בספוטיפיי'],q:['⏳','בתור'],aud:['🎧','יש אודיו'],vid:['🎬','רק וידאו'],miss:['❌','חסר']};
 function sichDraw(){const c={};for(const r of sichRows)c[r.st]=(c[r.st]||0)+1;
   const fl=[['all','הכל',sichRows.length],['miss','❌ חסר',c.miss||0],['vid','🎬 רק וידאו',c.vid||0],['aud','🎧 יש אודיו',c.aud||0],['sp','✅ בספוטיפיי',(c.sp||0)+(c.draft||0)]];
-  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length;SH().innerHTML=(nAll?`<div class="acts"><button class="btn" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
+  const nAll=sichRows.filter(r=>r.st==='aud'||r.st==='vid').length,nAud=c.aud||0;SH().innerHTML=(nAll?`<div class="acts">${nAud?`<button class="btn" data-saud>🎧 העלה רק מה שיש אודיו (${nAud})</button>`:''}<button class="btn ghost" data-sall>⚡ חלץ והעלה הכל (${nAll})</button></div>`:'')+'<div class="acts">'+fl.map(([k,t,n])=>`<button class="btn ${sichFlt===k?'':'ghost'}" data-sflt="${k}">${t} (${n})</button>`).join('')+'</div>';
   const L=sichRows.filter(r=>sichFlt==='all'||r.st===sichFlt||(sichFlt==='sp'&&r.st==='draft'));
   SL().innerHTML=(L.length?L.map(r=>{const nm='שיחה '+hebN(r.n)+(r.p?' 0'+r.p:''),[ic,tx]=SST[r.st],k=r.n+'.'+r.p;
     const b=r.st==='vid'?`<button class="btn" data-sx="${k}">חלץ והעלה</button>`:r.st==='aud'?`<button class="btn" data-sx="${k}">העלה</button>`:r.st==='miss'?`<button class="btn ghost" data-sat="${k}">📎 צרף קובץ</button>`:'';
     const fn=r.sp?r.sp.title:(r.aud||r.vid)?.name||'';
     return `<div class="lrow"><span class="nm">${ic} <b>${nm}</b> <small>${r.yt&&r.st!=='sp'?'▶️ ביוטיוב · ':''}${tx}${fn?' · '+esc(cleanName(fn)).slice(0,60):''}</small></span>${b}</div>`}).join(''):'<p class="empty">אין כאן כלום.</p>')+'<input type="file" id="sichFile" accept="audio/*,video/*,.m4a,.mp3,.mp4,.mov" hidden>'}
 let sichAttach=null;
-async function sichAll(){const L=sichRows.filter(r=>r.st==='aud'||r.st==='vid');if(!L.length)return;
+async function sichAll(onlyAud){const L=sichRows.filter(r=>r.st==='aud'||(!onlyAud&&r.st==='vid'));if(!L.length)return;
   const T=L.map(r=>{const f=r.aud||r.vid,a=autoTitle(f.name);return {r,f,t:a&&a.sure!==false&&/שיחה/.test(a.title||'')?a.title:null}});const bad=T.filter(x=>!x.t);
-  if(!confirm(`לחלץ ולהעלות לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
+  if(!confirm(`${onlyAud?'להעלות':'לחלץ ולהעלות'} לספוטיפיי ${T.length-bad.length} שיחות (כטיוטות, לפי הסדר)?`+(bad.length?`\n\n${bad.length} בלי נושא בשם הקובץ – נשאיר אותן, תעלה אותן אחת אחת:\n`+bad.map(x=>'שיחה '+hebN(x.r.n)).join(', '):'')+'\n\nזה לוקח זמן – עדיף מהמחשב ובאינטרנט חזק.'))return;
   for(const x of T.filter(x=>x.t)){if(x.r.aud)await setDoc(doc(db,'spQueue','a_'+x.f.id.slice(0,20)),{n:Date.now(),title:x.t,audioId:x.f.id,fileName:cleanName(x.f.name),ext:(x.f.name.split('.').pop()||'mp3').toLowerCase(),status:'pending',err:''});else await audAdd(x.f.id,x.t,x.f.name,'');x.r.st='q'}
   sichDraw();if(drvLive())audRun();spRun()}
 const sichTitle=(r,name)=>{const a=name&&autoTitle(name);if(a&&a.sure!==false&&/שיחה/.test(a.title||''))return a.title;
   const t=prompt('מה הנושא של '+'שיחה '+hebN(r.n)+(r.p?' 0'+r.p:'')+'?',name?cleanName(name).replace(/^.*?שיחה\s+\S+\s*(\d{2})?\s*-?\s*/,''):'');if(!t)return null;
   return `${t.trim()} | שיחות הר"ן שיחה ${hebN(r.n)}${r.p?' 0'+r.p:''} | הרב דוד גבירצמן`};
-document.addEventListener('click',async e=>{if(e.target.closest('[data-sall]')){sichAll();return}const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
+document.addEventListener('click',async e=>{if(e.target.closest('[data-saud]')){sichAll(true);return}if(e.target.closest('[data-sall]')){sichAll();return}const sf=e.target.closest('[data-sflt]');if(sf){sichFlt=sf.dataset.sflt;sichDraw();return}const x=e.target.closest('[data-sx]'),at=e.target.closest('[data-sat]');if(!x&&!at)return;
   const r=sichRows.find(q=>q.n+'.'+q.p===(x||at).dataset[x?'sx':'sat']);if(!r)return;
   if(at){sichAttach=r;document.getElementById('sichFile').value='';document.getElementById('sichFile').click();return}
   const f=r.aud||r.vid,t=sichTitle(r,f.name);if(!t)return;if(!confirm((r.aud?'להעלות לספוטיפיי:':'לחלץ אודיו ולהעלות לספוטיפיי:')+'\n\n'+t))return;
