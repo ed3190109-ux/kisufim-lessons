@@ -1743,7 +1743,7 @@ async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbo
   const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
   await setDoc(doc(db,'spQueue',it.id),{status:'done',mediaId:mid,episodeId:eid,err:''},{merge:true})}
 async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if(!drvTok||drvExp<Date.now()){alert('צריך לחבר את הדרייב');return}
-  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.audioId&&(i.status==='pending'||i.status==='error'))){if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id)continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}
+  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();const tried=new Set();for(;;){const batch=spItems.filter(i=>i.audioId&&!tried.has(i.id)&&(i.status==='pending'||i.status==='error'||i.status==='working'));if(!batch.length)break;for(const it of batch){tried.add(it.id);if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id)continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}}
   catch(err){$('spState').textContent='❌ '+heTxt(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+heTxt(e.message)}));
@@ -1786,7 +1786,7 @@ onAuthStateChanged(auth,async u=>{try{kdData=null;kdView()}catch(_){}
   if(!isAdmin&&!['#rav','#board',''].includes(location.hash)){if(location.hash==='#kdrive'&&em==='sh.kisofm@gmail.com')$('kdMsg').textContent='לחשבון הזה עוד אין גישה. בקש מאלעזר ללחוץ "הכן קישור" ונסה שוב.';else location.hash='#rav'}
   unsub.push(onSnapshot(doc(db,'settings','captivate'),d=>{capCfg=d.exists()?d.data():null;if(capCfg)$('cvUser').value=capCfg.user||'';spState()}));
   unsub.push(onSnapshot(collection(db,'audQueue'),q=>{audItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));audRender();if(drvLive()&&audItems.some(i=>i.status==='pending'))audRun()}));
-  unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender()}));
+  unsub.push(onSnapshot(collection(db,'spQueue'),q=>{spItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));spRender();if(!spBusy&&capCfg&&drvTok&&drvExp>Date.now()&&spItems.some(i=>i.audioId&&i.status==='pending'))spRun()}));
   unsub.push(onSnapshot(collection(db,'ytQueue'),q=>{ytItems=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0));const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ytc');if(!f)ytRender()}));
   unsub.push(onSnapshot(collection(db,'missing'),q=>{missRaw=q.docs.map(d=>({id:d.id,...d.data()}));const by=Object.fromEntries(missRaw.map(d=>[d.id,d]));
   missItems=[...MISS_DEF.map(d=>({...d,...(by[d.id]||{})})),...missRaw.filter(d=>!d.id.startsWith('d')&&d.item)].sort((a,b)=>(a.order||a.n||0)-(b.order||b.n||0));missItems.forEach(m=>m.done=!!(m.found||m.uploaded));ravRender();bellRender()}));
