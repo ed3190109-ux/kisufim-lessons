@@ -839,8 +839,8 @@ window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate'
   const UP='UUarFl_c_N1X-PqpiStJxwHA';const vids=[];let tok='';
   do{const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=50&playlistId=${UP}${tok?'&pageToken='+tok:''}`)).json();
     for(const it of j.items||[])vids.push({id:it.snippet.resourceId.videoId,title:it.snippet.title,pub:it.status?.privacyStatus});tok=j.nextPageToken||''}while(tok);
-  for(let i=0;i<vids.length;i+=50){const ids=vids.slice(i,i+50).map(v=>v.id).join(',');const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id='+ids)).json();
-    for(const it of j.items||[]){const m=(it.contentDetails.duration||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)||[];const sec=(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);const v=vids.find(x=>x.id===it.id);if(v)v.sec=sec}}
+  for(let i=0;i<vids.length;i+=50){const ids=vids.slice(i,i+50).map(v=>v.id).join(',');const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=contentDetails,status&id='+ids)).json();
+    for(const it of j.items||[]){const m=(it.contentDetails.duration||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)||[];const sec=(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);const v=vids.find(x=>x.id===it.id);if(v){v.sec=sec;v.at=it.status?.publishAt||''}}}
   const pls=await ytPlaylists();const plMap={};
   for(const [pid,pt] of pls){let t2='';const items=[];do{const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${pid}${t2?'&pageToken='+t2:''}`)).json();(j.items||[]).forEach(x=>items.push(x.contentDetails.videoId));t2=j.nextPageToken||''}while(t2);plMap[pid]={t:pt,items}}
   const ctk=await capToken();const eps=await capEpisodes(ctk);
@@ -851,6 +851,18 @@ window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate'
   const missing=pubLong.filter(v=>!capSet.has(spNorm(v.title)));
   return {ytAll:vids.length,ytPublicLong:pubLong.length,ytShorts:vids.filter(v=>(v.sec||0)<=65).length,cap:eps.length,capPublished:eps.filter(e=>/publish/i.test(e.status||'')).length,missing:missing.length,plCount:pls.length,plProbe}};
 const spBadTitle=t=>{t=String(t||'').trim();return /^[-–]/.test(t)||/^תש[א-ת]{1,2}\s*[-–]/.test(t)||(t.match(/הרב דוד גבירצמן/g)||[]).length>1};
+/* כלל 8.12: מה שביוטיוב (ציבורי או מתוזמן) – בספוטיפיי; מה שלא – לא */
+const spKeys=t=>{const n=spNorm(t),parts=String(t||'').split('|').map(x=>spNorm(x)).filter(Boolean);return [n,...parts.filter(x=>x.length>=6&&!/^הרב דוד גבירצמן$/.test(x))]};
+window.kisSpYtOnly=async function(apply){const A=await window.kisSpAudit();const {vids,eps}=window.__spA;
+  const onYt=vids.filter(v=>(v.sec||0)>65&&(v.pub==='public'||v.at));const full=new Set(onYt.map(v=>spNorm(v.title))),seg=new Set(onYt.flatMap(v=>spKeys(v.title).slice(1)));
+  const hit=t=>full.has(spNorm(t))?'full':spKeys(t).slice(1).some(k=>seg.has(k))?'part':'';
+  const q=spItems.filter(i=>!['done','draft'].includes(i.status)&&!i.noYt&&!hit(i.title));
+  const pub=eps.filter(e=>/publish|schedul/i.test(e.status||'')&&!hit(e.title));
+  if(apply){for(const i of q)await setDoc(doc(db,'spQueue',i.id),{noYt:true,status:'working',workBy:'noYt',workAt:Date.now()+3650*864e5,err:'⛔ לא ביוטיוב – לא עולה לספוטיפיי'},{merge:true});
+    const tok=await capToken();for(const e of pub){const g=await (await fetch(CAP+'/episodes/'+e.id,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;const f=new FormData();
+      for(const x of ['shows_id','title','itunes_title','media_id','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','link','shownotes','date'])if(ep[x]!=null&&ep[x]!=='')f.append(x,ep[x]);
+      if(!f.has('shows_id'))f.append('shows_id',CAP_SHOW);f.append('status','Draft');const r=await fetch(CAP+'/episodes/'+e.id,{method:'PUT',headers:{Authorization:'Bearer '+tok},body:f});e.res=r.status}}
+  return {ytCount:onYt.length,queueHeld:q.map(i=>i.title),unpublished:pub.map(e=>[e.title,e.res||''])}};
 window.kisSpRetry=async()=>{let n=0;for(const it of spItems.filter(i=>(i.status==='error'&&/\(401\)|אינטרנט/.test(i.err||''))||(i.status==='working'&&!i.workAt))){await setDoc(doc(db,'spQueue',it.id),{status:'pending',err:''},{merge:true});n++}
   const bad=spItems.filter(i=>i.status!=='done'&&spBadTitle(i.title));for(const it of bad)await setDoc(doc(db,'spQueue',it.id),{status:'error',err:'⛔ שם לא מסודר – מתקנים את הכותרת לפי יוטיוב ורק אז מעלים'},{merge:true});
   const ok=await drvRefresh();setTimeout(()=>spRun(),3000);return {reset:n,badTitles:bad.length,drive:ok}};
@@ -1762,7 +1774,7 @@ $('ravMissing').addEventListener('click',async e=>{const tg=e.target.closest('[d
   $('ravTarget').innerHTML+=` <br>מצרפים קובץ עבור: <b>${esc(m.series+' – '+(m.item||m.title))}</b>`;$('ravFiles').scrollIntoView({behavior:'smooth',block:'center'});if(!ravLive())$('ravOut').textContent='קודם לחץ "חבר את הדרייב להעלאה".'});
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
 async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbort.signal;
-  {const fr=spItems.find(x=>x.id===it.id);if(fr&&fr.status==='working'&&fr.workBy!==window.__spMe&&(!fr.workAt||Date.now()-fr.workAt<30*60e3))throw new Error('SKIP_BUSY')}
+  {const fr=spItems.find(x=>x.id===it.id);if(fr&&fr.noYt)throw new Error('SKIP_BUSY');if(fr&&fr.status==='working'&&fr.workBy!==window.__spMe&&(!fr.workAt||Date.now()-fr.workAt<30*60e3))throw new Error('SKIP_BUSY')}
   await setDoc(doc(db,'spQueue',it.id),{status:'working',err:'',workAt:Date.now(),workBy:window.__spMe},{merge:true});
   if(spBadTitle(it.title))throw new Error('⛔ שם לא מסודר – מתקנים את הכותרת לפי יוטיוב ורק אז מעלים');
   let blob=given;if(!blob){if(drvExp<Date.now()+120e3)await drvRefresh();const a=await gapi('https://www.googleapis.com/drive/v3/files/'+it.audioId+'?alt=media&supportsAllDrives=true');
@@ -1776,7 +1788,7 @@ async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbo
   const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
   await setDoc(doc(db,'spQueue',it.id),{status:'done',mediaId:mid,episodeId:eid,err:''},{merge:true})}
 async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if((!drvTok||drvExp<Date.now())&&!(await drvRefresh())){alert('צריך לחבר את הדרייב');return}
-  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();const tried=new Set();for(;;){const batch=spItems.filter(i=>i.audioId&&!tried.has(i.id)&&!/^⛔/.test(i.err||'')&&(i.status==='pending'||i.status==='error'||i.status==='working'));if(!batch.length)break;for(const it of batch){tried.add(it.id);if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id||err.message==='SKIP_BUSY')continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}}
+  spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();const tried=new Set();for(;;){const batch=spItems.filter(i=>i.audioId&&!i.noYt&&!tried.has(i.id)&&!/^⛔/.test(i.err||'')&&(i.status==='pending'||i.status==='error'||i.status==='working'));if(!batch.length)break;for(const it of batch){tried.add(it.id);if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id||err.message==='SKIP_BUSY')continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}}
   catch(err){$('spState').textContent='❌ '+heTxt(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+heTxt(e.message)}));
