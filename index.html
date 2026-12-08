@@ -850,7 +850,8 @@ window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate'
   const pubLong=vids.filter(v=>v.pub==='public'&&(v.sec||0)>65);
   const missing=pubLong.filter(v=>!capSet.has(spNorm(v.title)));
   return {ytAll:vids.length,ytPublicLong:pubLong.length,ytShorts:vids.filter(v=>(v.sec||0)<=65).length,cap:eps.length,capPublished:eps.filter(e=>/publish/i.test(e.status||'')).length,missing:missing.length,plCount:pls.length,plProbe}};
-const spBadTitle=t=>{t=String(t||'').trim();return /^[-–]/.test(t)||/^תש[א-ת]{1,2}\s*[-–]/.test(t)||(t.match(/הרב דוד גבירצמן/g)||[]).length>1};
+/* כלל שמות 8.12: "נושא | ליקוטי מוהר"ן - תורה כ"ב 01 | הרב דוד גבירצמן" – תמיד מרכאות, תמיד מסתיים ב"| הרב דוד גבירצמן" */
+const spBadTitle=t=>{t=String(t||'').trim();return /^[-–]/.test(t)||/^תש[א-ת]{1,2}\s*[-–]/.test(t)||(t.match(/הרב דוד גבירצמן/g)||[]).length>1||!/ \| הרב דוד גבירצמן$/.test(t)||/מוהרן|תנינא/.test(t)||/תורה [א-ת]{2,3}(?=[\s|\-–]|$)/.test(t)||/^תורה /.test(t)};
 /* כלל 8.12: מה שביוטיוב (ציבורי או מתוזמן) – בספוטיפיי; מה שלא – לא */
 const spKeys=t=>{const n=spNorm(t),parts=String(t||'').split('|').map(x=>spNorm(x)).filter(Boolean);return [n,...parts.filter(x=>x.length>=6&&!/^הרב דוד גבירצמן$/.test(x))]};
 const SP_YT_SHEET='12xSGVhREuGrqRQkXXu6rtM1vs8GQVe_hsvgAL27Qe5w';
