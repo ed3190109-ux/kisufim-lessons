@@ -219,7 +219,7 @@ textarea{min-height:90px;resize:vertical}
     <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
       <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
       <div class="acts"><button class="btn" id="spRun">העלה הכל</button><button class="btn ghost" id="audRunBtn">חלץ אודיו מהסרטונים</button><span class="small" id="audState"></span></div>
-      <div class="acts"><button class="btn ghost" id="spFixNotes">🔗 עדכן קישורים בפרקים</button></div>
+      <div class="acts"><button class="btn ghost" id="spFixNotes">🔗 עדכן קישורים בפרקים</button><button class="btn ghost" id="spPubDrafts">📢 פרסם טיוטות</button></div>
       <div id="audList"></div>
       <div id="spList"></div>
     </details>
@@ -1738,10 +1738,10 @@ async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbo
   if(spStopId===it.id)throw new Error('STOP');const u=await fetch(CAP+'/shows/'+CAP_SHOW+'/media',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd,signal:sig});if(spStopId===it.id)throw new Error('STOP');const uj=await u.json().catch(()=>({}));
   const mid=uj?.media?.id||uj?.id;if(!mid)throw new Error('העלאת השמע נכשלה ('+u.status+') '+JSON.stringify(uj).slice(0,150));
   const d=new Date(),pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:it.pub?'Published':'Draft',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
+  const e=new FormData();for(const [k,v] of Object.entries({shows_id:CAP_SHOW,title:it.title,media_id:mid,date:ds,status:'Published',shownotes:notesHtml(),episode_type:'full',explicit:'clean'}))e.append(k,v);
   const c=await fetch(CAP+'/episodes',{method:'POST',headers:{Authorization:'Bearer '+tok},body:e});const cj=await c.json().catch(()=>({}));
   const eid=cj?.episode?.id||cj?.id;if(!eid)throw new Error('יצירת הפרק נכשלה ('+c.status+') '+JSON.stringify(cj).slice(0,150));
-  await setDoc(doc(db,'spQueue',it.id),{status:it.pub?'done':'draft',mediaId:mid,episodeId:eid,err:''},{merge:true})}
+  await setDoc(doc(db,'spQueue',it.id),{status:'done',mediaId:mid,episodeId:eid,err:''},{merge:true})}
 async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי Captivate');return}if(!drvTok||drvExp<Date.now()){alert('צריך לחבר את הדרייב');return}
   spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();for(const it of spItems.filter(i=>i.audioId&&(i.status==='pending'||i.status==='error'))){if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id)continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}
   catch(err){$('spState').textContent='❌ '+heTxt(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
@@ -1761,7 +1761,21 @@ async function capFixOne(id,tok,dry){const g=await (await fetch(CAP+'/episodes/'
 async function capFixNotes(filter,dry){if(!capCfg)throw new Error('חסרים פרטי Captivate');const tok=await capToken();const eps=(await capEpisodes(tok)).filter(e=>!filter||filter(e));const out=[];for(const e of eps)out.push(await capFixOne(e.id,tok,dry));return out}
 if($('spFixNotes'))$('spFixNotes').addEventListener('click',async()=>{try{const tok=await capToken();const eps=await capEpisodes(tok);const bad=[];for(const e of eps){const g=await (await fetch(CAP+'/episodes/'+e.id,{headers:{Authorization:'Bearer '+tok}})).json();if(isOldNotes((g.episode||g).shownotes))bad.push(e)}
   if(!bad.length){alert('✅ בכל הפרקים הקישורים כבר מעודכנים');return}if(!confirm('לעדכן את בלוק הקישורים ב-'+bad.length+' פרקים לפי ברירת המחדל של יוטיוב?'))return;let ok=0;for(const e of bad){const r=await capFixOne(e.id,tok);if(r.ok)ok++}alert('✅ עודכנו '+ok+' מתוך '+bad.length)}catch(err){alert('נכשל: '+heTxt(err.message||err))}});
-window.__kisSp={fixNotes:capFixNotes,run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
+/* פרסום טיוטות שעלו מהאפליקציה (8.12): קישורים + Published, לפי סדר העלאה */
+async function capPublishDrafts(){const tok=await capToken();const list=spItems.filter(i=>i.status==='draft'&&i.episodeId);const out=[];let k=0;
+  for(const it of list){try{const g=await (await fetch(CAP+'/episodes/'+it.episodeId,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;
+    if(/publish/i.test(ep.status||'')){await setDoc(doc(db,'spQueue',it.id),{status:'done'},{merge:true});out.push([it.title,'already']);continue}
+    let h=ep.shownotes||'';if(!/tiktok\.com/.test(h))h=OLD_NOTES.test(h)?h.replace(OLD_NOTES,notesHtml()):h+notesHtml();
+    const d=new Date(Date.now()+(k++)*60000),pad=x=>String(x).padStart(2,'0'),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+    const f=new FormData();const keep=['shows_id','title','itunes_title','media_id','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','link'];
+    for(const x of keep)if(ep[x]!=null&&ep[x]!=='')f.append(x,ep[x]);if(!f.has('shows_id'))f.append('shows_id',CAP_SHOW);if(!f.has('media_id')&&it.mediaId)f.append('media_id',it.mediaId);
+    f.append('shownotes',h);f.append('status','Published');f.append('date',ds);
+    const r=await fetch(CAP+'/episodes/'+it.episodeId,{method:'PUT',headers:{Authorization:'Bearer '+tok},body:f});const j=await r.json().catch(()=>({}));
+    const chk=await (await fetch(CAP+'/episodes/'+it.episodeId,{headers:{Authorization:'Bearer '+tok}})).json();const st=(chk.episode||chk).status||'';
+    if(/publish/i.test(st)){await setDoc(doc(db,'spQueue',it.id),{status:'done',err:''},{merge:true});out.push([it.title,'ok'])}else out.push([it.title,'fail '+r.status+' '+JSON.stringify(j).slice(0,150)])}
+  catch(e){out.push([it.title,'err '+(e.message||e)])}}return out}
+if($('spPubDrafts'))$('spPubDrafts').addEventListener('click',async()=>{const n=spItems.filter(i=>i.status==='draft'&&i.episodeId).length;if(!n){alert('אין טיוטות לפרסום');return}if(!confirm('לפרסם בספוטיפיי '+n+' טיוטות?'))return;try{const r=await capPublishDrafts();alert('✅ פורסמו '+r.filter(x=>x[1]!=='fail'&&!/^(fail|err)/.test(x[1])).length+' מתוך '+r.length)}catch(err){alert('נכשל: '+heTxt(err.message||err))}});
+window.__kisSp={publishDrafts:capPublishDrafts,fixNotes:capFixNotes,run:spRun,state:()=>({cap:!!capCfg,drv:!!(drvTok&&drvExp>Date.now()),busy:spBusy,items:spItems.map(i=>[i.id,i.status,i.err||''])})};
 window.__kis={db,setDoc,doc};
 onAuthStateChanged(auth,async u=>{try{kdData=null;kdView()}catch(_){}
   unsub.forEach(f=>f());unsub=[];
