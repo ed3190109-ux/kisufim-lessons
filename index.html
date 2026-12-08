@@ -850,6 +850,7 @@ window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate'
   const pubLong=vids.filter(v=>v.pub==='public'&&(v.sec||0)>65);
   const missing=pubLong.filter(v=>!capSet.has(spNorm(v.title)));
   return {ytAll:vids.length,ytPublicLong:pubLong.length,ytShorts:vids.filter(v=>(v.sec||0)<=65).length,cap:eps.length,capPublished:eps.filter(e=>/publish/i.test(e.status||'')).length,missing:missing.length,plCount:pls.length,plProbe}};
+window.kisSpErr=()=>{const g={};for(const it of spItems.filter(i=>i.status==='error')){const k=String(it.err||'').slice(0,90);(g[k]=g[k]||[]).push(it.title)}return Object.entries(g).map(([k,v])=>v.length+' × '+k+'\n   e.g. '+v.slice(0,3).join(' / ')).join('\n')+'\nTOTAL err='+spItems.filter(i=>i.status==='error').length+' all='+spItems.length+' byStatus='+JSON.stringify(spItems.reduce((o,i)=>(o[i.status]=(o[i.status]||0)+1,o),{}))};
 window.kisSpRename=async function(map){const tok=await capToken();const out=[];
   for(const [id,title] of Object.entries(map)){const g=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;
     const f=new FormData();const keep=['shows_id','title','itunes_title','media_id','date','status','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','donation_link','donation_text','link','shownotes'];
