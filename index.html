@@ -851,7 +851,7 @@ window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate'
   const missing=pubLong.filter(v=>!capSet.has(spNorm(v.title)));
   return {ytAll:vids.length,ytPublicLong:pubLong.length,ytShorts:vids.filter(v=>(v.sec||0)<=65).length,cap:eps.length,capPublished:eps.filter(e=>/publish/i.test(e.status||'')).length,missing:missing.length,plCount:pls.length,plProbe}};
 const spBadTitle=t=>{t=String(t||'').trim();return /^[-–]/.test(t)||/^תש[א-ת]{1,2}\s*[-–]/.test(t)||(t.match(/הרב דוד גבירצמן/g)||[]).length>1};
-window.kisSpRetry=async()=>{let n=0;for(const it of spItems.filter(i=>i.status==='error'&&/\(401\)|אינטרנט/.test(i.err||''))){await setDoc(doc(db,'spQueue',it.id),{status:'pending',err:''},{merge:true});n++}
+window.kisSpRetry=async()=>{let n=0;for(const it of spItems.filter(i=>(i.status==='error'&&/\(401\)|אינטרנט/.test(i.err||''))||(i.status==='working'&&!i.workAt))){await setDoc(doc(db,'spQueue',it.id),{status:'pending',err:''},{merge:true});n++}
   const bad=spItems.filter(i=>i.status!=='done'&&spBadTitle(i.title));for(const it of bad)await setDoc(doc(db,'spQueue',it.id),{status:'error',err:'⛔ שם לא מסודר – מתקנים את הכותרת לפי יוטיוב ורק אז מעלים'},{merge:true});
   const ok=await drvRefresh();setTimeout(()=>spRun(),3000);return {reset:n,badTitles:bad.length,drive:ok}};
 window.__spMe=window.__spMe||Math.random().toString(36).slice(2);
@@ -1762,7 +1762,7 @@ $('ravMissing').addEventListener('click',async e=>{const tg=e.target.closest('[d
   $('ravTarget').innerHTML+=` <br>מצרפים קובץ עבור: <b>${esc(m.series+' – '+(m.item||m.title))}</b>`;$('ravFiles').scrollIntoView({behavior:'smooth',block:'center'});if(!ravLive())$('ravOut').textContent='קודם לחץ "חבר את הדרייב להעלאה".'});
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
 async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbort.signal;
-  {const fr=spItems.find(x=>x.id===it.id);if(fr&&fr.status==='working'&&fr.workAt&&Date.now()-fr.workAt<30*60e3&&fr.workBy!==window.__spMe)throw new Error('SKIP_BUSY')}
+  {const fr=spItems.find(x=>x.id===it.id);if(fr&&fr.status==='working'&&fr.workBy!==window.__spMe&&(!fr.workAt||Date.now()-fr.workAt<30*60e3))throw new Error('SKIP_BUSY')}
   await setDoc(doc(db,'spQueue',it.id),{status:'working',err:'',workAt:Date.now(),workBy:window.__spMe},{merge:true});
   if(spBadTitle(it.title))throw new Error('⛔ שם לא מסודר – מתקנים את הכותרת לפי יוטיוב ורק אז מעלים');
   let blob=given;if(!blob){if(drvExp<Date.now()+120e3)await drvRefresh();const a=await gapi('https://www.googleapis.com/drive/v3/files/'+it.audioId+'?alt=media&supportsAllDrives=true');
