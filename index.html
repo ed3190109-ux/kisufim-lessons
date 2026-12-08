@@ -682,7 +682,7 @@ function gen(){
     desc=`${t} | ${series}\n\n\n${LINKS}\n\n------------------\n\n[טקסט "אודות הערוץ" – להעתיק משיחה קודמת]`;
     hint='מספר השיחה באותיות, למשל קנ"ח. שיחה בכמה חלקים: מוסיפים 01 / 02.';
   }else{
-    series=s==='torah25'?`ליקוטי מוהר"ן - תורה כ"ה תניינא ${nn||'00'}`:`מעשה מבערגיר ועני ${nn||'00'}`;
+    series=s==='torah25'?`ליקוטי מוהר"ן - תורה כ"ה תניינא ${nn||'00'}`:`סיפורי מעשיות - מעשה י' מבערגיר ועני ${nn||'00'}`;
     title=`${t} | ${series} | הרב דוד גבירצמן`;
     const pts=$('gPts').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>' '+x).join('\n')||' [נקודה 1]\n [נקודה 2]\n [נקודה 3]';
     const src=s==='torah25'?'תורה כ"ה, ליקוטי מוהר"ן תניינא':'מעשה מבערגיר ועני (סיפורי מעשיות)';
@@ -1051,7 +1051,7 @@ function smartLesson(name,path){const base=cleanName(name).replace(/_/g,' ').rep
   const a=autoTitle(name);if(a.sure)return{title:a.title,kind:/שיחות הר"ן/.test(a.title)?'sichot':'torah25',sure:true};
   if(/בערגיר/.test(ctx)){const m0=name.replace(/_/g,' ').match(/(\d{1,3})/),m=m0&&[0,+m0[1]>=23&&+m0[1]<=28?+m0[1]+5:+m0[1]]; // בדרייב 23–28 = ביוטיוב 28–33
     const topic=base.replace(/^\d+\s*/,'').replace(/(מעשה\s*)?מ?בערגיר( ועני)?/g,'').replace(/סוף/g,'').replace(/\d+/g,'').replace(/^[\s\-–|]+|[\s\-–|]+$/g,'').trim();
-    return{title:`${topic||'נושא השיעור'} | מעשה מבערגיר ועני ${m?+m[1]:'??'} | הרב דוד גבירצמן`,kind:'bergir',sure:false,hint:'לבדוק את מספר השיעור ביוטיוב'+(topic?'':' ולכתוב נושא')}}
+    return{title:`${topic||'נושא השיעור'} | סיפורי מעשיות - מעשה י' מבערגיר ועני ${m?+m[1]:'??'} | הרב דוד גבירצמן`,kind:'bergir',sure:false,hint:'לבדוק את מספר השיעור ביוטיוב'+(topic?'':' ולכתוב נושא')}}
   const h=HOLS.find(([,re])=>re.test(ctx));
   if(h){let topic=base.replace(/^\d+\s*/,'');for(const [,re] of HOLS)topic=topic.replace(re,'');topic=topic.replace(/תש[א-ת]"?[א-ת]/g,'').replace(/(^|\s)ל(?=\s|$)/g,'$1ל'+h[0]).replace(/\s+-\s+/g,' – ');topic=topic.replace(/^[\s\-–|]+|[\s\-–|]+$/g,'').replace(/\s{2,}/g,' ').trim();
     return{title:`${topic||'שיעור ל'+h[0]} | ${h[0]} | הרב דוד גבירצמן`,kind:'hol',hol:h[0],sure:!!topic,hint:topic?'':'לכתוב נושא'}}
