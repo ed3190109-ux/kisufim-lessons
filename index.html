@@ -833,6 +833,31 @@ const YT_LINKS=DEF_BLOCK;
 let ytItems=[],ytBusy=false,ytPls=null,ytProg={},ytAbort=null,ytStopId=null,ytThumbs={};
 function ytState(){const ok=drvLive()&&ytLive();if($('ytConn'))$('ytConn').hidden=ok;if($('ytState'))$('ytState').textContent=ok?'':(drvLive()?'✅ דרייב מחובר':'⬜ דרייב לא מחובר')+' · '+(ytLive()?'✅ יוטיוב: '+ytChan:'⬜ יוטיוב לא מחובר')+' – לחץ "חבר את הדרייב + יוטיוב"'}
 async function ytPlaylists(){if(ytPls)return ytPls;let out=[],tok='';do{const r=await yapi('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50'+(tok?'&pageToken='+tok:''));const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||r.status);out=out.concat((j.items||[]).map(p=>[p.id,p.snippet.title]));tok=j.nextPageToken||''}while(tok);return ytPls=out.sort((a,b)=>a[1].localeCompare(b[1],'he'))}
+/* ===== סידור ספוטיפיי: השוואה ליוטיוב, שמות ופלייליסטים (8.12) ===== */
+const spNorm=t=>String(t||'').replace(/\|\s*הרב דוד גבירצמן\s*$/,'').replace(/[״"”“'׳’`{}()\[\]\-–—|,.:!?]/g,' ').replace(/\s+/g,' ').trim();
+window.kisSpAudit=async function(){if(!capCfg)throw new Error('אין Captivate');if(!ytLive())throw new Error('יוטיוב לא מחובר');
+  const UP='UUarFl_c_N1X-PqpiStJxwHA';const vids=[];let tok='';
+  do{const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=50&playlistId=${UP}${tok?'&pageToken='+tok:''}`)).json();
+    for(const it of j.items||[])vids.push({id:it.snippet.resourceId.videoId,title:it.snippet.title,pub:it.status?.privacyStatus});tok=j.nextPageToken||''}while(tok);
+  for(let i=0;i<vids.length;i+=50){const ids=vids.slice(i,i+50).map(v=>v.id).join(',');const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id='+ids)).json();
+    for(const it of j.items||[]){const m=(it.contentDetails.duration||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)||[];const sec=(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);const v=vids.find(x=>x.id===it.id);if(v)v.sec=sec}}
+  const pls=await ytPlaylists();const plMap={};
+  for(const [pid,pt] of pls){let t2='';const items=[];do{const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${pid}${t2?'&pageToken='+t2:''}`)).json();(j.items||[]).forEach(x=>items.push(x.contentDetails.videoId));t2=j.nextPageToken||''}while(t2);plMap[pid]={t:pt,items}}
+  const ctk=await capToken();const eps=await capEpisodes(ctk);
+  let plProbe='';try{const r=await fetch(CAP+'/shows/'+CAP_SHOW+'/playlists',{headers:{Authorization:'Bearer '+ctk}});plProbe=r.status+' '+(await r.text()).slice(0,300)}catch(e){plProbe='ERR '+e.message}
+  window.__spA={vids,plMap,eps:eps.map(e=>({id:e.id,title:e.title,status:e.status})),plProbe};
+  const capSet=new Set(eps.map(e=>spNorm(e.title)));
+  const pubLong=vids.filter(v=>v.pub==='public'&&(v.sec||0)>65);
+  const missing=pubLong.filter(v=>!capSet.has(spNorm(v.title)));
+  return {ytAll:vids.length,ytPublicLong:pubLong.length,ytShorts:vids.filter(v=>(v.sec||0)<=65).length,cap:eps.length,capPublished:eps.filter(e=>/publish/i.test(e.status||'')).length,missing:missing.length,plCount:pls.length,plProbe}};
+window.kisSpRename=async function(map){const tok=await capToken();const out=[];
+  for(const [id,title] of Object.entries(map)){const g=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;
+    const f=new FormData();const keep=['shows_id','title','itunes_title','media_id','date','status','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','donation_link','donation_text','link','shownotes'];
+    for(const k of keep){const v=ep[k];if(v!==undefined&&v!==null&&v!=='')f.append(k,v)}f.set('title',title);f.set('shows_id',CAP_SHOW);
+    const r=await fetch(CAP+'/episodes/'+id,{method:'PUT',headers:{Authorization:'Bearer '+tok},body:f});
+    const chk=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();out.push([((chk.episode||chk).title===title),r.status,title])}
+  return out};
+
 const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה'};
 const toLocal=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 function ytRender(){ytState();if(!$('ytList'))return;
