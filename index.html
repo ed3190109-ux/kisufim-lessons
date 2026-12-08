@@ -867,6 +867,7 @@ window.kisSpYtOnly=async function(apply){let onYt,eps;
     const tok=await capToken();for(const e of pub){const g=await (await fetch(CAP+'/episodes/'+e.id,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;const f=new FormData();
       for(const x of ['shows_id','title','itunes_title','media_id','episode_type','explicit','episode_art','itunes_subtitle','summary','author','episode_season','episode_number','link','shownotes','date'])if(ep[x]!=null&&ep[x]!=='')f.append(x,ep[x]);
       if(!f.has('shows_id'))f.append('shows_id',CAP_SHOW);f.append('status','Draft');const r=await fetch(CAP+'/episodes/'+e.id,{method:'PUT',headers:{Authorization:'Bearer '+tok},body:f});e.res=r.status}}
+  window.__ytTitles=onYt.map(v=>v.title);
   return {ytCount:onYt.length,queueHeld:q.map(i=>i.title),unpublished:pub.map(e=>[e.title,e.res||''])}};
 window.kisSpRetry=async()=>{let n=0;for(const it of spItems.filter(i=>(i.status==='error'&&/\(401\)|אינטרנט/.test(i.err||''))||(i.status==='working'&&!i.workAt))){await setDoc(doc(db,'spQueue',it.id),{status:'pending',err:''},{merge:true});n++}
   const bad=spItems.filter(i=>i.status!=='done'&&spBadTitle(i.title));for(const it of bad)await setDoc(doc(db,'spQueue',it.id),{status:'error',err:'⛔ שם לא מסודר – מתקנים את הכותרת לפי יוטיוב ורק אז מעלים'},{merge:true});
