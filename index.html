@@ -1808,7 +1808,19 @@ const capNotesFor=t=>{const first=String(t||'').replace(/\s*\|\s*הרב דוד �
 /* אחרי יצירה: הערות + תאריך בסדר + פרסום, דרך JSON (דרך FormData ההערות יצאו ריקות) */
 async function capFinish(eid,title,tok,eps){const g=await (await fetch(CAP+'/episodes/'+eid,{headers:{Authorization:'Bearer '+tok}})).json();const ep=g.episode||g;
   const od=capOrderDate(title,eps);const body={id:ep.id,shows_id:ep.shows_id||CAP_SHOW,media_id:ep.media_id,title:ep.title,itunes_title:ep.itunes_title,date:capFmt(od||new Date()),status:'Published',shownotes:capNotesFor(ep.title),summary:ep.summary,episode_type:ep.episode_type||'full',episode_art:ep.episode_art,explicit:ep.explicit||'clean'};
-  const r=await fetch(CAP+'/episodes/'+eid,{method:'PUT',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('עדכון הפרק נכשל ('+r.status+')')}
+  const r=await fetch(CAP+'/episodes/'+eid,{method:'PUT',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('עדכון הפרק נכשל ('+r.status+')');
+  try{await capAddToPlaylist(eid,ep.title,tok)}catch(e){console.warn('playlist',e)}}
+/* פלייליסט ב-Captivate: כל פרק נכנס לפלייליסט של הסדרה שלו, לפי סדר התאריכים (= סדר המספרים). אין פלייליסט – יוצרים. */
+const CAP_MOED=[['אלול',/אלול/],['ראש השנה',/ראש השנה|ר"ה/],['יום כיפור',/כיפור|יוה"כ/],['סוכות',/סוכות|שמחת תורה/],['חנוכה',/חנוכה/],['ט"ו בשבט',/ט"ו בשבט/],['פורים',/פורים/],['פסח',/פסח|ליל הסדר|ניסן/],['ל"ג בעומר',/ל"ג בעומר/],['שבועות',/שבועות|סיון/],['בין המצרים ותשעה באב',/בין המצרים|תשעה באב|ת"ב/],['הילולות',/הילולת|הילולא/]];
+function capPlName(t){const k=capKey(t);const mid=String(t).split('|').map(x=>x.trim());if(/פרשת |כתבו עליך בפרשה/.test(t))return 'פרשת השבוע';
+  if(k&&k.num&&!/^(פסח|חנוכה|פורים|ראש השנה|ל"ג בעומר|בין המצרים|אלול|שביעי של פסח|פסח שני)/.test(k.series))return /^שיחות הר"ן/.test(k.series)?'שיחות הר"ן':k.series;
+  const m=CAP_MOED.find(([n,re])=>re.test(t));return m?m[0]:'שיעורים נוספים'}
+async function capAddToPlaylist(eid,title,tok){const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'},nk=x=>String(x).replace(/["'\s\-]/g,'');const name=capPlName(title);
+  const cols=(await (await fetch(CAP+'/shows/'+CAP_SHOW+'/collections',{headers:H})).json()).collections||[];let c=cols.find(x=>nk(x.title)===nk(name));
+  if(!c){const r=await fetch(CAP+'/shows/'+CAP_SHOW+'/collections',{method:'POST',headers:H,body:JSON.stringify({title:name,description:'שיעורים מפי הרב דוד גבירצמן - כיסופים',episodes:[eid]})});if(!r.ok)throw new Error('יצירת פלייליסט נכשלה '+r.status);return}
+  const g=await (await fetch(CAP+'/shows/'+CAP_SHOW+'/collections/'+c.id,{headers:H})).json();const eps=(g.episodes||[]).filter(e=>e.id!==eid);
+  const me=await (await fetch(CAP+'/episodes/'+eid,{headers:H})).json();eps.push(me.episode||me);eps.sort((a,b)=>Date.parse(String(a.published_date).replace(/\//g,'-').replace(' ','T'))-Date.parse(String(b.published_date).replace(/\//g,'-').replace(' ','T')));
+  const col=g.collection||c;const r=await fetch(CAP+'/shows/'+CAP_SHOW+'/collections/'+c.id,{method:'PUT',headers:H,body:JSON.stringify({title:col.title,description:col.description,slug:col.slug,episodes:eps.map(e=>e.id)})});if(!r.ok)throw new Error('עדכון פלייליסט נכשל '+r.status)}
 async function capToken(){const fd=new FormData();fd.append('username',capCfg.user);fd.append('token',capCfg.key);const r=await fetch(CAP+'/authenticate/token',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));const t=j?.user?.token||j?.token;if(!t)throw new Error('כניסה ל-Captivate נכשלה ('+r.status+')');return t}
 async function spOne(it,tok,given){spAbort=new AbortController();const sig=spAbort.signal;
   {const fr=spItems.find(x=>x.id===it.id);if(fr&&fr.noYt)throw new Error('SKIP_BUSY');if(fr&&fr.status==='working'&&fr.workBy!==window.__spMe&&(!fr.workAt||Date.now()-fr.workAt<30*60e3))throw new Error('SKIP_BUSY')}
