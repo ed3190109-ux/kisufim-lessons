@@ -145,6 +145,7 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .pn{font-size:13px;color:var(--mute);white-space:nowrap}
 .nt{font-size:14px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
 .empty,.note{color:var(--mute);text-align:center;padding:30px 10px}
+.needb{text-align:right;padding:12px;border:2px solid #c0392b;border-radius:12px;margin:8px 0;color:inherit}.needb .lrow{flex-wrap:wrap;gap:6px}
 .note.warn{background:#fff4d6;color:#5a4210;border-radius:12px;padding:12px;margin-bottom:14px;text-align:start}
 .ov{position:fixed;inset:0;background:rgba(5,15,11,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .ov.open{display:flex}
@@ -203,6 +204,7 @@ textarea{min-height:90px;resize:vertical}
       <button class="btn" id="addBtn">+ הוסף מועד</button>
     </div>
     <div id="special"></div>
+    <div id="needBox"></div>
     <label class="chk"><input type="checkbox" id="showPast"> הצג שבועות קודמים</label>
     <div id="board"><p class="empty">טוען את הלוח…</p></div>
     <div id="pzHint"></div>
@@ -910,9 +912,9 @@ window.kisSpRename=async function(map){const tok=await capToken();const out=[];
     const chk=await (await fetch(CAP+'/episodes/'+id,{headers:{Authorization:'Bearer '+tok}})).json();out.push([((chk.episode||chk).title===title),r.status,title])}
   return out};
 
-const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה'};
+const YST={draft:'📝 ממתין לפרטים',ready:'⏳ מוכן להעלאה',working:'🔄 מעלה…',paused:'⏸️ נעצר – אפשר להמשיך',done:'✅ עלה ליוטיוב',error:'❌ שגיאה',decide:'❓ צריך החלטה'};
 const toLocal=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
-function ytRender(){ytState();if(!$('ytList'))return;
+function ytRender(){ytState();needRender();if(!$('ytList'))return;
   $('ytList').innerHTML=ytItems.length?ytItems.map(it=>{const lock=it.status==='working'||it.status==='done';const pr=ytProg[it.id];
     return `<div class="ytc" data-id="${it.id}"><b>${esc(it.title)}</b> <small>${YST[it.status]||esc(it.status)}${it.err?' – '+esc(heTxt(it.err)):''}${it.ytId?` · <a href="https://studio.youtube.com/video/${esc(it.ytId)}/edit" target="_blank" rel="noopener">פתח ביוטיוב</a>`:''}</small>
     ${pr!=null?`<div class="bar2"><i style="width:${pr}%"></i></div><small>${pr}%</small>`:''}
@@ -937,7 +939,9 @@ $('ytList').addEventListener('click',async e=>{const card=e.target.closest('.ytc
     await setDoc(doc(db,'ytQueue',id),{...d,status:'ready'},{merge:true});if(e.target.closest('[data-go]'))ytRun([id])}});
 async function ytUploadOne(it,file){
   if(!ytLive()||(!file&&!drvLive()))throw new Error('צריך לחבר את הדרייב + יוטיוב');
-  const upd=o=>setDoc(doc(db,'ytQueue',it.id),o,{merge:true});await upd({status:'working',err:''});
+  const upd=o=>setDoc(doc(db,'ytQueue',it.id),o,{merge:true});
+  if(!file&&!it.uploadUrl&&!it.skipChk){const iss=await ytPreCheck(it);if(iss.length){await upd({status:'decide',need:iss.join(' · '),err:''});needNotify(it,iss);return}}
+  await upd({status:'working',err:''});
   let size=file?file.size:+it.size;if(!size){const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=size,mimeType&supportsAllDrives=true`)).json();size=+m.size}
   let url=it.uploadUrl,off=0;
   if(url){const r=await yapi(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(r.status===308){const rg=r.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(r.ok){const j=await r.json();return ytFinish(it,j.id,upd)}else url=''}
@@ -964,7 +968,42 @@ async function ytUploadOne(it,file){
     try{const q=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes */${size}`}});if(q.status===308){const rg=q.headers.get('Range');off=rg?+rg.split('-')[1]+1:0}else if(q.ok){const j=await q.json();return ytFinish(it,j.id,upd)}}catch(_){}
     continue}
     ytProg[it.id]=Math.floor(off/size*100);ytRender()}}
-async function ytFinish(it,vid,upd){const notes=[];
+/* ===== 12ד-4: בדיקות לפני העלאה אוטומטית + "צריך החלטה" ===== */
+const ilDay=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
+const ilDow=t=>new Date(new Date(t).toLocaleString('en-US',{timeZone:'Asia/Jerusalem'})).getDay();
+async function ytPreCheck(it){const I=[],t=it.title||'';
+  if(!/\|\s*הרב דוד גבירצמן\s*$/.test(t))I.push('הכותרת לא לפי הכלל (חסר "| הרב דוד גבירצמן")');
+  if(/מוהרן|הרן/.test(t))I.push('חסרות מרכאות בכותרת');
+  if(/^(תשפ|IMG|MVI|DSC|VID|\d{6,})/i.test(t))I.push('הכותרת נראית כמו שם קובץ');
+  const oth=ytItems.filter(x=>x.id!==it.id);
+  if(oth.some(x=>x.status==='done'&&(x.title||'').trim()===t.trim()))I.push('כבר עלה שיעור עם אותה כותרת');
+  if(it.videoId&&oth.some(x=>x.status==='done'&&x.videoId===it.videoId))I.push('הקובץ הזה כבר עלה ליוטיוב');
+  if(it.publishAt){const d=ilDay(it.publishAt);
+    if(new Date(it.publishAt)<Date.now()-36e5)I.push('תאריך הפרסום כבר עבר');
+    if(ilDow(it.publishAt)===5)I.push('מתוזמן ליום שישי');
+    const same=oth.filter(x=>x.publishAt&&ilDay(x.publishAt)===d&&x.status!=='error');if(same.length)I.push('יש כבר שיעור באותו יום: '+same[0].title)}
+  if(it.videoId){try{const m=await (await gapi(`https://www.googleapis.com/drive/v3/files/${it.videoId}?fields=name,mimeType,size,videoMediaMetadata&supportsAllDrives=true`)).json();
+    if(m.error)I.push('הקובץ לא נמצא בדרייב');else{const nm=m.name||it.fileName||'';
+      if(!/^video\//.test(m.mimeType||''))I.push('הקובץ הוא לא וידאו');
+      if(+m.size&&+m.size<20e6)I.push('הקובץ קטן מאוד – אולי לא שלם');
+      const dur=+(m.videoMediaMetadata||{}).durationMillis||0;if(dur&&dur<10*6e4)I.push('הסרטון קצר מ-10 דקות');
+      if(/חלק|\(\d\)|המשך|לחבר/.test(nm))I.push('נראה כמו חלק משיעור – צריך לחבר קודם (כלל 3)');
+      const n1=(nm.replace(/\.\w+$/,'').match(/\d+/g)||[]).map(Number).filter(n=>n<400),n2=(t.match(/\d+/g)||[]).map(Number);
+      if(n1.length&&n2.length&&!n1.some(n=>n2.includes(n)))I.push(`המספר בשם הקובץ (${nm}) לא תואם לכותרת`)}}catch(_){I.push('לא הצלחתי לבדוק את הקובץ בדרייב')}}
+  return I}
+async function needNotify(it,iss){try{await setDoc(doc(db,'notifications','need_'+it.id),{title:'❓ צריך החלטה לפני העלאה',body:it.title+' – '+iss.join(' · '),link:'#board',at:Date.now()});
+  ntfyTo('ed3190109@gmail.com',{title:'כיסופים: צריך החלטה',message:it.title+'\n'+iss.join('\n'),click:location.origin+location.pathname+'#board'})}catch(_){}}
+function needRender(){const B=$('needBox');if(!B)return;const L=ytItems.filter(i=>i.status==='decide');
+  B.innerHTML=L.length?`<div class="note needb"><b>❓ צריך החלטה (${L.length})</b><small> – השיעורים האלה לא עלו כי משהו לא הסתדר בבדיקה</small>${L.map(i=>`<div class="lrow"><span class="nm">${esc(i.title)}${i.publishAt?' <small>· '+esc(ilDay(i.publishAt))+'</small>':''}<br><small style="color:#c0392b">${esc(i.need||'')}</small></span><button class="btn ghost" data-ndgo="${i.id}">✅ העלה בכל זאת</button><a class="btn ghost" href="#yt">✏️ תקן</a><button class="btn ghost" data-ndre="${i.id}">🔁 בדוק שוב</button></div>`).join('')}</div>`:''}
+document.addEventListener('click',async e=>{const g=e.target.closest('[data-ndgo],[data-ndre]');if(!g)return;const id=g.dataset.ndgo||g.dataset.ndre;
+  await setDoc(doc(db,'ytQueue',id),{status:'ready',need:'',...(g.dataset.ndgo?{skipChk:true}:{})},{merge:true});
+  try{await setDoc(doc(db,'notifications','need_'+id),{done:true},{merge:true})}catch(_){}
+  if(ytLive()&&drvLive())setTimeout(()=>ytRun([id]),300)});
+async function ytVerify(it,vid){try{const j=await (await yapi(`https://www.googleapis.com/youtube/v3/videos?part=status&id=${vid}`)).json();const v=(j.items||[])[0];
+  if(!v)return 'הסרטון לא נמצא ביוטיוב אחרי ההעלאה';
+  if(it.publishAt&&new Date(it.publishAt)>new Date()&&Math.abs(new Date(v.status.publishAt||0)-new Date(it.publishAt))>9e4)return '⚠️ שעת הפרסום ביוטיוב לא תואמת';
+  if(v.status.uploadStatus==='rejected'||v.status.uploadStatus==='failed')return '⚠️ יוטיוב דחה את הקובץ'}catch(_){}return ''}
+async function ytFinish(it,vid,upd){const notes=[];{const w=await ytVerify(it,vid);if(w)notes.push(w)}
   if(!it.thumbId&&it.thumbData){try{const blob=await (await fetch(it.thumbData)).blob();const r=await yapi(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${vid}&uploadType=media`,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});if(!r.ok)notes.push('תמונה לא עלתה')}catch(_){notes.push('תמונה לא עלתה')}}
   else if(!it.thumbId)notes.push('🖼️ חסרה תמונה');
   if(it.thumbId){try{const t=await gapi(`https://www.googleapis.com/drive/v3/files/${it.thumbId}?alt=media&supportsAllDrives=true`);const blob=await t.blob();
