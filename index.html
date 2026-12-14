@@ -222,6 +222,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="progBox"></div>
     <div class="acts"><button class="btn ghost" id="drvBtn">חבר את הדרייב</button><span class="small" id="spState"></span></div>
     <div class="acts"><button class="btn ghost" id="gPermBtn">🔗 חיבור קבוע לגוגל (רק במחשב)</button><span class="small" id="gPermMsg"></span></div>
+    <div class="acts"><button class="btn ghost" id="klDirBtn">📁 תיקיית "קול הלשון - להעלות ולמחוק" (רק במחשב)</button><span class="small" id="klDirMsg"></span></div>
     <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
       <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
       <div class="acts"><button class="btn" id="spRun">העלה הכל</button><button class="btn ghost" id="audRunBtn">חלץ אודיו מהסרטונים</button><span class="small" id="audState"></span></div>
@@ -274,12 +275,13 @@ textarea{min-height:90px;resize:vertical}
     <div id="kolList"><p class="empty">טוען…</p></div>
   </section>
   <section id="vNext" class="gen" hidden>
-    <h2>❓ מה עולה הלאה בשלישי?</h2>
+    <h2>❓ מה עולה הלאה?</h2>
+    <div class="seg" id="nxDays"><button data-nxd="2" class="on">שלישי</button><button data-nxd="6">מוצאי שבת</button></div>
     <p id="nxInfo"></p>
     <label class="f" for="nxDir">בוחרים תיקייה מהדרייב (השיעורים שבה ייכנסו לפי הסדר)</label>
     <div class="acts"><select id="nxDir" style="flex:1;min-width:180px"><option value="">— קודם לחבר את הדרייב —</option></select><button class="btn ghost" id="nxConn">חבר את הדרייב</button></div>
     <label class="f" for="nxName">או כותבים שם סדרה</label><input id="nxName" type="text" placeholder='למשל: ליקוטי מוהר"ן - תורה ס"ד'>
-    <div class="two"><div><label class="f" for="nxStart">מאיזה שלישי</label><input id="nxStart" type="date"></div><div><label class="f" for="nxN">כמה שבועות</label><input id="nxN" type="number" min="1" max="52" value="4"></div></div>
+    <div class="two"><div><label class="f" for="nxStart">מאיזה תאריך</label><input id="nxStart" type="date"></div><div><label class="f" for="nxN">כמה שבועות</label><input id="nxN" type="number" min="1" max="52" value="4"></div></div>
     <div class="acts"><button class="btn" id="nxGo">✅ זה מה שעולה – סדר לי</button></div>
     <p class="small" id="nxOut"></p>
   </section>
@@ -1081,7 +1083,7 @@ function ntfBuild(){const L=[],now=new Date(),iso=d=>d.toISOString().slice(0,10)
   if(missItems.length)L.push(['📋',`${missItems.length} שיעורים חסרים ברשימה`,'אזור הרב','#rav',0]);
   if(now.getDay()===5){const wk=rows.filter(r=>r.id.length===10&&r.date>=tod&&r.date<=in7);const need=wk.filter(r=>r.yt!=='scheduled'&&r.yt!=='up').length;
     L.unshift(['📅','בדיקת יום שישי',need?`${need} מועדים בשבוע הקרוב עוד לא מוכנים – לבדוק תמונות, תיאורים ותזמונים`:'לעבור על השבוע הקרוב: תמונות, תיאורים ותזמונים','#board',+(localStorage.getItem('kisFri')!==tod)*2])}
-  {const a=window.__nxAsk&&window.__nxAsk();if(a)L.unshift(['❓',`הסדרה של שלישי נגמרת ב-${a.last.slice(8)}.${a.last.slice(5,7)} – מה עולה הלאה?`,(a.label||'')+' · לחץ כדי לבחור','#next',3])}
+  {const a=window.__nxAsk&&window.__nxAsk();if(a)L.unshift(['❓',`הסדרה של ${a.dow===6?'מוצאי שבת':'שלישי'} נגמרת ב-${a.last.slice(8)}.${a.last.slice(5,7)} – מה עולה הלאה?`,(a.label||'')+' · לחץ כדי לבחור','#next',3])}
   for(const m of (window.__chatMentions?window.__chatMentions():[]))L.unshift(['📣',chatName(m.em)+' תייג אותך בצ\'אט',(m.text||'').slice(0,80),'#chat',3]);
   for(const m of ntfMsgs.filter(m=>!m.showFrom||m.showFrom<=tod))L.unshift(['💬',m.title,m.body||'',m.link||'#board',m.done?0:2,m.at]);
   return L}
@@ -1392,7 +1394,22 @@ async function audOne(it){const upd=o=>setDoc(doc(db,'audQueue',it.id),o,{merge:
   await setDoc(doc(db,'spQueue',sid),sp);
   if(!capCfg)throw new Error('חסרים פרטי Captivate');const tok=await capToken();
   if(audStopId===it.id)throw new Error('STOP');try{await spOne(sp,tok,new Blob([r.m4a],{type:'audio/mp4'}))}catch(err){if(spStopId===sp.id)throw new Error('STOP');await setDoc(doc(db,'spQueue',sid),{status:'error',err:heTxt(err.message||err)},{merge:true});throw err}
+  try{await klSave(it.title,r.m4a,'m4a')}catch(_){}
   await upd({status:'done',doneAt:Date.now(),minutes:Math.round(r.seconds/60)})}
+/* ===== 12ד-6: קול הלשון בלי גשר – כל אודיו שמחולץ נשמר גם בתיקייה בשולחן העבודה ===== */
+const klIdb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('kisKl',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('h',mode),st=t.objectStore('h'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}});
+const klName=t=>String(t||'שיעור').replace(/"/g,'״').replace(/\|/g,'｜').replace(/[\\/:*?<>]/g,'-').replace(/\s+/g,' ').trim().slice(0,180);
+async function klDir(ask){const h=await klIdb('readonly',st=>st.get('dir')).catch(()=>null);if(!h)return null;
+  let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}
+async function klSave(title,data,ext){const h=await klDir(false);const nm=klName(title)+'.'+ext;
+  if(!h){await setDoc(doc(db,'klTodo',nm.slice(0,140).replace(/\//g,'-')),{title,at:Date.now(),saved:false},{merge:true});return false}
+  const f=await h.getFileHandle(nm,{create:true});const w=await f.createWritable();await w.write(data);await w.close();
+  await setDoc(doc(db,'klTodo',nm.slice(0,140).replace(/\//g,'-')),{title,at:Date.now(),saved:true},{merge:true});return true}
+window.kisKlSave=klSave;
+$('klDirBtn').addEventListener('click',async()=>{try{if(!window.showDirectoryPicker)throw new Error('הדפדפן הזה לא תומך – לפתוח בכרום במחשב');
+  const h=await showDirectoryPicker({id:'kisKl',mode:'readwrite',startIn:'desktop'});await klIdb('readwrite',st=>st.put(h,'dir'));
+  $('klDirMsg').textContent='✅ נבחרה: '+h.name+' – מעכשיו כל אודיו שמחולץ נשמר גם שם'}catch(e){if(e.name!=='AbortError')$('klDirMsg').textContent='❌ '+heTxt(e.message)}});
+klDir(false).then(h=>{if(h&&$('klDirMsg'))$('klDirMsg').textContent='✅ מחובר: '+h.name}).catch(()=>{});
 async function audRun(){if(audBusy||!drvLive())return;audBusy=true;try{for(;;){const it=audItems.find(i=>i.status==='pending');if(!it)break;
   try{await audOne(it)}catch(err){if(audStopId===it.id||String(err.message)==='STOP'){delete audProg[it.id];continue}await setDoc(doc(db,'audQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}finally{audBusy=false}}
 window.__kisAud={AUDX,drvRead,audRun,audAdd};
@@ -1715,18 +1732,20 @@ window.__kolRender=kolRender;
 
 /* ===== סדרה נגמרת → "מה עולה הלאה בשלישי?" ===== */
 let nxDoc=null;
-const isTue=id=>pd(id).getDay()===2;
+let nxDow=2;const DNM={2:'שלישי',6:'מוצאי שבת'};const isTue=(id,w=nxDow)=>pd(id).getDay()===w;
 const hasLesson=r=>!!(r.label||r.yt==='up'||r.yt==='scheduled');
-function nxCalc(){const tod=iso(today);const T=rows.filter(r=>r.id.length===10&&isTue(r.id)&&hasLesson(r)).map(r=>r.id).sort();
-  if(!T.length)return null;const last=T[T.length-1];const lr=rows.find(r=>r.id===last);return {last,label:lr?.label||'',topic:lr?.topic||'',days:Math.round((pd(last)-today)/864e5)}}
-window.__nxAsk=()=>{if(!window.__kisIsAdmin)return null;const c=nxCalc();if(!c||c.days>14)return null;if(nxDoc&&nxDoc.after>=c.last)return null;return c};
-function nxShow(){const c=nxCalc();const st=c?iso(add(pd(c.last),7)):iso(add(today,(9-today.getDay())%7||7));
-  $('nxInfo').innerHTML=c?`השיעור האחרון שמתוכנן בשלישי: <b>${esc(c.label)}</b>${c.topic?' – '+esc(c.topic):''} ב-${c.last.slice(8)}.${c.last.slice(5,7)} (${c.days>=0?'בעוד '+c.days+' ימים':'כבר עבר'}).<br>מה עולה מיום שלישי ${st.slice(8)}.${st.slice(5,7)}?`:'אין שיעורים מתוכננים בשלישי. מה עולה?';
+function nxCalc(w=nxDow){const tod=iso(today);const T=rows.filter(r=>r.id.length===10&&isTue(r.id,w)&&hasLesson(r)).map(r=>r.id).sort();
+  if(!T.length)return null;const last=T[T.length-1];const lr=rows.find(r=>r.id===last);return {dow:w,last,label:lr?.label||'',topic:lr?.topic||'',days:Math.round((pd(last)-today)/864e5)}}
+const nxAfter=w=>nxDoc?(w===6?nxDoc.after6:nxDoc.after)||'':'';
+window.__nxAsk=()=>{if(!window.__kisIsAdmin)return null;for(const w of [2,6]){const c=nxCalc(w);if(!c||c.days>14||c.days<-7)continue;if(nxAfter(w)>=c.last)continue;if($('vNext')&&$('vNext').hidden)nxDow=w;return c}return null};
+function nxShow(){const c=nxCalc();const st=c?iso(add(pd(c.last),7)):iso(add(today,(nxDow+7-today.getDay())%7||7));document.querySelectorAll('[data-nxd]').forEach(b=>b.classList.toggle('on',+b.dataset.nxd===nxDow));
+  $('nxInfo').innerHTML=c?`השיעור האחרון שמתוכנן ב${DNM[nxDow]}: <b>${esc(c.label)}</b>${c.topic?' – '+esc(c.topic):''} ב-${c.last.slice(8)}.${c.last.slice(5,7)} (${c.days>=0?'בעוד '+c.days+' ימים':'כבר עבר'}).<br>מה עולה מ${DNM[nxDow]} ${st.slice(8)}.${st.slice(5,7)}?`:`אין שיעורים מתוכננים ב${DNM[nxDow]}. מה עולה?`;
   if(!$('nxStart').value)$('nxStart').value=st;
   $('nxConn').hidden=drvLive();
   if(drvLive()&&$('nxDir').options.length<3)(async()=>{try{const out=[];for(const [root,rn] of SER_ROOTS){const q=encodeURIComponent(`'${root}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`);const j=await (await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();for(const f of (j.files||[]).sort(natCmp))out.push([f.id,f.name,rn])}
     $('nxDir').innerHTML='<option value="">— לבחור תיקייה —</option>'+out.map(([id,n,rn])=>`<option value="${id}">${esc(n)} (${esc(rn)})</option>`).join('')}catch(e){$('nxOut').textContent='❌ '+heTxt(e.message)}})()}
 window.__nxShow=nxShow;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nxd]');if(!b)return;nxDow=+b.dataset.nxd;$('nxStart').value='';nxShow()});
 $('nxConn').addEventListener('click',()=>drvConnect(false).then(()=>{$('nxDir').innerHTML='<option value="">טוען…</option>';nxShow()}).catch(e=>alert(heTxt(e.message))));
 $('nxDir').addEventListener('change',()=>{const o=$('nxDir').selectedOptions[0];if(o&&o.value&&!$('nxName').value.trim())$('nxName').value=o.textContent.replace(/\s*\([^)]*\)\s*$/,'')});
 $('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim(),dir=$('nxDir').value;let start=$('nxStart').value,n=Math.max(1,Math.min(52,+$('nxN').value||4));
@@ -1734,7 +1753,7 @@ $('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim()
   $('nxGo').disabled=true;$('nxOut').textContent='⏳ מסדר…';
   try{let files=[];if(dir&&drvLive()){const q=encodeURIComponent(`'${dir}' in parents and trashed=false and (mimeType contains 'video/' or mimeType contains 'audio/')`);const j=await (await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name,size,mimeType)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
       files=(j.files||[]).sort(natCmp);const vids=files.filter(f=>/^video\//.test(f.mimeType));if(vids.length)files=vids;if(files.length)n=files.length}
-    let d=pd(start);while(d.getDay()!==2)d=add(d,1);const made=[],skipped=[];let i=0,guard=0;
+    let d=pd(start);while(d.getDay()!==nxDow)d=add(d,1);const made=[],skipped=[];let i=0,guard=0;
     while(i<n&&guard++<120){const id=iso(d);const ex=rows.find(r=>r.id===id);const h=holiday(id);
       if(ex&&hasLesson(ex)){skipped.push(id.slice(8)+'.'+id.slice(5,7)+' (תפוס)');d=add(d,7);continue}
       if(h&&h[0]==='bad'){skipped.push(id.slice(8)+'.'+id.slice(5,7)+' ('+h[1].split(' –')[0]+')');d=add(d,7);continue}
@@ -1742,8 +1761,8 @@ $('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim()
       await setDoc(doc(db,'lessons',id),{date:id,series:'other',label,topic:'',yt:'missing',sp:'check',checks:{},notes:'נבחר ב"מה עולה הלאה"'+(f?' · קובץ: '+f.name:'')+(h?' · ⚠️ '+h[1]:'')},{merge:true});
       if(f&&/^video\//.test(f.mimeType))await setDoc(doc(db,'ytQueue','v_'+f.id.slice(0,20)),{n:Date.now()+i,title:label,videoId:f.id,size:+f.size||0,desc:'',thumbId:'',playlists:[],publishAt:new Date(id+'T20:45:00+02:00').toISOString(),status:'draft',err:''},{merge:true});
       made.push(id.slice(8)+'.'+id.slice(5,7));i++;d=add(d,7)}
-    const c=nxCalc();await setDoc(doc(db,'settings','nextSeries'),{name,dir,start,n:i,after:c?c.last:start,at:Date.now(),by:auth.currentUser?.email||''});
-    await setDoc(doc(db,'notifications','nx_'+Date.now()),{title:`📚 נבחר מה עולה בשלישי: ${name}`,body:`${i} שבועות: ${made.join(', ')}`,link:'#board',at:Date.now()});
+    const c=nxCalc();await setDoc(doc(db,'settings','nextSeries'),{name,dir,start,n:i,[nxDow===6?'after6':'after']:c?c.last:start,at:Date.now(),by:auth.currentUser?.email||''},{merge:true});
+    await setDoc(doc(db,'notifications','nx_'+Date.now()),{title:`📚 נבחר מה עולה ב${DNM[nxDow]}: ${name}`,body:`${i} שבועות: ${made.join(', ')}`,link:'#board',at:Date.now()});
     $('nxOut').innerHTML=`✅ סודר! ${i} שבועות בלוח: ${made.join(', ')}`+(skipped.length?`<br>דילגתי על: ${skipped.join(', ')}`:'')+(files.some(f=>/^video\//.test(f.mimeType))?'<br>🎬 הסרטונים נכנסו לתור יוטיוב עם תאריך ו-20:45. נשאר להוסיף לכל אחד תמונה ופלייליסט – ואז "שמור והעלה".':'')}
   catch(e){$('nxOut').textContent='❌ '+heTxt(e.message)}finally{$('nxGo').disabled=false}});
 
