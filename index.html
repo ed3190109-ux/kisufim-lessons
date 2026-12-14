@@ -170,6 +170,7 @@ textarea{min-height:90px;resize:vertical}
 .small{font-size:14px;color:var(--mute)}
 @media(max-width:600px){.two,.checks{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:14px 12px}.pl .nm{width:auto}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+.whr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pzwk{font-size:12px;color:#888;text-decoration:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -618,7 +619,7 @@ function render(){
     return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}${di>=tIso&&d.getDay()!==5?`<a href="#new" class="addday" data-addday="${di}">＋ לעלות שיעור</a>`:'<span class="dash">—</span>'}</div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
-      return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b>${wkHolTxt(s)?` <span class="holp">${esc(wkHolTxt(s))}</span>`:''}<br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div>${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}</div>${dayRows(s,rs)}</div>`}).join('');
+      return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b>${wkHolTxt(s)?` <span class="holp">${esc(wkHolTxt(s))}</span>`:''}<br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div><div class="whr">${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}${k>=thisWk&&rs.some(r=>isLesson(r)&&r.date>=iso(today))?`<a href="#" class="pzwk" data-pzall="${k}">⏸️ דחה את כל השבוע</a>`:''}</div></div>${dayRows(s,rs)}</div>`}).join('');
   const up=rows.filter(r=>pd(r.date)>=today).sort((a,b)=>a.date<b.date?-1:1);
   const nx=up[0];
   $('nextT').innerHTML=up.length?up.slice(0,2).map(r=>{const st=ST[r.yt]||ST.check;return `<div class="nxl"><b>${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))}</b> · ${esc(r.label||SER[r.series]||'')} <i style="color:${st[1]};font-style:normal">● ${st[0]}</i></div>`}).join(''):'אין מועד קרוב';
@@ -1146,12 +1147,12 @@ async function pzYtScheduled(){if(pzVids)return pzVids;const ids=[];let tok='';c
   return pzVids=out}
 function pzWeeks(sel){let h='';for(let i=0;i<12;i++){const w=add(pd(thisWk),7*i),e=add(w,6),t=wkHolTxt(w);h+=`<label class="chk"><input type="checkbox" data-wk="${iso(w)}" ${sel.includes(iso(w))?'checked':''}> ${i===0?'השבוע · ':''}${dm(w)} – ${dm(e)} <small class="hdt">${esc(heb(w))}</small> – <small class="hdt">${esc(heb(e))}</small>${t?' · '+esc(t):''}</label>`}$('pzWeeks').innerHTML=h}
 function pzOpenWk(date){const w0=iso(wkStart(pd(date||iso(today)))),h=holiday(date||iso(today)),nm=h?h[1].split(/ – /)[0]:'';let sel=[w0];
-  if(nm){sel=[];for(let i=0;i<12;i++){const w=add(pd(thisWk),7*i);if(wkHol(w).some(x=>x.includes(nm)||nm.includes(x)))sel.push(iso(w))}if(!sel.length)sel=[w0]}
+  if(nm&&!pzAll){sel=[];for(let i=0;i<12;i++){const w=add(pd(thisWk),7*i);if(wkHol(w).some(x=>x.includes(nm)||nm.includes(x)))sel.push(iso(w))}if(!sel.length)sel=[w0]}
   pzWeeks(sel);$('pzMsg').textContent='';pzList();$('pzOv').classList.add('open')}
 const pzSelWks=()=>[...document.querySelectorAll('#pzWeeks [data-wk]:checked')].map(c=>c.dataset.wk);
-function pzList(){const W=pzSelWks(),tod=iso(today);
+let pzAll=false;function pzList(){const W=pzSelWks(),tod=iso(today);
   const L=rows.filter(r=>isLesson(r)&&r.date>=tod&&W.includes(iso(wkStart(pd(r.date))))).sort((a,b)=>a.date<b.date?-1:1);
-  $('pzList').innerHTML=!W.length?'<p class="empty">לא נבחר שבוע.</p>':L.length?'<h3>השיעורים בשבועות האלה</h3>'+L.map(r=>{const h=holiday(r.date);return `<label class="chk"><input type="checkbox" data-pz="${r.id}" ${h?'checked':''}> ${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))} <small class="hdt">${esc(heb(pd(r.date)))}</small> · ${esc(r.label||SER[r.series]||'')}${r.topic?' – '+esc(r.topic):''}${h?' · '+esc(h[1]):''}</label>`}).join(''):'<p class="empty">אין שיעורים בשבועות האלה.</p>';pzPreview()}
+  $('pzList').innerHTML=!W.length?'<p class="empty">לא נבחר שבוע.</p>':L.length?'<h3>השיעורים בשבועות האלה</h3>'+L.map(r=>{const h=holiday(r.date);return `<label class="chk"><input type="checkbox" data-pz="${r.id}" ${h||pzAll?'checked':''}> ${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))} <small class="hdt">${esc(heb(pd(r.date)))}</small> · ${esc(r.label||SER[r.series]||'')}${r.topic?' – '+esc(r.topic):''}${h?' · '+esc(h[1]):''}</label>`}).join(''):'<p class="empty">אין שיעורים בשבועות האלה.</p>';pzPreview()}
 function pzMoves(){const sel=[...document.querySelectorAll('#pzList [data-pz]:checked')].map(c=>rows.find(r=>r.id===c.dataset.pz)).filter(Boolean);
   const blocked=new Set(sel.map(r=>r.date)),bySer=new Map(),L=[];
   for(const r of sel){const k=r.series&&r.series!=='other'?'d'+pd(r.date).getDay():'_'+r.id;if(!bySer.has(k)||bySer.get(k).date>r.date)bySer.set(k,r)}
@@ -1164,16 +1165,18 @@ function pzMoves(){const sel=[...document.querySelectorAll('#pzList [data-pz]:ch
 async function pzPreview(){const {L,conf}=pzMoves();$('pzGo').hidden=!L.length||!!conf.length;
   const needYt=L.some(m=>m.r.yt==='scheduled'||m.r.yid);$('pzYt').hidden=!needYt||ytLive();
   let vids={};if(needYt&&ytLive())try{vids=await pzYtScheduled()}catch(_){}
-  $('pzPrev').innerHTML=!L.length?'':`<h3>לפני ← אחרי</h3>`+[...L].reverse().map(m=>{const v=(vids[m.from]||[]).length;return `<div class="pzmv">${esc(m.r.label||SER[m.r.series]||'')}: ${DAYS[pd(m.from).getDay()]} ${dm(pd(m.from))} <small class="hdt">${esc(heb(pd(m.from)))}</small> ← <b>${dm(pd(m.to))}</b> <small class="hdt">${esc(heb(pd(m.to)))}</small>${v?' · 🎬 גם ביוטיוב':''}${holiday(m.to)?' · ⚠️ '+esc(holiday(m.to)[1]):''}</div>`}).join('')+
+  $('pzPrev').innerHTML=!L.length?'':`<h3>לפני ← אחרי</h3>`+[...L].reverse().map(m=>{const v=(vids[m.from]||[]).length||/^[\w-]{11}$/.test(m.r.yid||'');return `<div class="pzmv">${esc(m.r.label||SER[m.r.series]||'')}: ${DAYS[pd(m.from).getDay()]} ${dm(pd(m.from))} <small class="hdt">${esc(heb(pd(m.from)))}</small> ← <b>${dm(pd(m.to))}</b> <small class="hdt">${esc(heb(pd(m.to)))}</small>${v?' · 🎬 גם ביוטיוב':''}${holiday(m.to)?' · ⚠️ '+esc(holiday(m.to)[1]):''}</div>`}).join('')+
     (conf.length?`<p class="note warn">יש כבר שיעור אחר ב-${conf.map(m=>dm(pd(m.to))).join(', ')}. צריך לפנות קודם.</p>`:'')+(needYt&&!ytLive()?'<p class="small">יש שיעורים שמתוזמנים ביוטיוב – צריך "חבר יוטיוב" כדי שיזוזו גם שם.</p>':'');
   if(needYt&&!ytLive())$('pzGo').hidden=true}
-let pzBusy=false;async function pzApply(){if(pzBusy)return;const {L,conf}=pzMoves();if(!L.length||conf.length)return;pzBusy=true;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[];let ytMoved=0,ytOk=false;
+let pzBusy=false;async function pzApply(){if(pzBusy)return;const {L,conf}=pzMoves();if(!L.length||conf.length)return;pzBusy=true;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[],pzDone=new Set();let ytMoved=0,ytOk=false;
   try{pzVids=null;ytOk=ytLive();const vids=ytOk?await pzYtScheduled():{};
     for(const m of L){const {id,...body}=m.r;await setDoc(doc(db,'lessons',m.to),{...body,date:m.to});await deleteDoc(doc(db,'lessons',m.from));
       const dd=Math.round((pd(m.to)-pd(m.from))/864e5);
-      for(const v of vids[m.from]||[]){const d=new Date(v.status.publishAt);d.setDate(d.getDate()+dd);const st=v.status;
+      let vl=vids[m.from]||[];if(ytOk&&/^[\w-]{11}$/.test(m.r.yid||'')&&!vl.some(v=>v.id===m.r.yid)){try{const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id='+m.r.yid)).json();const v=(j.items||[])[0];if(v&&v.status.publishAt&&v.status.privacyStatus==='private')vl=[v,...vl];else if(v)bad.push((v.snippet.title||m.r.yid)+' (לא מתוזמן ביוטיוב)');else bad.push(m.r.yid+' (לא נמצא)')}catch(_){bad.push(m.r.yid)}}
+      for(const v of vl){if(pzDone.has(v.id))continue;pzDone.add(v.id);const d=new Date(v.status.publishAt);d.setDate(d.getDate()+dd);const st=v.status;
         const r=await yapi('https://www.googleapis.com/youtube/v3/videos?part=status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:v.id,status:{privacyStatus:'private',publishAt:d.toISOString(),license:st.license,embeddable:st.embeddable,publicStatsViewable:st.publicStatsViewable,selfDeclaredMadeForKids:false}})});
-        if(!r.ok)bad.push(v.snippet.title);else ytMoved++}
+        if(!r.ok){bad.push(v.snippet.title);continue}
+        try{const k=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=status&id='+v.id)).json();const pa=k.items?.[0]?.status?.publishAt;if(pa&&Math.abs(new Date(pa)-d)<6e4)ytMoved++;else bad.push(v.snippet.title+' (לא אומת)')}catch(_){ytMoved++}}
       for(const it of ytItems.filter(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===m.from)){const d=new Date(it.publishAt);d.setDate(d.getDate()+dd);await setDoc(doc(db,'ytQueue',it.id),{publishAt:d.toISOString()},{merge:true})}}
     pzVids=null;const txt=[...L].reverse().map(m=>`${m.r.label||''} ${dm(pd(m.from))}→${dm(pd(m.to))}`).join(', ');
     await setDoc(doc(db,'notifications','pz'+Date.now()),{title:'⏸️ שיעורים נדחו בשבוע',body:txt,link:'#board',at:Date.now(),done:true});
@@ -1184,10 +1187,11 @@ function pzHint(){if(!$('pzHint'))return;const tod=iso(today),lim=iso(add(today,
   const r=rows.filter(r=>isLesson(r)&&r.date>=tod&&r.date<=lim).sort((a,b)=>a.date<b.date?-1:1).find(r=>{const h=holiday(r.date);return h&&!(`${r.label} ${r.topic}`).includes(h[1].split(' ')[0])});
   if(!r){$('pzHint').innerHTML='';return}const h=holiday(r.date),x=theme(h[1]),nm=h[1].split(/ – /)[0];
   $('pzHint').innerHTML=`<p class="pzhint">${x?x[1]:'📌'} ${DAYS[pd(r.date).getDay()]} ${dm(pd(r.date))} – ${esc(nm)}. <a href="#" data-pzwk="${r.date}">לדחות את השיעורים?</a></p>`}
-$('pzOpen').addEventListener('click',e=>{e.preventDefault();const r=rows.filter(r=>isLesson(r)&&r.date>=iso(today)&&r.date<=iso(add(today,14))&&holiday(r.date)).sort((a,b)=>a.date<b.date?-1:1)[0];pzOpenWk(r?r.date:iso(today))});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-pzall]');if(!a)return;e.preventDefault();e.stopPropagation();pzAll=true;pzOpenWk(a.dataset.pzall<iso(today)?iso(today):a.dataset.pzall)},true);
+$('pzOpen').addEventListener('click',e=>{e.preventDefault();pzAll=false;const r=rows.filter(r=>isLesson(r)&&r.date>=iso(today)&&r.date<=iso(add(today,14))&&holiday(r.date)).sort((a,b)=>a.date<b.date?-1:1)[0];pzOpenWk(r?r.date:iso(today))});
 $('pzHint').addEventListener('click',e=>{const a=e.target.closest('[data-pzwk]');if(a){e.preventDefault();pzOpenWk(a.dataset.pzwk)}});
 $('pzWeeks').addEventListener('change',pzList);$('pzList').addEventListener('change',pzPreview);
-$('pzGo').addEventListener('click',pzApply);$('pzClose').addEventListener('click',()=>$('pzOv').classList.remove('open'));
+$('pzGo').addEventListener('click',pzApply);$('pzClose').addEventListener('click',()=>{pzAll=false;$('pzOv').classList.remove('open')});
 $('pzOv').addEventListener('click',e=>{if(e.target.id==='pzOv')$('pzOv').classList.remove('open')});
 $('pzYt').addEventListener('click',async()=>{try{await ytConnect();pzPreview()}catch(err){alert(heTxt(err.message))}});
 setInterval(pzHint,60e3);window.__pzHint=pzHint;
