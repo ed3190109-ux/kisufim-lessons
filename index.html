@@ -242,7 +242,7 @@ h1,h2,.brand b,.brand h1{font-family:Heebo,Rubik,sans-serif!important;font-weigh
     </div>
     <div class="progBox"></div>
     <div class="acts"><button class="btn ghost" id="drvBtn">חבר את הדרייב</button><span class="small" id="spState"></span></div>
-    <div class="acts"><button class="btn ghost" id="gPermBtn">🔗 חיבור קבוע לגוגל (רק במחשב)</button><span class="small" id="gPermMsg"></span></div>
+    <div class="acts"><button class="btn ghost" id="gPermBtn">🔗 חיבור קבוע לגוגל (רק במחשב)</button><button class="btn ghost" id="gScrBtn">💾 העבר את החיבור לסקריפטים במחשב</button><span class="small" id="gPermMsg"></span></div>
     <div class="acts"><button class="btn ghost" id="klDirBtn">📁 תיקיית "קול הלשון - להעלות ולמחוק" (רק במחשב)</button><span class="small" id="klDirMsg"></span></div>
     <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
       <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
@@ -2042,6 +2042,11 @@ async function gPerm(){const m=t=>$('gPermMsg').textContent=t;
   localStorage.setItem('kisGRtY',j.refresh_token);ytTok=j.access_token;ytExp=Date.now()+(j.expires_in||3600)*1000-60e3;ytChan=c.items[0].snippet.title;
   try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});localStorage.setItem('kisYt',v);localStorage.setItem('kisAuto','1')}catch(_){}
   spState();ytState();m('✅ מחובר קבוע: דרייב + יוטיוב. לא צריך להתחבר שוב במחשב הזה.')}
+async function gScr(){const m=t=>$('gPermMsg').textContent=t;const rtY=gRt('kisGRtY'),rtD=gRt('kisGRtD');if(!rtY){m('קודם לוחצים "🔗 חיבור קבוע לגוגל"');return}
+  let sec=kdSec();if(!sec)try{const d=await getDoc(doc(db,'settings','kdSec'));sec=d.exists()?d.data().v||'':''}catch(_){}if(!sec){m('❌ חסר המפתח הסודי (Client secret)');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cid:YT_CLIENT,sec,rtY,rtD})],{type:'application/json'}));a.download='kisufim-google.json';document.body.appendChild(a);a.click();a.remove();
+  m('✅ נשמר בהורדות. עכשיו לחיצה כפולה על "התקנת העלאה ליוטיוב" בשולחן העבודה – הוא לוקח את הקובץ, מצפין ומוחק אותו.')}
+$('gScrBtn').addEventListener('click',()=>{if(!isRunner()&&!confirm('זה מיועד למחשב הראשי בלבד. להמשיך כאן?'))return;gScr().catch(e=>$('gPermMsg').textContent='❌ '+heTxt(e.message||e))});
 $('gPermBtn').addEventListener('click',()=>{if(!isRunner()&&!confirm('זה מיועד למחשב הראשי בלבד. להמשיך כאן?'))return;gPerm().catch(e=>$('gPermMsg').textContent='❌ '+heTxt(e.message||e))});
 if(gRt('kisGRtD')&&gRt('kisGRtY'))setTimeout(()=>{try{$('gPermMsg').textContent='✅ מחובר קבוע'}catch(_){}},500);
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+heTxt(e.message)}));
