@@ -217,6 +217,7 @@ textarea{min-height:90px;resize:vertical}
     </div>
     <div class="progBox"></div>
     <div class="acts"><button class="btn ghost" id="drvBtn">חבר את הדרייב</button><span class="small" id="spState"></span></div>
+    <div class="acts"><button class="btn ghost" id="gPermBtn">🔗 חיבור קבוע לגוגל (רק במחשב)</button><span class="small" id="gPermMsg"></span></div>
     <details class="box" id="qBox"><summary>⏳ ממתינים להעלאה <span class="cnt" id="qCnt"></span></summary>
       <ol class="howto"><li>כאן כל מה שבחרת ועוד לא עלה.</li><li>סרטון – קודם נחלץ ממנו השמע, ואז עולה.</li><li>לוחצים "העלה הכל" – הכל נכנס לספוטיפיי כטיוטה.</li></ol>
       <div class="acts"><button class="btn" id="spRun">העלה הכל</button><button class="btn ghost" id="audRunBtn">חלץ אודיו מהסרטונים</button><span class="small" id="audState"></span></div>
@@ -774,8 +775,10 @@ function drvSave(){remoteTok();try{const v=JSON.stringify({tok:drvTok,exp:drvExp
 try{if(!drvLive()){const t=JSON.parse(localStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp;ytOk=!!t.yt}}}catch(_){}
 function silentTok(scope,hint){return loadGis().then(()=>new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:YT_CLIENT,scope,hint,prompt:'',callback:r=>r.error?no(new Error(r.error)):ok(r),error_callback:e=>no(new Error(e.type||'popup'))});c.requestAccessToken({prompt:'',hint})}))}
 let drvRef=null,ytRef=null;
-function drvRefresh(){return drvRef||(drvRef=silentTok('https://www.googleapis.com/auth/drive','ed3190109@gmail.com').then(r=>{drvTok=r.access_token;drvExp=Date.now()+(r.expires_in||3600)*1000-60e3;drvSave();spState();ytState();return true}).catch(()=>false).finally(()=>{setTimeout(()=>drvRef=null,1000)}))}
-function ytRefresh(){return ytRef||(ytRef=silentTok('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube',localStorage.getItem('kisYtHint')||undefined).then(async r=>{const t=r.access_token;const j=await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+t}})).json();if(j.items?.[0]?.id!==YT_CHANNEL)return false;
+const gRt=k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}};
+const viaRt=(k,scope,hint)=>gRt(k)?kdPost({refresh_token:gRt(k),grant_type:'refresh_token'}).catch(e=>{if(/פג|invalid_grant/.test(e.message||''))try{localStorage.removeItem(k)}catch(_){}return silentTok(scope,hint)}):silentTok(scope,hint);
+function drvRefresh(){return drvRef||(drvRef=viaRt('kisGRtD','https://www.googleapis.com/auth/drive','ed3190109@gmail.com').then(r=>{drvTok=r.access_token;drvExp=Date.now()+(r.expires_in||3600)*1000-60e3;drvSave();spState();ytState();return true}).catch(()=>false).finally(()=>{setTimeout(()=>drvRef=null,1000)}))}
+function ytRefresh(){return ytRef||(ytRef=viaRt('kisGRtY','https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube',localStorage.getItem('kisYtHint')||undefined).then(async r=>{const t=r.access_token;const j=await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+t}})).json();if(j.items?.[0]?.id!==YT_CHANNEL)return false;
   ytTok=t;ytExp=Date.now()+(r.expires_in||3600)*1000-60e3;ytChan=j.items[0].snippet.title;try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});sessionStorage.setItem('kisYt',v);localStorage.setItem('kisYt',v)}catch(_){}ytState();return true}).catch(()=>false).finally(()=>{setTimeout(()=>ytRef=null,1000)}))}
 const gapi=async(url,opt={})=>{let r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401&&await drvRefresh())r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+drvTok,...(opt.headers||{})}});if(r.status===401){drvExp=0;spState();ytState();throw new Error('החיבור לגוגל פג – לחץ "חבר" שוב')}return r};
 
@@ -790,8 +793,8 @@ async function ytConnect(){await loadGis();const tok=await new Promise((ok,no)=>
   if(!ch||ch.id!==YT_CHANNEL){ytTok=null;ytExp=0;ytState();throw new Error('נבחר ערוץ אחר ('+(ch?.snippet?.title||'בלי ערוץ')+'). צריך לבחור את הערוץ "הרב דוד גבירצמן - כיסופים".')}
   ytChan=ch.snippet.title;try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});sessionStorage.setItem('kisYt',v);localStorage.setItem('kisYt',v);localStorage.setItem('kisAuto','1')}catch(_){}ytState()}
 /* כל 3 דקות: מחדשים לפני שפג, ואם העלאה נעצרה בגלל חיבור – ממשיכים לבד (קודם מה שיוצא הכי מוקדם) */
-async function autoKeep(){try{if(localStorage.getItem('kisAuto')!=='1')return}catch(_){return}
-  if(!drvTok||drvExp-Date.now()<10*60e3)await drvRefresh();if(ytTok&&ytExp-Date.now()<10*60e3)await ytRefresh();
+async function autoKeep(){const perm=!!(gRt('kisGRtD')||gRt('kisGRtY'));try{if(localStorage.getItem('kisAuto')!=='1'&&!perm)return}catch(_){return}
+  if(!drvTok||drvExp-Date.now()<10*60e3)await drvRefresh();if((ytTok||gRt('kisGRtY'))&&(!ytTok||ytExp-Date.now()<10*60e3))await ytRefresh();
   if(!drvLive()||!ytLive()||ytBusy||typeof ytRun!=='function')return;
   const re=/החיבור נפל|פג|Failed to fetch|אין חיבור/;const L=ytItems.filter(i=>(i.status==='paused'||i.status==='error')&&i.uploadUrl&&re.test(i.err||'')&&!/⛔/.test((i.title||'')+(i.err||''))).sort((a,b)=>(a.publishAt||'9')<(b.publishAt||'9')?-1:1);
   if(L.length)ytRun(L.map(i=>i.id))}
@@ -1846,6 +1849,21 @@ async function spRun(){if(spBusy)return;if(!capCfg){alert('חסרים פרטי C
   spBusy=true;$('spRun').disabled=true;try{const tok=await capToken();const tried=new Set();for(;;){const batch=spItems.filter(i=>i.audioId&&!i.noYt&&!tried.has(i.id)&&!/^⛔/.test(i.err||'')&&(i.status==='pending'||i.status==='error'||i.status==='working'));if(!batch.length)break;for(const it of batch){tried.add(it.id);if(spStopId===it.id)continue;try{await spOne(it,tok)}catch(err){if(spStopId===it.id||err.message==='SKIP_BUSY')continue;await setDoc(doc(db,'spQueue',it.id),{status:'error',err:heTxt(err.message||err)},{merge:true})}}}}
   catch(err){$('spState').textContent='❌ '+heTxt(err.message||err)}finally{spBusy=false;$('spRun').disabled=false}}
 $('cvSave').addEventListener('click',async()=>{const user=$('cvUser').value.trim(),key=$('cvKey').value.trim();if(!user||!key)return;await setDoc(doc(db,'settings','captivate'),{user,key});$('cvKey').value='';})
+async function gPermCode(scope,hint){await loadGis();return new Promise((ok,no)=>{const c=google.accounts.oauth2.initCodeClient({client_id:YT_CLIENT,scope,ux_mode:'popup',...(hint?{login_hint:hint}:{}),select_account:true,include_granted_scopes:false,callback:r=>r.error||!r.code?no(new Error(r.error||'בוטל')):ok(r.code),error_callback:e=>no(new Error(e.type==='popup_closed'?'החלון נסגר':(e.type||'בוטל')))});c.requestCode()})}
+async function gPerm(){const m=t=>$('gPermMsg').textContent=t;
+  m('1/2: בוחרים את ed3190109@gmail.com…');let j=await kdPost({code:await gPermCode('https://www.googleapis.com/auth/drive','ed3190109@gmail.com'),grant_type:'authorization_code',redirect_uri:'postmessage'});
+  const a=await kdAbout(j.access_token);if((a.user?.emailAddress||'').toLowerCase()!=='ed3190109@gmail.com')throw new Error('נבחר חשבון אחר בשלב 1. צריך ed3190109@gmail.com');
+  if(!j.refresh_token)throw new Error('גוגל לא נתן חיבור קבוע לדרייב. מבטלים את הגישה של "כיסופים" בהגדרות החשבון בגוגל ומנסים שוב.');
+  localStorage.setItem('kisGRtD',j.refresh_token);drvTok=j.access_token;drvExp=Date.now()+(j.expires_in||3600)*1000-60e3;drvSave();
+  m('2/2: בוחרים את הערוץ "הרב דוד גבירצמן - כיסופים"…');j=await kdPost({code:await gPermCode('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube'),grant_type:'authorization_code',redirect_uri:'postmessage'});
+  const c=await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',{headers:{Authorization:'Bearer '+j.access_token}})).json();
+  if(c.items?.[0]?.id!==YT_CHANNEL)throw new Error('בשלב 2 נבחר ערוץ אחר ('+(c.items?.[0]?.snippet?.title||'בלי ערוץ')+'). הדרייב כבר מחובר – לוחצים שוב ובוחרים את ערוץ כיסופים.');
+  if(!j.refresh_token)throw new Error('גוגל לא נתן חיבור קבוע ליוטיוב. מבטלים את הגישה בהגדרות הערוץ בגוגל ומנסים שוב.');
+  localStorage.setItem('kisGRtY',j.refresh_token);ytTok=j.access_token;ytExp=Date.now()+(j.expires_in||3600)*1000-60e3;ytChan=c.items[0].snippet.title;
+  try{const v=JSON.stringify({tok:ytTok,exp:ytExp,ch:ytChan});localStorage.setItem('kisYt',v);localStorage.setItem('kisAuto','1')}catch(_){}
+  spState();ytState();m('✅ מחובר קבוע: דרייב + יוטיוב. לא צריך להתחבר שוב במחשב הזה.')}
+$('gPermBtn').addEventListener('click',()=>{if(!isRunner()&&!confirm('זה מיועד למחשב הראשי בלבד. להמשיך כאן?'))return;gPerm().catch(e=>$('gPermMsg').textContent='❌ '+heTxt(e.message||e))});
+if(gRt('kisGRtD')&&gRt('kisGRtY'))setTimeout(()=>{try{$('gPermMsg').textContent='✅ מחובר קבוע'}catch(_){}},500);
 $('drvBtn').addEventListener('click',()=>drvConnect(false).catch(e=>{$('spState').textContent='❌ '+heTxt(e.message)}));
 $('spRun').addEventListener('click',spRun);
 /* החלפת בלוק קישורים ישן בהערות של פרקים קיימים ב-Captivate – לפי ברירת המחדל של יוטיוב */
