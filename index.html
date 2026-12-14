@@ -23,6 +23,8 @@
 --green:#0f3b2e;--gold:#c9a14a;--yellow:#f2c84b;--yt:#d93025;--sp:#1aa34a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+.slot.mvsel{outline:3px dashed var(--gold);outline-offset:2px}body.mvon .dayx[data-day]{outline:2px dashed var(--line);border-radius:10px}.dayx.mvover{background:rgba(200,160,60,.18)}
+.kss{margin:8px 0}.kss input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.ksr{border-bottom:1px solid var(--line);padding:8px 2px}.ksr b{display:block}.ksc{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ksc span{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{background:var(--green);color:#f5f1e4;padding:20px max(5vw,16px) 0;border-bottom:3px solid var(--gold)}
@@ -203,6 +205,7 @@ textarea{min-height:90px;resize:vertical}
       </div>
       <button class="btn" id="addBtn">+ הוסף מועד</button>
     </div>
+    <div class="kss"><input type="search" id="kSearch" placeholder="🔍 חיפוש שיעור בכל הפלטפורמות" autocomplete="off"><div id="kSearchOut"></div></div>
     <div id="special"></div>
     <div id="needBox"></div>
     <label class="chk"><input type="checkbox" id="showPast"> הצג שבועות קודמים</label>
@@ -299,7 +302,7 @@ textarea{min-height:90px;resize:vertical}
   <section id="vSet" class="gen" hidden>
     <h2>הגדרות</h2>
     <h3>מראה</h3>
-    <div class="seg" id="themeSeg" role="group"><button data-th="light">☀️ יום</button><button data-th="dark">🌙 לילה</button><button data-th="auto">📱 לפי המכשיר</button></div>
+    <div class="seg" id="themeSeg" role="group"><button data-th="light">☀️ יום</button><button data-th="dark">🌙 לילה</button><button data-th="auto">🌗 אוטומטי (לילה מ-19:00)</button></div>
     <h3>דרייב כיסופים</h3>
     <div class="acts"><a class="btn ghost" href="#kdrive">🔗 חיבור דרייב כיסופים</a></div>
     <h3>קישור לאפליקציה</h3>
@@ -462,7 +465,7 @@ textarea{min-height:90px;resize:vertical}
     <p class="small" id="pzMsg"></p>
   </div>
 </div>
-<script>try{const t=localStorage.getItem('kisTheme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(_){}</script>
+<script>try{const t=localStorage.getItem('kisTheme')||'auto',h=new Date().getHours();document.documentElement.dataset.theme=t==='auto'?(h>=19||h<6?'dark':'light'):t}catch(_){}</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -603,7 +606,7 @@ function slotHtml(r){
   const spRow=`<div class="pl sp"><span class="nm">ספוטיפיי</span>${pill(r.sp)}<span class="meta">${r.sp==='up'?'באוויר':'בלי תזמון – עולה כשמוכן'}</span><span class="pn">${cnt(r,CK_SP)}/${CK_SP.length}</span></div>`;
   const list=!SHOW_SP?CK_YT:plat==='all'?CK_YT.concat(CK_SP):plat==='yt'?CK_YT:CK_SP,n=cnt(r,list);
   const tt=theme(hol?hol[1]:(specialOn(d)[0]||[])[3]||'');
-  return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
+  return `<button class="slot" data-id="${esc(r.id)}"${r.date>=iso(new Date())?' draggable="true"':''}><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
   ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}${needThumb(r)?`<span class="nothumb" data-thumb="${esc(r.id)}">🖼️ חסרה תמונה · צרף</span>`:''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
@@ -638,7 +641,7 @@ function render(){
   const tIso=iso(today);
   const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),dh=dayHol(d);
     if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
-    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}${di>=tIso&&d.getDay()!==5&&(dh||holiday(di))?`<a href="#new" class="addday" data-addday="${di}" title="שיעור לחג / מיוחד">＋</a>`:'<span class="dash">—</span>'}</div></div>`}).join('');
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}" data-day="${di}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}${di>=tIso&&d.getDay()!==5&&(dh||holiday(di))?`<a href="#new" class="addday" data-addday="${di}" title="שיעור לחג / מיוחד">＋</a>`:'<span class="dash">—</span>'}</div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b>${wkHolTxt(s)?` <span class="holp">${esc(wkHolTxt(s))}</span>`:''}<br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div><div class="whr">${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}${k>=thisWk&&rs.some(r=>isLesson(r)&&r.date>=iso(today))?`<a href="#" class="pzwk" data-pzall="${k}">⏸️ דחה את כל השבוע</a>`:''}</div></div>${dayRows(s,rs)}</div>`}).join('');
@@ -682,7 +685,28 @@ async function del(){
   try{await deleteDoc(doc(db,'lessons',editing));closePanel()}catch(e){$('pMsg').textContent='המחיקה נכשלה.'}
 }
 
-$('board').addEventListener('click',e=>{const s=e.target.closest('.slot');if(s)openPanel(rows.find(r=>r.id===s.dataset.id))});
+function toast(t){let el=$('kisToast');if(!el){el=document.createElement('div');el.id='kisToast';el.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14201b;color:#fff;padding:10px 16px;border-radius:12px;z-index:9999;max-width:90vw;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(el)}el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',6000)}
+let mvId=null,mvSkip=false,mvT=0,mvXY=null;
+function mvMode(id){mvId=id;document.body.classList.toggle('mvon',!!id);document.querySelectorAll('.slot.mvsel').forEach(x=>x.classList.remove('mvsel'));if(id){const el=document.querySelector(`.slot[data-id="${CSS.escape(id)}"]`);el&&el.classList.add('mvsel');toast('↕️ בחר יום ריק להעברה (לחיצה על השיעור שוב = ביטול)')}}
+async function dragMove(id,to){const r=rows.find(x=>x.id===id);mvMode(null);if(!r||!to||r.date===to)return;
+  if(pd(to).getDay()===5){toast('❌ לא מעלים בשישי');return}if(to<iso(new Date())){toast('❌ התאריך כבר עבר');return}if(rows.some(x=>x.date===to)){toast('❌ כבר יש שיעור ביום הזה');return}
+  if(!confirm(`להעביר את "${r.label||r.title||''}" מ-${dm(pd(r.date))} ל-${dm(pd(to))}? גם ביוטיוב.`))return;
+  toast('🔄 מעביר…');const bad=[];let ok=0;const yo=ytLive();
+  try{pzVids=null;const vids=yo?await pzYtScheduled():{};ok=await lessonMove({r,from:r.date,to},vids,bad,new Set(),yo);pzVids=null}catch(e){bad.push(String(e.message||e))}
+  const msg=`${r.label||''} ${dm(pd(r.date))}→${dm(pd(to))}`+(bad.length?` · ⚠️ ${bad.join(', ')}`:yo?' · ✅ גם ביוטיוב':' · ⚠️ יוטיוב לא מחובר – זז רק בלוח');
+  await setDoc(doc(db,'notifications','mv'+Date.now()),{title:'↕️ שיעור הועבר',body:msg,link:'#board',at:Date.now(),done:true});toast(msg)}
+$('board').addEventListener('pointerdown',e=>{const s=e.target.closest('.slot[draggable]');if(!s||e.pointerType==='mouse')return;mvXY=[e.clientX,e.clientY];clearTimeout(mvT);mvT=setTimeout(()=>{mvSkip=true;mvMode(s.dataset.id);try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}} ,500)});
+$('board').addEventListener('pointermove',e=>{if(mvXY&&Math.hypot(e.clientX-mvXY[0],e.clientY-mvXY[1])>10){clearTimeout(mvT);mvXY=null}});
+['pointerup','pointercancel'].forEach(t=>$('board').addEventListener(t,()=>{clearTimeout(mvT);mvXY=null}));
+$('board').addEventListener('contextmenu',e=>{if(e.target.closest('.slot[draggable]'))e.preventDefault()});
+$('board').addEventListener('dragstart',e=>{const s=e.target.closest('.slot[draggable]');if(!s)return;e.dataTransfer.setData('text/kis',s.dataset.id);e.dataTransfer.effectAllowed='move';document.body.classList.add('mvon')});
+$('board').addEventListener('dragend',()=>document.body.classList.remove('mvon'));
+$('board').addEventListener('dragover',e=>{const d=e.target.closest('.dayx[data-day]');if(d){e.preventDefault();d.classList.add('mvover')}});
+$('board').addEventListener('dragleave',e=>{const d=e.target.closest('.dayx[data-day]');d&&d.classList.remove('mvover')});
+$('board').addEventListener('drop',e=>{const d=e.target.closest('.dayx[data-day]');if(!d)return;e.preventDefault();d.classList.remove('mvover');dragMove(e.dataTransfer.getData('text/kis'),d.dataset.day)});
+$('board').addEventListener('click',e=>{if(mvSkip){mvSkip=false;e.preventDefault();return}const s=e.target.closest('.slot');
+  if(mvId){e.preventDefault();const d=e.target.closest('.dayx[data-day]');if(d)dragMove(mvId,d.dataset.day);else mvMode(null);return}
+  if(s)openPanel(rows.find(r=>r.id===s.dataset.id))});
 $('addBtn').addEventListener('click',()=>openPanel(null));
 $('saveBtn').addEventListener('click',save);$('closeBtn').addEventListener('click',closePanel);$('delBtn').addEventListener('click',del);
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closePanel()});
@@ -1235,16 +1259,17 @@ async function pzPreview(){const {L,conf}=pzMoves();$('pzGo').hidden=!L.length||
   $('pzPrev').innerHTML=!L.length?'':`<h3>לפני ← אחרי</h3>`+[...L].reverse().map(m=>{const v=(vids[m.from]||[]).length||/^[\w-]{11}$/.test(m.r.yid||'');return `<div class="pzmv">${esc(m.r.label||SER[m.r.series]||'')}: ${DAYS[pd(m.from).getDay()]} ${dm(pd(m.from))} <small class="hdt">${esc(heb(pd(m.from)))}</small> ← <b>${dm(pd(m.to))}</b> <small class="hdt">${esc(heb(pd(m.to)))}</small>${v?' · 🎬 גם ביוטיוב':''}${holiday(m.to)?' · ⚠️ '+esc(holiday(m.to)[1]):''}</div>`}).join('')+
     (conf.length?`<p class="note warn">יש כבר שיעור אחר ב-${conf.map(m=>dm(pd(m.to))).join(', ')}. צריך לפנות קודם.</p>`:'')+(needYt&&!ytLive()?'<p class="small">יש שיעורים שמתוזמנים ביוטיוב – צריך "חבר יוטיוב" כדי שיזוזו גם שם.</p>':'');
   if(needYt&&!ytLive())$('pzGo').hidden=true}
-let pzBusy=false;async function pzApply(){if(pzBusy)return;const {L,conf}=pzMoves();if(!L.length||conf.length)return;pzBusy=true;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[],pzDone=new Set();let ytMoved=0,ytOk=false;
-  try{pzVids=null;ytOk=ytLive();const vids=ytOk?await pzYtScheduled():{};
-    for(const m of L){const {id,...body}=m.r;await setDoc(doc(db,'lessons',m.to),{...body,date:m.to});await deleteDoc(doc(db,'lessons',m.from));
+async function lessonMove(m,vids,bad,pzDone,ytOk){let ytMoved=0;const {id,...body}=m.r;await setDoc(doc(db,'lessons',m.to),{...body,date:m.to});if((m.r.id||m.from)!==m.to)await deleteDoc(doc(db,'lessons',m.r.id||m.from));
       const dd=Math.round((pd(m.to)-pd(m.from))/864e5);
       let vl=vids[m.from]||[];if(ytOk&&/^[\w-]{11}$/.test(m.r.yid||'')&&!vl.some(v=>v.id===m.r.yid)){try{const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id='+m.r.yid)).json();const v=(j.items||[])[0];if(v&&v.status.publishAt&&v.status.privacyStatus==='private')vl=[v,...vl];else if(v)bad.push((v.snippet.title||m.r.yid)+' (לא מתוזמן ביוטיוב)');else bad.push(m.r.yid+' (לא נמצא)')}catch(_){bad.push(m.r.yid)}}
       for(const v of vl){if(pzDone.has(v.id))continue;pzDone.add(v.id);const d=new Date(v.status.publishAt);d.setDate(d.getDate()+dd);const st=v.status;
         const r=await yapi('https://www.googleapis.com/youtube/v3/videos?part=status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:v.id,status:{privacyStatus:'private',publishAt:d.toISOString(),license:st.license,embeddable:st.embeddable,publicStatsViewable:st.publicStatsViewable,selfDeclaredMadeForKids:false}})});
         if(!r.ok){bad.push(v.snippet.title);continue}
         try{const k=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=status&id='+v.id)).json();const pa=k.items?.[0]?.status?.publishAt;if(pa&&Math.abs(new Date(pa)-d)<6e4)ytMoved++;else bad.push(v.snippet.title+' (לא אומת)')}catch(_){ytMoved++}}
-      for(const it of ytItems.filter(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===m.from)){const d=new Date(it.publishAt);d.setDate(d.getDate()+dd);await setDoc(doc(db,'ytQueue',it.id),{publishAt:d.toISOString()},{merge:true})}}
+      for(const it of ytItems.filter(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===m.from)){const d=new Date(it.publishAt);d.setDate(d.getDate()+dd);await setDoc(doc(db,'ytQueue',it.id),{publishAt:d.toISOString()},{merge:true})};return ytMoved}
+let pzBusy=false;async function pzApply(){if(pzBusy)return;const {L,conf}=pzMoves();if(!L.length||conf.length)return;pzBusy=true;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[],pzDone=new Set();let ytMoved=0,ytOk=false;
+  try{pzVids=null;ytOk=ytLive();const vids=ytOk?await pzYtScheduled():{};
+    for(const m of L)ytMoved+=await lessonMove(m,vids,bad,pzDone,ytOk);
     pzVids=null;const txt=[...L].reverse().map(m=>`${m.r.label||''} ${dm(pd(m.from))}→${dm(pd(m.to))}`).join(', ');
     await setDoc(doc(db,'notifications','pz'+Date.now()),{title:'⏸️ שיעורים נדחו בשבוע',body:txt,link:'#board',at:Date.now(),done:true});
     try{if(auth.currentUser)ntfyTo(auth.currentUser.email,{title:'כיסופים: שיעורים נדחו',message:txt})}catch(_){}
@@ -1722,8 +1747,8 @@ $('dzFile').addEventListener('change',e=>{dzFiles=dzFiles.concat([...e.target.fi
 $('dz').addEventListener('drop',e=>{dzFiles=dzFiles.concat([...e.dataTransfer.files]);dzPlan().catch(err=>$('dzPlan').innerHTML='<p class="note warn">'+esc(heTxt(err.message))+'</p>')});
 
 /* ===== מראה (יום/לילה) ===== */
-function thSet(t){try{localStorage.setItem('kisTheme',t)}catch(_){}if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-$('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)thSet(b.dataset.th)});thSet((()=>{try{return localStorage.getItem('kisTheme')||'auto'}catch(_){return 'auto'}})());
+function thSet(t){try{localStorage.setItem('kisTheme',t)}catch(_){}const h=new Date().getHours();document.documentElement.dataset.theme=t==='auto'?(h>=19||h<6?'dark':'light'):t;document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+$('themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)thSet(b.dataset.th)});thSet((()=>{try{return localStorage.getItem('kisTheme')||'auto'}catch(_){return 'auto'}})());setInterval(()=>{try{if((localStorage.getItem('kisTheme')||'auto')==='auto')thSet('auto')}catch(_){}},300000);
 
 /* ===== קול הלשון: מה עלה ליוטיוב ומה כבר סומן בקול הלשון ===== */
 function kolRender(){if(!$('kolList'))return;const L=rows.filter(r=>r.id.length===10&&r.yt==='up'&&r.label).sort((a,b)=>a.date<b.date?1:-1);const done=L.filter(r=>r.kol).length;
@@ -1774,6 +1799,35 @@ $('nxGo').addEventListener('click',async()=>{const name=$('nxName').value.trim()
 const CHAT_NAMES={'ed3190109@gmail.com':'אלעזר','davidgav2@gmail.com':'הרב דוד גבירצמן','aba8485598@gmail.com':'אברהם למברגר'};
 const ntfyTop=em=>'kisufim-eca8c63c11-'+[...String(em).toLowerCase()].reduce((h,c)=>(h*33+c.charCodeAt(0))>>>0,5381).toString(36);
 const ntfyTo=(em,o)=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({...o,topic:ntfyTop(em)})}).catch(()=>{});
+// ===== סיכום שבועי לטלפון – שישי בבוקר, נשלח מהמחשב (kisRunner) פעם אחת בשבוע =====
+async function weeklySum(force){const now=new Date();if(!force&&(now.getDay()!==5||now.getHours()<9))return;if(!force&&!isRunner())return;
+  const wk=iso(now);try{const g=await getDoc(doc(db,'settings','weekly'));if(!force&&g.exists()&&g.data().last===wk)return}catch(_){return}
+  const t=iso(now),a=iso(add(now,-6)),z=iso(add(now,8)),nm=r=>(r.label||r.title||'').trim();
+  const up=rows.filter(r=>isLesson(r)&&r.date>=a&&r.date<=t),nx=rows.filter(r=>isLesson(r)&&r.date>t&&r.date<=z);
+  const dec=ytItems.filter(i=>i.status==='decide'),ye=ytItems.filter(i=>i.status==='error'),se=spItems.filter(i=>i.status==='error'&&!i.noYt);
+  const th=rows.filter(r=>r.date>=t&&needThumb(r));
+  const L=[`✅ עלה השבוע (${up.length}): ${up.map(nm).join(' · ')||'—'}`,`📅 עולה בשבוע הבא (${nx.length}): ${nx.map(r=>dm(pd(r.date))+' '+nm(r)).join(' · ')||'—'}`];
+  if(dec.length)L.push(`❓ מחכה להחלטה: ${dec.length}`);if(ye.length)L.push(`⚠️ שגיאות יוטיוב: ${ye.length}`);if(se.length)L.push(`⚠️ שגיאות ספוטיפיי: ${se.length}`);if(th.length)L.push(`🖼️ חסרה תמונה: ${th.length}`);
+  if(!dec.length&&!ye.length&&!se.length&&!th.length)L.push('👍 אין שום דבר שמחכה לך');
+  const body=L.join('\n');
+  await setDoc(doc(db,'notifications','wk'+wk),{title:'📋 סיכום שבועי',body,link:'#board',at:Date.now()});
+  ntfyTo('ed3190109@gmail.com',{title:'כיסופים: סיכום שבועי',message:body,click:location.origin+location.pathname+'#board'});
+  await setDoc(doc(db,'settings','weekly'),{last:wk,at:Date.now()},{merge:true})}
+// ===== חיפוש שיעור בכל הפלטפורמות + סטטוס =====
+const KYST={done:'✅ עלה',pending:'⏳ בתור',working:'🔄 עולה עכשיו',paused:'⏸️ עצור',decide:'❓ מחכה להחלטה',error:'⚠️ שגיאה',draft:'📝 טיוטה',ready:'⏳ מוכן לעלות'};
+const SPST={done:'✅ פורסם',pending:'⏳ בתור',working:'🔄 עולה',paused:'⏸️ עצור',draft:'📝 טיוטה',error:'⚠️ שגיאה'};
+function kSearch(q){const out=$('kSearchOut');q=String(q||'').trim();if(q.length<2){out.innerHTML='';return}
+  const ws=q.replace(/["״'׳]/g,'').split(/\s+/).filter(Boolean),hit=t=>{const x=String(t||'').replace(/["״'׳]/g,'');return ws.every(w=>x.includes(w))};
+  const M=new Map(),G=t=>{const k=spNorm(t);if(!M.has(k))M.set(k,{title:t});return M.get(k)};
+  const td=iso(new Date());
+  for(const r of rows)if(isLesson(r)){const t=r.title||[r.topic,r.label].filter(Boolean).join(' | ');if(!hit(t+' '+(r.label||'')+' '+(r.topic||'')))continue;const g=G(t);g.date=r.date;
+    g.yt=/^[\w-]{11}$/.test(r.yid||'')?(r.date<td?'✅ עלה':'📅 מתוזמן'):(g.yt||'📋 בלוח, עוד לא ביוטיוב');if(r.klUrl)g.kl='✅ עלה';if(r.spUrl)g.sp='✅ פורסם'}
+  for(const i of ytItems)if(hit(i.title)){const g=G(i.title);const st=i.status==='done'&&i.publishAt&&new Date(i.publishAt)>new Date()?'📅 מתוזמן':(KYST[i.status]||i.status);g.yt=st+(i.status==='error'&&i.err?' – '+String(i.err).slice(0,60):'');if(i.publishAt&&!g.date)g.date=iso(new Date(i.publishAt))}
+  for(const i of spItems)if(hit(i.title)){const g=G(i.title);g.sp=i.noYt?'⛔ לא ביוטיוב – לא עולה':(SPST[i.status]||i.status)+(i.status==='error'&&i.err?' – '+String(i.err).slice(0,60):'')}
+  const L=[...M.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
+  out.innerHTML=L.length?L.map(g=>`<div class="ksr"><b>${esc(g.title)}</b>${g.date?`<small>${dm(pd(g.date))} · ${esc(heb(pd(g.date)))}</small>`:''}<div class="ksc"><span>▶ יוטיוב: ${esc(g.yt||'❌ לא נמצא')}</span><span>🎧 ספוטיפיי: ${esc(g.sp||'❌ לא נמצא')}</span><span>📻 קול הלשון: ${esc(g.kl||'❔ אין מידע')}</span></div></div>`).join('')+(M.size>40?`<small>מוצגים 40 מתוך ${M.size} – כדאי לחדד את החיפוש</small>`:''):'<p class="empty">לא נמצא שיעור כזה.</p>'}
+let kSt=0;$('kSearch').addEventListener('input',e=>{clearTimeout(kSt);kSt=setTimeout(()=>kSearch(e.target.value),250)});
+setInterval(()=>{if(auth.currentUser)weeklySum().catch(()=>{})},15*60000);window.kisWeekly=()=>weeklySum(true);
 let chatMsgs=[],chatUnsub=null,chatMe='',chatSeen=+(localStorage.getItem('kisChatSeen')||0);
 const chatName=em=>(window.__kisNames||{})[em]||CHAT_NAMES[em]||(auth.currentUser&&auth.currentUser.email===em&&auth.currentUser.displayName)||em.split('@')[0];
 const chatOthers=em=>(window.__kisMembers||Object.keys(CHAT_NAMES)).filter(x=>x!==em);
