@@ -608,7 +608,7 @@ function slotHtml(r){
   ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}${needThumb(r)?`<span class="nothumb" data-thumb="${esc(r.id)}">🖼️ חסרה תמונה · צרף</span>`:''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
-  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}<span class="ico3">${[['▶','יוטיוב',/^[\w-]{11}$/.test(r.yid||'')?'https://youtu.be/'+r.yid:''],['🎧','ספוטיפיי',r.spUrl||''],['📻','קול הלשון',r.klUrl||'']].map(([i,t,u])=>u?`<a href="${esc(u)}" target="_blank" rel="noopener" title="${t}" onclick="event.stopPropagation()">${i}</a>`:`<span class="off" title="${t} – אין קישור">${i}</span>`).join('')}</span></div></button>`;
+  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}<span class="ico3">${[['▶','יוטיוב',/^[\w-]{11}$/.test(r.yid||'')?'https://youtu.be/'+r.yid:''],['🎧','ספוטיפיי',spLink(r)],['📻','קול הלשון',r.klUrl||'']].map(([i,t,u])=>u?`<a href="${esc(u)}" target="_blank" rel="noopener" title="${t}" onclick="event.stopPropagation()">${i}</a>`:`<span class="off" title="${t} – אין קישור">${i}</span>`).join('')}</span></div></button>`;
 }
 
 function thQ(r){return (ytItems||[]).find(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===r.id)}
@@ -762,6 +762,10 @@ addEventListener('message',e=>{if(e.origin!=='https://studio.youtube.com'||!e.da
 const CAP_SHOW='81d60823-52fa-4432-96b4-512d798912a9',CAP='https://api.captivate.fm';
 const NOTES=DEF_BLOCK.split('\n');
 const notesHtml=()=>NOTES.map(l=>'<p>'+(l?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</p>').join('');
+function spLink(r){if(r.spUrl)return r.spUrl;const k=spNorm(r.title);if(!k)return '';
+ const inQ=spItems.some(i=>i.status==='done'&&spNorm(i.title)===k);
+ const past=/^[\w-]{11}$/.test(r.yid||'')&&r.date&&r.date<new Date().toISOString().slice(0,10);
+ return (inQ||past)?'https://open.spotify.com/search/'+encodeURIComponent(String(r.title).split('|').slice(0,2).join(' ').trim())+'/episodes':''}
 let capCfg=null,spItems=[],drvTok=null,drvExp=0,spBusy=false,spStopId=null,spAbort=null;
 try{const t=JSON.parse(sessionStorage.getItem('kisDrv')||'null');if(t&&t.exp>Date.now()){drvTok=t.tok;drvExp=t.exp}}catch(_){}
 function spState(){const dOk=!!(drvTok&&drvExp>Date.now());['drvBtn','libConn','nxConn','dzConn'].forEach(k=>{if($(k))$(k).hidden=dOk});$('spState').textContent=(capCfg?'✅ Captivate מחובר':'⬜ Captivate לא מחובר')+' · '+(drvTok&&drvExp>Date.now()?'✅ הדרייב מחובר':'⬜ הדרייב לא מחובר')}
