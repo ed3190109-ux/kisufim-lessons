@@ -24,6 +24,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 .slot.mvsel{outline:3px dashed var(--gold);outline-offset:2px}body.mvon .dayx[data-day]{outline:2px dashed var(--line);border-radius:10px}.dayx.mvover{background:rgba(200,160,60,.18)}
+.howto ol,.howto ul{padding-inline-start:22px;margin:6px 0 12px}.howto li{margin:6px 0}
 .pzd{font-size:12px;padding:3px 8px!important;margin-inline-start:4px}.nsday{font-size:12px;margin-inline-start:8px;color:var(--mute);text-decoration:none;border:1px dashed var(--line);border-radius:8px;padding:2px 8px}
 .kss{margin:8px 0}.kss input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.ksr{border-bottom:1px solid var(--line);padding:8px 2px}.ksr b{display:block}.ksc{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ksc span{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
@@ -210,7 +211,7 @@ h1,h2,.brand b,.brand h1{font-family:Heebo,Rubik,sans-serif!important;font-weigh
     <div class="stat next"><span>📅 הבא בתור ביוטיוב</span><div id="nextT">טוען…</div></div>
     <div class="stat"><b id="cMiss">–</b><span id="cMissS">חסרים ביוטיוב ב-4 השבועות הקרובים</span></div>
   </div>
-  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tLibr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4 1-3 14-4-1"/></svg><span>ספרייה</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>לרב</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#chat" id="tChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>צ'אט</span><b class="cbadge" id="chatBadge" hidden></b></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
+  <nav class="tabs"><a href="#board" id="tBoard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 6v13h16V6M8 3v5M16 3v5M4 11h16"/></svg><span>לוח שבועי</span></a><a href="#lib" id="tLib" hidden></a><a href="#yt" id="tLibr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4 1-3 14-4-1"/></svg><span>ספרייה</span></a><a href="#rav" id="tRav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>ריקון כרטיס</span></a><a href="#new" id="tNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>שיעור חדש</span></a><a href="#chat" id="tChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>צ'אט</span><b class="cbadge" id="chatBadge" hidden></b></a><a href="#set" id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>הגדרות</span></a></nav>
 </header>
 
 <main>
@@ -359,6 +360,29 @@ h1,h2,.brand b,.brand h1{font-family:Heebo,Rubik,sans-serif!important;font-weigh
     <p class="small" id="kdMsg"></p>
   </section>
   <section id="vRav" class="gen" hidden>
+    <h2>ריקון כרטיס – איך זה עובד</h2>
+    <div class="ytc howto">
+      <ol>
+        <li><b>מכניסים את כרטיס המצלמה</b> למחשב.</li>
+        <li>בשולחן העבודה <b>לוחצים פעמיים על "ריקון כרטיס - לחץ פעמיים"</b>.</li>
+        <li>הקבצים מועתקים ל<b>כונן הגדול</b>, וכל קובץ נבדק שהועתק שלם.</li>
+        <li>קופץ חלון <b>"אפשר להוציא את הכרטיס"</b> ומגיעה הודעה לטלפון – מוציאים. מכאן לא צריך לגעת.</li>
+      </ol>
+      <h3>מה קורה אחר כך – לבד</h3>
+      <ul>
+        <li><b>חיבור:</b> שיעור שהמצלמה חתכה לכמה קבצים מתחבר לקובץ אחד.</li>
+        <li><b>מיון:</b> לפי שם הקובץ או התיקייה – לתיקיית הסדרה הנכונה. נושא חדש = תיקייה חדשה. לא ברור → "לא ידוע - למיין".</li>
+        <li><b>חילוץ אודיו:</b> תוכנה במחשב (FFmpeg) מוציאה מכל סרטון קובץ שמע MP3, ובודקת שהאורך שלו זהה לסרטון.</li>
+      </ul>
+      <h3>לאן כל דבר הולך</h3>
+      <ul>
+        <li>🎬 <b>וידאו</b> → הכונן הגדול בלבד.</li>
+        <li>🎧 <b>אודיו</b> → הכונן הגדול + דרייב כיסופים + תיקיית "קול הלשון - להעלות ולמחוק".</li>
+        <li>📱 בסוף – הודעה אחת לטלפון עם סיכום: מה מוין, ומה נכנס ל"לא ידוע".</li>
+      </ul>
+      <p class="small">בקרוב: השיעור נכנס לבד גם ללוח ועולה ליוטיוב, ספוטיפיי וקול הלשון לפי התאריך שלו.</p>
+    </div>
+    <div hidden>
     <h2>אזור הרב</h2>
     <h3>מה כבר עלה לציבור – לפי ספר</h3>
     <div class="progBox"></div>
@@ -389,6 +413,7 @@ h1,h2,.brand b,.brand h1{font-family:Heebo,Rubik,sans-serif!important;font-weigh
       </div>
       <div class="acts"><button class="btn" id="mAdd">הוסף לרשימה</button></div>
     </details>
+    </div>
   </section>
 
   <section id="vNew" class="gen" hidden>
