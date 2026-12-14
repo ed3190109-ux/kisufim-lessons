@@ -172,6 +172,7 @@ textarea{min-height:90px;resize:vertical}
 @media(prefers-reduced-motion:no-preference){.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 .whr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pzwk{font-size:12px;color:#888;text-decoration:none;white-space:nowrap}
 .nothumb{display:inline-block;margin-top:4px;font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:1px 8px;cursor:pointer}
+.ico3{display:inline-flex;gap:6px;margin-top:4px}.ico3 a,.ico3 span{font-size:13px;text-decoration:none;padding:1px 5px;border-radius:6px;background:#eef2ff}.ico3 .off{opacity:.3;background:none}
 </style>
 </head>
 <body>
@@ -603,7 +604,7 @@ function slotHtml(r){
   ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}${needThumb(r)?`<span class="nothumb" data-thumb="${esc(r.id)}">🖼️ חסרה תמונה · צרף</span>`:''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
-  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
+  ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}<span class="ico3">${[['▶','יוטיוב',/^[\w-]{11}$/.test(r.yid||'')?'https://youtu.be/'+r.yid:''],['🎧','ספוטיפיי',r.spUrl||''],['📻','קול הלשון',r.klUrl||'']].map(([i,t,u])=>u?`<a href="${esc(u)}" target="_blank" rel="noopener" title="${t}" onclick="event.stopPropagation()">${i}</a>`:`<span class="off" title="${t} – אין קישור">${i}</span>`).join('')}</span></div></button>`;
 }
 
 function thQ(r){return (ytItems||[]).find(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===r.id)}
@@ -633,7 +634,7 @@ function render(){
   const tIso=iso(today);
   const dayRows=(s,rs)=>Array.from({length:7},(_,i)=>{const d=add(s,i),di=iso(d),L=rs.filter(r=>r.date===di),hol=holiday(di),dh=dayHol(d);
     if(L.length)return `<div class="dwrap${di===tIso?' today':''}">${L.map(slotHtml).join('')}</div>`;
-    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}${di>=tIso&&d.getDay()!==5?`<a href="#new" class="addday" data-addday="${di}">＋ לעלות שיעור</a>`:'<span class="dash">—</span>'}</div></div>`}).join('');
+    return `<div class="dayx${di===tIso?' today':''}${d.getDay()===6?' sat':''}"><div class="dd"><b>${dm(d)}</b> <span>${DAYS[d.getDay()]}</span> <small class="hdt">${esc(heb(d))}</small></div><div class="dl">${(()=>{const x=theme(dh);return dh?`<span title="${esc(dh)}">${x?x[1]:'📌'}</span>`:''})()}${di>=tIso&&d.getDay()!==5&&(dh||holiday(di))?`<a href="#new" class="addday" data-addday="${di}" title="שיעור לחג / מיוחד">＋</a>`:'<span class="dash">—</span>'}</div></div>`}).join('');
   $('board').innerHTML=!weeks.size?'<p class="empty">אין עדיין מועדים בלוח. לחץ על "+ הוסף מועד" כדי להתחיל.</p>':
     [...weeks].map(([k,rs])=>{const s=pd(k),e=add(s,6);
       return `<div class="week${k===thisWk?' now':''}"><div class="wh"><div><b>📅 שבוע ${dm(s)} – ${dm(e)}</b>${wkHolTxt(s)?` <span class="holp">${esc(wkHolTxt(s))}</span>`:''}<br><small>${esc(heb(s))} – ${esc(heb(e))}</small></div><div class="whr">${k===thisWk?'<span class="badge">השבוע</span>':`<small class="wc">${rs.length?rs.length+' שיעורים':'אין שיעורים'}</small>`}${k>=thisWk&&rs.some(r=>isLesson(r)&&r.date>=iso(today))?`<a href="#" class="pzwk" data-pzall="${k}">⏸️ דחה את כל השבוע</a>`:''}</div></div>${dayRows(s,rs)}</div>`}).join('');
