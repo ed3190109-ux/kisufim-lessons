@@ -171,6 +171,7 @@ textarea{min-height:90px;resize:vertical}
 @media(max-width:600px){.two,.checks{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:14px 12px}.pl .nm{width:auto}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 .whr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pzwk{font-size:12px;color:#888;text-decoration:none;white-space:nowrap}
+.nothumb{display:inline-block;margin-top:4px;font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:1px 8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -599,12 +600,27 @@ function slotHtml(r){
   const tt=theme(hol?hol[1]:(specialOn(d)[0]||[])[3]||'');
   return `<button class="slot" data-id="${esc(r.id)}"><div class="date"><b>${dm(d)}</b><span class="dn">${DAYS[d.getDay()]}</span><span class="hd">${esc(heb(d))}</span></div>
   <div><span class="ser s-${ser}">${esc(SER[ser])}</span><div class="lbl">${esc(r.label||'—')}</div>${r.topic?`<div class="topic">${esc(r.topic)}</div>`:''}
-  ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}
+  ${hol?tag(hol[0],hol[1]):dayHol(d)?tag('info',dayHol(d)):''}${needThumb(r)?`<span class="nothumb" data-thumb="${esc(r.id)}">🖼️ חסרה תמונה · צרף</span>`:''}
   <div class="plat">${plat!=='sp'||!SHOW_SP?ytRow:''}${SHOW_SP&&plat!=='yt'?spRow:''}</div>
   <div class="progw"><span class="prog"><i style="width:${Math.round(n/list.length*100)}%"></i></span><span class="pn">מוכן ${n} מתוך ${list.length}</span></div>
   ${r.notes?`<div class="nt">הערה: ${esc(r.notes)}</div>`:''}${/^[\w-]{11}$/.test(r.yid||'')?`<a class="nt" href="https://youtu.be/${r.yid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ צפייה ביוטיוב</a>`:''}</div></button>`;
 }
 
+function thQ(r){return (ytItems||[]).find(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===r.id)}
+function needThumb(r){if(r.date<iso(today))return false;const q=thQ(r);return q?!(q.thumbId||q.thumbData):!!r.noThumb}
+function thMake(file){return new Promise((ok,no)=>{const im=new Image(),lg=new Image();im.onerror=()=>no(new Error('התמונה לא נפתחה'));
+  im.onload=()=>{lg.onload=lg.onerror=()=>{const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d');
+    const sc=Math.max(1280/im.width,720/im.height),w=im.width*sc,h=im.height*sc;x.drawImage(im,(1280-w)/2,(720-h)/2,w,h);
+    if(lg.naturalWidth){x.fillStyle='#fff';x.beginPath();x.arc(80,80,58,0,7);x.fill();x.save();x.beginPath();x.arc(80,80,52,0,7);x.clip();x.drawImage(lg,28,28,104,104);x.restore()}
+    URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',.85))};lg.src='icon-512.png'};im.src=URL.createObjectURL(file)})}
+async function thAttach(id){const r=rows.find(x=>x.id===id);if(!r)return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const data=await thMake(f);const q=thQ(r);let done='';
+    const vid=q?.vid||q?.ytId||(/^[\w-]{11}$/.test(r.yid||'')?r.yid:'');
+    if(vid&&ytLive()){const res=await yapi(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${vid}&uploadType=media`,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:await (await fetch(data)).blob()});if(!res.ok)throw new Error('יוטיוב לא קיבל את התמונה ('+res.status+')');done='ביוטיוב'}
+    if(q)await setDoc(doc(db,'ytQueue',q.id),{thumbData:data,err:''},{merge:true});
+    await setDoc(doc(db,'lessons',r.id),{noThumb:false,checks:{...(r.checks||{}),ytCover:true}},{merge:true});
+    alert('✅ התמונה נשמרה'+(done?' ועלתה '+done:q?' – תעלה עם השיעור':'')+'. (עטיפת ספוטיפיי – עדיין ידני)')}catch(e){alert('❌ '+heTxt(e.message||e))}};inp.click()}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-thumb]');if(!a)return;e.preventDefault();e.stopPropagation();thAttach(a.dataset.thumb)},true);
 function render(){
   renderSpecial();
   if(!loaded)return;
@@ -948,6 +964,8 @@ async function ytUploadOne(it,file){
     continue}
     ytProg[it.id]=Math.floor(off/size*100);ytRender()}}
 async function ytFinish(it,vid,upd){const notes=[];
+  if(!it.thumbId&&it.thumbData){try{const blob=await (await fetch(it.thumbData)).blob();const r=await yapi(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${vid}&uploadType=media`,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});if(!r.ok)notes.push('תמונה לא עלתה')}catch(_){notes.push('תמונה לא עלתה')}}
+  else if(!it.thumbId)notes.push('🖼️ חסרה תמונה');
   if(it.thumbId){try{const t=await gapi(`https://www.googleapis.com/drive/v3/files/${it.thumbId}?alt=media&supportsAllDrives=true`);const blob=await t.blob();
     const r=await yapi(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${vid}&uploadType=media`,{method:'POST',headers:{'Content-Type':blob.type||'image/png'},body:blob});if(!r.ok)notes.push('תמונה לא עלתה')}catch(e){notes.push('תמונה לא עלתה')}}
   for(const pl of it.playlists||[]){const r=await yapi('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:vid}}})});if(!r.ok)notes.push('פלייליסט לא נוסף')}
@@ -1118,9 +1136,9 @@ async function pkGo(){const b=$('pkGo');b.disabled=true;const out=$('pkOut'),rea
   try{for(const it of pkSel.values()){const f=it.f,title=it.title.trim();if(!title)continue;
       if(/^video/.test(f.mimeType)){if(!it.date){out.textContent='⚠️ חסר תאריך ל: '+title;b.disabled=false;return}
         const id='v_'+f.id.slice(0,20),pub=new Date(it.date+'T20:45').toISOString(),first=title.replace(/\s*\|\s*הרב דוד גבירצמן\s*$/,'');
-        await setDoc(doc(db,'ytQueue',id),{n:n++,title,videoId:f.id,size:+f.size||0,fileName:f.name,desc:first,thumbId:it.thumb||'',playlists:[],publishAt:pub,status:it.thumb?'ready':'draft',err:it.thumb?'':'⛔ חסרה תמונה'});
+        await setDoc(doc(db,'ytQueue',id),{n:n++,title,videoId:f.id,size:+f.size||0,fileName:f.name,desc:first,thumbId:it.thumb||'',playlists:[],publishAt:pub,status:'ready',err:''});
         const parts=title.split(' | '),ex=rows.find(r=>r.id===it.date)||{};
-        await setDoc(doc(db,'lessons',it.date),{date:it.date,series:it.L.kind==='hol'||it.L.kind==='other'?(ex.series||'other'):it.L.kind,label:parts.length>2?parts[1]:(parts[1]||''),topic:parts[0],yt:ex.yt==='up'?'up':'check',sp:ex.sp||'check',checks:{...(ex.checks||{}),desc:true,ytCover:!!it.thumb},notes:'בתור ליוטיוב – '+(it.thumb?'עולה ומתוזמן':'חסרה תמונה')},{merge:true});
+        await setDoc(doc(db,'lessons',it.date),{noThumb:!it.thumb,date:it.date,series:it.L.kind==='hol'||it.L.kind==='other'?(ex.series||'other'):it.L.kind,label:parts.length>2?parts[1]:(parts[1]||''),topic:parts[0],yt:ex.yt==='up'?'up':'check',sp:ex.sp||'check',checks:{...(ex.checks||{}),desc:true,ytCover:!!it.thumb},notes:'בתור ליוטיוב – '+(it.thumb?'עולה ומתוזמן':'חסרה תמונה')},{merge:true});
         if(it.thumb)ready.push(id)}
       else await setDoc(doc(db,'spQueue','a_'+f.id.slice(0,20)),{n:n++,title,audioId:f.id,fileName:f.name,status:'pending',err:''})}
     pkSel.clear();pkPlan();
