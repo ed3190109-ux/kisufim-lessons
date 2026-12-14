@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;600;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm, practical — a beit-midrash notice board, not an office tool
    IDEA: the lesson covers themselves: deep green field, gold rule, yellow "שיעור" tag
@@ -176,6 +176,22 @@ textarea{min-height:90px;resize:vertical}
 .whr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pzwk{font-size:12px;color:#888;text-decoration:none;white-space:nowrap}
 .nothumb{display:inline-block;margin-top:4px;font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:1px 8px;cursor:pointer}
 .ico3{display:inline-flex;gap:6px;margin-top:4px}.ico3 a,.ico3 span{font-size:13px;text-decoration:none;padding:1px 5px;border-radius:6px;background:#eef2ff}.ico3 .off{opacity:.3;background:none}
+
+/* ===== עיצוב 1 – נקי ובהיר (14.12, גובר על הקודם) ===== */
+:root{--bg:light-dark(#f4f7fb,#0b1220);--ink:light-dark(#0f2747,#e6ecf5);--mute:light-dark(#4a5a70,#9aa8bd);--card:light-dark(#ffffff,#111b2e);--line:light-dark(#e2e8f0,#1f2c45);--soft:light-dark(#eaf1fb,#16233b);--green:#0f2747;--gold:#1d4e89;--yellow:#e8b93a}
+body{font-family:Heebo,Rubik,Arial,sans-serif}
+h1,h2,.brand b,.brand h1{font-family:Heebo,Rubik,sans-serif!important;font-weight:700}
+.top{border-bottom:0!important}
+@media(max-width:700px){.tabs{border-top:0!important;box-shadow:0 -2px 10px rgba(15,39,71,.25)!important}}
+#board .week,#board .week:nth-of-type(odd),#board .week:nth-of-type(even){border:1px solid var(--line)!important;border-radius:14px;box-shadow:0 1px 4px rgba(15,39,71,.06)!important;margin-bottom:18px}
+#board .week .wh,#board .week:nth-of-type(odd) .wh,#board .week:nth-of-type(even) .wh{background:var(--soft)!important}
+#board .week.now{border:2px solid #1d4e89!important}#board .week.now .wh{background:light-dark(#dbe7f7,#1a2b4a)!important}
+.badge{background:#1d4e89!important;color:#fff!important}
+.pzwk{border:1px solid #1d4e89;color:light-dark(#1d4e89,#9cc0ef)!important;border-radius:8px;padding:4px 10px;text-decoration:none!important;background:var(--card)}
+.ico3 a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:light-dark(#eaf1fb,#1a2b4a);text-decoration:none;margin-inline-start:4px}
+.ico3 .off{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;opacity:.35;margin-inline-start:4px}
+.dayx.today,.dwrap.today{background:light-dark(#eef4fc,#14233d)}
+.btn{border-radius:10px}
 </style>
 </head>
 <body>
