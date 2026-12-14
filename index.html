@@ -1140,7 +1140,7 @@ addEventListener('hashchange',()=>{if(location.hash==='#new')pkOpen()});if(locat
 const isLesson=r=>r.id.length===10&&r.id===r.date&&(r.label||r.topic||r.yid);
 let pzVids=null;
 async function pzYtScheduled(){if(pzVids)return pzVids;const ids=[];let tok='';const up='UU'+YT_CHANNEL.slice(2);
-  for(let i=0;i<2;i++){const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${up}${tok?'&pageToken='+tok:''}`)).json();(j.items||[]).forEach(x=>ids.push(x.contentDetails.videoId));tok=j.nextPageToken;if(!tok)break}
+  for(let i=0;i<6;i++){const j=await (await yapi(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${up}${tok?'&pageToken='+tok:''}`)).json();(j.items||[]).forEach(x=>ids.push(x.contentDetails.videoId));tok=j.nextPageToken;if(!tok)break}
   const out={};for(let i=0;i<ids.length;i+=50){const j=await (await yapi('https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id='+ids.slice(i,i+50).join(','))).json();
     for(const v of j.items||[])if(v.status.publishAt&&v.status.privacyStatus==='private'&&new Date(v.status.publishAt)>new Date())(out[iso(new Date(v.status.publishAt))]=out[iso(new Date(v.status.publishAt))]||[]).push(v)}
   return pzVids=out}
@@ -1167,19 +1167,19 @@ async function pzPreview(){const {L,conf}=pzMoves();$('pzGo').hidden=!L.length||
   $('pzPrev').innerHTML=!L.length?'':`<h3>לפני ← אחרי</h3>`+[...L].reverse().map(m=>{const v=(vids[m.from]||[]).length;return `<div class="pzmv">${esc(m.r.label||SER[m.r.series]||'')}: ${DAYS[pd(m.from).getDay()]} ${dm(pd(m.from))} <small class="hdt">${esc(heb(pd(m.from)))}</small> ← <b>${dm(pd(m.to))}</b> <small class="hdt">${esc(heb(pd(m.to)))}</small>${v?' · 🎬 גם ביוטיוב':''}${holiday(m.to)?' · ⚠️ '+esc(holiday(m.to)[1]):''}</div>`}).join('')+
     (conf.length?`<p class="note warn">יש כבר שיעור אחר ב-${conf.map(m=>dm(pd(m.to))).join(', ')}. צריך לפנות קודם.</p>`:'')+(needYt&&!ytLive()?'<p class="small">יש שיעורים שמתוזמנים ביוטיוב – צריך "חבר יוטיוב" כדי שיזוזו גם שם.</p>':'');
   if(needYt&&!ytLive())$('pzGo').hidden=true}
-async function pzApply(){const {L,conf}=pzMoves();if(!L.length||conf.length)return;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[];
-  try{const vids=ytLive()?await pzYtScheduled():{};
+let pzBusy=false;async function pzApply(){if(pzBusy)return;const {L,conf}=pzMoves();if(!L.length||conf.length)return;pzBusy=true;const b=$('pzGo');b.disabled=true;$('pzMsg').textContent='🔄 מזיז…';const bad=[];let ytMoved=0,ytOk=false;
+  try{pzVids=null;ytOk=ytLive();const vids=ytOk?await pzYtScheduled():{};
     for(const m of L){const {id,...body}=m.r;await setDoc(doc(db,'lessons',m.to),{...body,date:m.to});await deleteDoc(doc(db,'lessons',m.from));
       const dd=Math.round((pd(m.to)-pd(m.from))/864e5);
       for(const v of vids[m.from]||[]){const d=new Date(v.status.publishAt);d.setDate(d.getDate()+dd);const st=v.status;
         const r=await yapi('https://www.googleapis.com/youtube/v3/videos?part=status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:v.id,status:{privacyStatus:'private',publishAt:d.toISOString(),license:st.license,embeddable:st.embeddable,publicStatsViewable:st.publicStatsViewable,selfDeclaredMadeForKids:false}})});
-        if(!r.ok)bad.push(v.snippet.title)}
+        if(!r.ok)bad.push(v.snippet.title);else ytMoved++}
       for(const it of ytItems.filter(i=>i.publishAt&&i.status!=='done'&&iso(new Date(i.publishAt))===m.from)){const d=new Date(it.publishAt);d.setDate(d.getDate()+dd);await setDoc(doc(db,'ytQueue',it.id),{publishAt:d.toISOString()},{merge:true})}}
     pzVids=null;const txt=[...L].reverse().map(m=>`${m.r.label||''} ${dm(pd(m.from))}→${dm(pd(m.to))}`).join(', ');
     await setDoc(doc(db,'notifications','pz'+Date.now()),{title:'⏸️ שיעורים נדחו בשבוע',body:txt,link:'#board',at:Date.now(),done:true});
     try{if(auth.currentUser)ntfyTo(auth.currentUser.email,{title:'כיסופים: שיעורים נדחו',message:txt})}catch(_){}
-    $('pzMsg').textContent=bad.length?'⚠️ הלוח עודכן, אבל ביוטיוב לא זז: '+bad.join(', '):'✅ נדחה. הלוח ויוטיוב עודכנו.';pzList()}
-  catch(e){$('pzMsg').textContent='❌ '+heTxt(e.message||e)}finally{b.disabled=false}}
+    const ytTxt=!ytOk?'⚠️ יוטיוב לא מחובר – ביוטיוב לא זז כלום.':bad.length?'⚠️ ביוטיוב לא זזו: '+bad.join(', '):ytMoved?'ביוטיוב זזו '+ytMoved+' סרטונים.':'⚠️ ביוטיוב לא נמצא סרטון מתוזמן בתאריכים האלה – לא זז כלום.';$('pzOv').classList.remove('open');alert('הלוח עודכן ('+L.length+' שיעורים).\n'+ytTxt)}
+  catch(e){$('pzMsg').textContent='❌ '+heTxt(e.message||e)}finally{b.disabled=false;pzBusy=false}}
 function pzHint(){if(!$('pzHint'))return;const tod=iso(today),lim=iso(add(today,10));
   const r=rows.filter(r=>isLesson(r)&&r.date>=tod&&r.date<=lim).sort((a,b)=>a.date<b.date?-1:1).find(r=>{const h=holiday(r.date);return h&&!(`${r.label} ${r.topic}`).includes(h[1].split(' ')[0])});
   if(!r){$('pzHint').innerHTML='';return}const h=holiday(r.date),x=theme(h[1]),nm=h[1].split(/ – /)[0];
