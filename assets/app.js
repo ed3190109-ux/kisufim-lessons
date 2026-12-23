@@ -9,6 +9,14 @@
   const num = (n) => (n == null || Number.isNaN(Number(n)) ? '—' : nf.format(Number(n)));
 
   const ICONS = {
+    overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.7 12 3l9 7.7V20a1.5 1.5 0 0 1-1.5 1.5H15v-6.3H9v6.3H4.5A1.5 1.5 0 0 1 3 20z"/></svg>',
+    week: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18M8.5 14.5h2M13.5 14.5h2M8.5 18h2"/></svg>',
+    lessons: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    gaps: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6l-1.7-4.6L5 9.3l4.3-1.7z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
     youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.7 12 4.7 12 4.7s-5.9 0-7.6.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.5 7.6.5 7.6.5s5.9 0 7.6-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8z"/><path d="m10 15 5-3-5-3z"/></svg>',
     spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 10.5c2.5-.8 5.2-.5 7.5 1M8.5 13.5c2-.6 4.2-.4 6 .8M9 16.2c1.5-.4 3-.3 4.4.5"/></svg>',
     kol: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
@@ -17,13 +25,18 @@
     search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+    checkCircle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.6L16 9.5"/></svg>',
     alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
     info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    chevL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>',
     shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg>',
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 8.5 8.5 0 1 0 21 14.5z"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+    install: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v6M9.5 10.5 12 13l2.5-2.5M10.5 18.5h3"/></svg>',
   };
 
   const REASON = {
@@ -34,7 +47,7 @@
     'סדרה מוסתרת': { label: 'סדרה מוסתרת', tone: '' },
     'מוסתר': { label: 'מוסתר', tone: '' },
     'רק אודיו': { label: 'רק אודיו', tone: '' },
-    'השלמה': { label: 'להשלמה', tone: '' },
+    'השלמה': { label: 'להשלמה', tone: 'warn' },
     'חבל לא להעלות': { label: 'לא להעלות', tone: 'bad' },
     'חלקים': { label: 'מחולק לחלקים', tone: 'warn' },
     'כמה מקומות': { label: 'כמה מקומות', tone: '' },
@@ -44,6 +57,7 @@
     'מסירה אחרת': { label: 'מסירה אחרת', tone: '' },
   };
   const reasonInfo = (r) => REASON[r] || { label: r || 'לא ידוע', tone: '' };
+
   const SET_TONE = (s) => {
     if (!s) return '';
     if (s.startsWith('עלה כולו')) return 'done';
@@ -53,6 +67,9 @@
     return '';
   };
 
+  const VIEWS = ['overview', 'week', 'lessons', 'gaps', 'settings'];
+  const emptyFilters = () => ({ q: '', cat: '', series: '', reason: '', place: '', len: '', media: '', yt: '', sp: '', quick: '', setStatus: '' });
+
   const S = {
     data: null,
     view: 'overview',
@@ -60,10 +77,121 @@
     limit: 60,
     seriesLimit: 48,
     gapsYtQ: '',
-    f: { q: '', cat: '', series: '', reason: '', place: '', len: '', media: '', yt: '', sp: '', quick: '', setStatus: '' },
+    filtersOpen: null,
+    highlight: null,
+    installPrompt: null,
+    f: emptyFilters(),
     sort: { key: 'series', dir: 1 },
   };
 
+  /* ================= pure logic (no DOM) ================= */
+  /* @pure:start */
+  const PURE = (() => {
+    const WEEK_CAPACITY = 2;
+    const UNKNOWN_SERIES = 'לא זוהתה התורה';
+    const COVERS = {
+      'ליקוטי מוהר"ן – תורות': ['#0c4a33', '#17855a'],
+      'סיפורי מעשיות': ['#0f5361', '#1a8196'],
+      'שאר ספרי רבינו': ['#4a5a1e', '#74892f'],
+      'נושאים': ['#134f68', '#1e7f9e'],
+      'מועדים והילולות': ['#8a5a12', '#bb8222'],
+      'פרשת השבוע': ['#2a6a3e', '#49955b'],
+    };
+    const FALLBACK = ['#123f30', '#1d7a54'];
+
+    function coverFor(cat) {
+      const c = COVERS[cat] || FALLBACK;
+      return `--c1:${c[0]};--c2:${c[1]}`;
+    }
+    function groupKey(r) {
+      if (r.series === UNKNOWN_SERIES && r.sub) return 'sub:' + r.sub;
+      return r.series + (r.sub ? ' · ' + r.sub : '');
+    }
+    function groupLabel(r) {
+      if (r.series === UNKNOWN_SERIES && r.sub) return r.sub;
+      return r.series + (r.sub ? ' · ' + r.sub : '');
+    }
+    function titleParts(r, groupName) {
+      const raw = String(r.title || '').trim();
+      const segs = raw.split('|').map((s) => s.trim()).filter(Boolean)
+        .filter((s) => !/גבירצמן/.test(s) && !/^הרב\s/.test(s));
+      if (segs.length >= 2) return { topic: segs[0], rest: segs.slice(1).join(' · ') };
+      if (segs.length === 1) {
+        const only = segs[0];
+        const gn = groupName || '';
+        if (gn && (only.indexOf(gn) !== -1 || (r.series && only.indexOf(r.series) !== -1))) return { topic: '', rest: only };
+        return { topic: only, rest: '' };
+      }
+      return { topic: '', rest: '' };
+    }
+    function cardText(row, group) {
+      const tt = titleParts(row, group.name);
+      const bits = [];
+      if (tt.topic) {
+        bits.push(group.name);
+        if (row.num) bits.push('שיעור ' + row.num);
+        if (row.sub && group.name.indexOf(row.sub) === -1) bits.push(row.sub);
+        return { title: tt.topic, sub: bits.filter(Boolean).join(' · ') };
+      }
+      if (row.num) bits.push('שיעור ' + row.num);
+      bits.push(group.name);
+      if (row.sub && group.name.indexOf(row.sub) === -1) bits.push(row.sub);
+      return { title: tt.rest || group.name, sub: bits.filter(Boolean).join(' · ') };
+    }
+    function buildQueue(rows, sets) {
+      const setByKey = new Map();
+      (sets || []).forEach((s) => {
+        const k = groupKey({ series: s.name, sub: s.sub || '' });
+        if (!setByKey.has(k)) setByKey.set(k, s);
+      });
+      const byKey = new Map();
+      rows.forEach((r) => {
+        const k = groupKey(r);
+        let g = byKey.get(k);
+        if (!g) {
+          g = { key: k, name: groupLabel(r), series: r.series, sub: r.sub || '', cat: r.cat, rows: [], ready: [], set: setByKey.get(k) || null };
+          byKey.set(k, g);
+        }
+        g.rows.push(r);
+        if (r.reason === 'אין סיבה' && !r.onYt) g.ready.push(r);
+      });
+      const list = Array.from(byKey.values()).filter((g) => g.ready.length);
+      list.forEach((g) => {
+        g.ready.sort((a, b) => (parseInt(a.num, 10) || 9999) - (parseInt(b.num, 10) || 9999) || a.id - b.id);
+        g.total = g.rows.length;
+        g.readyCount = g.ready.length;
+        g.ratio = g.total ? g.readyCount / g.total : 0;
+        g.complete = g.readyCount === g.total && g.total >= 2;
+        g.single = g.total === 1;
+        g.isWhole = !!(g.set && /^סט שלם/.test(g.set.status || ''));
+        g.setId = g.set ? g.set.id : 9999;
+        g.tier = g.complete ? 0 : (g.single ? 1 : 2);
+      });
+      const cmpName = (a, b) => String(a.name).localeCompare(String(b.name), 'he');
+      list.sort((a, b) => {
+        if (a.tier !== b.tier) return a.tier - b.tier;
+        if (a.tier === 0) {
+          if (a.isWhole !== b.isWhole) return a.isWhole ? -1 : 1;
+          if (a.setId !== b.setId) return a.setId - b.setId;
+          return a.readyCount - b.readyCount || cmpName(a, b);
+        }
+        if (a.tier === 1) return a.setId - b.setId || cmpName(a, b);
+        return b.ratio - a.ratio || b.readyCount - a.readyCount || cmpName(a, b);
+      });
+      const flat = [];
+      list.forEach((g) => g.ready.forEach((r) => flat.push({ row: r, group: g })));
+      return { groups: list, flat, readyCount: flat.length, capacity: WEEK_CAPACITY };
+    }
+    function weekBuckets(flat, cap) {
+      const out = [];
+      for (let i = 0; i < flat.length; i += cap) out.push(flat.slice(i, i + cap));
+      return out;
+    }
+    return { WEEK_CAPACITY, coverFor, groupKey, groupLabel, titleParts, cardText, buildQueue, weekBuckets };
+  })();
+  /* @pure:end */
+
+  /* ---------- helpers ---------- */
   function fmtDateShort(iso) {
     if (!iso) return '';
     const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -84,9 +212,11 @@
     return `${m} דק׳`;
   }
   function sortSeries(a, b) {
-    return (a.series || '').localeCompare(b.series || '', 'he') || (parseInt(a.num, 10) || 0) - (parseInt(b.num, 10) || 0);
+    return a.series.localeCompare(b.series, 'he') || (parseInt(a.num, 10) || 0) - (parseInt(b.num, 10) || 0);
   }
+  const mediaLabel = (m) => (m === 'אודיו + וידאו' ? 'וידאו + אודיו' : (m || '—'));
 
+  /* ---------- load & decode ---------- */
   async function loadGz(name, parts) {
     if (!('DecompressionStream' in window)) throw new Error('דפדפן ללא תמיכה ב-gzip');
     const bust = `?v=${Date.now()}`;
@@ -138,31 +268,211 @@
       };
     });
 
-    S.data = { lessons, live, gaps, rows, sets: lessons.sets || [] };
+    const sets = lessons.sets || [];
+    S.data = { lessons, live, gaps, rows, sets, queue: PURE.buildQueue(rows, sets) };
   }
 
+  /* ---------- router ---------- */
   function currentView() {
     const h = (location.hash || '#overview').replace(/^#/, '').split('?')[0];
-    return ['overview', 'lessons', 'gaps', 'settings'].includes(h) ? h : 'overview';
+    return VIEWS.includes(h) ? h : 'overview';
   }
   function setView(v) {
     S.view = v;
     $$('.view').forEach((el) => { el.hidden = el.id !== 'view-' + v; });
-    $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === v));
+    $$('#nav a').forEach((a) => {
+      const on = a.dataset.view === v;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     if (S.data) renderView(v);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const el = $('#view-' + v);
+    if (el) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+    if (!S.highlight) window.scrollTo({ top: 0 });
   }
   function renderView(v) {
     if (v === 'overview') renderOverview();
+    else if (v === 'week') renderWeek();
     else if (v === 'lessons') renderLessons();
     else if (v === 'gaps') renderGaps();
     else if (v === 'settings') renderSettings();
   }
 
+  /* ---------- shared bits ---------- */
+  function coverTile(row, group, cls) {
+    return `<span class="${cls}" style="${PURE.coverFor(row.cat)}">${esc(row.num || '•')}</span>`;
+  }
+
+  /* ---------- week view ---------- */
+  function qcardHtml(item, step, isNext) {
+    const { row, group } = item;
+    const ct = PURE.cardText(row, group);
+    const ri = reasonInfo(row.reason);
+    return `<article class="qcard${isNext ? ' is-next' : ''}" style="--i:${Math.min(step, 8)}">
+      <span class="q-step">${step}</span>
+      ${coverTile(row, group, 'q-cover')}
+      <div class="q-body">
+        <p class="q-title">${esc(ct.title)}</p>
+        <p class="q-sub">${esc(ct.sub)}</p>
+        <div class="q-meta">
+          <span class="tag ${ri.tone}">${esc(ri.label)}</span>
+          ${row.dur != null ? `<span class="tag">${durText(row.dur)}</span>` : ''}
+          ${row.media ? `<span class="tag">${esc(mediaLabel(row.media))}</span>` : ''}
+          ${row.place && row.place !== 'לא ידוע' ? `<span class="tag">${esc(row.place)}</span>` : ''}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderWeek() {
+    const { rows, queue } = S.data;
+    const groups = queue.groups;
+    const flat = queue.flat;
+    const cap = queue.capacity;
+    const scheduled = rows.filter((r) => (r.ytState || '').indexOf('מתוזמן') !== -1);
+    const readyAll = rows.filter((r) => r.reason === 'אין סיבה' && !r.onYt);
+    const completeGroups = groups.filter((g) => g.complete);
+    const wholeGroups = completeGroups.filter((g) => g.isWhole);
+    const inProgress = rows.filter((r) => r.reason === 'השלמה').length;
+    const weeks = PURE.weekBuckets(flat, cap);
+    const shown = weeks.slice(0, 3);
+    const view = $('#view-week');
+
+    const head = `
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">${ICONS.spark} השבוע הקרוב</p>
+          <h1>התור להעלאה</h1>
+          <p class="lead">השיעורים הבאים שיעלו ליוטיוב, לפי סדרות שמוכנות. אין תאריך משויך לכל שיעור בגיליון, אז החלוקה לשבועות היא לפי הקצב הרגיל — כ-${cap} העלאות בשבוע.</p>
+        </div>
+        <a class="btn ghost small" href="#lessons" data-quick="ready">${ICONS.list} כל ${num(readyAll.length)} השיעורים המוכנים</a>
+      </div>`;
+
+    if (!flat.length) {
+      view.innerHTML = head + `<div class="card card-pad"><p class="muted">אין כרגע שיעורים שמוכנים להעלאה.</p></div>`;
+      return;
+    }
+
+    const first = flat[0];
+    const fr = first.row, fg = first.group;
+    const fct = PURE.cardText(fr, fg);
+    const fri = reasonInfo(fr.reason);
+
+    const hero = `
+      <article class="next-card">
+        <svg class="hills" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 130 C 110 60, 220 160, 330 110 S 520 60, 600 110 V200 H0Z" fill="#1f8a5f" opacity=".5"/>
+          <path d="M0 165 C 140 110, 260 195, 390 150 S 540 120, 600 150 V200 H0Z" fill="#6fc09d" opacity=".42"/>
+        </svg>
+        <div class="nc-cover">
+          <span class="cn">${esc(fr.num || '•')}</span>
+          <span class="cmeta">
+            <span class="cs">${esc(fg.name)}</span>
+            <span class="cd">${fr.dur != null ? durText(fr.dur) : ''}${fr.media ? ' · ' + esc(mediaLabel(fr.media)) : ''}</span>
+          </span>
+        </div>
+        <div class="nc-body">
+          <span class="kicker">${ICONS.play} הבא בתור</span>
+          <h2 class="nc-title">${esc(fct.title)}</h2>
+          <p class="nc-sub">${esc(fct.sub)}${fct.sub ? ' · ' : ''}${esc(fr.cat)}</p>
+          <div class="meta-row">
+            <span class="tag ${fri.tone}">${esc(fri.label)}</span>
+            ${fr.place && fr.place !== 'לא ידוע' ? `<span class="tag">${esc(fr.place)}</span>` : ''}
+            <span class="tag">${fg.complete ? (fg.isWhole ? 'סדרה שלמה מוכנה' : 'כל שיעוריה מוכנים') : `${num(fg.readyCount)} מתוך ${num(fg.total)} בסדרה`}</span>
+          </div>
+          <div class="nc-actions">
+            <a class="btn" href="#lessons" data-open-lesson="${fr.id}">${ICONS.list} הצג ברשימת השיעורים</a>
+            <button class="btn ghost" type="button" data-scroll="qgroups">המשך התור ${ICONS.chevL}</button>
+          </div>
+        </div>
+      </article>`;
+
+    const stats = `
+      <div class="stat-strip">
+        <div class="stat-pill"><span class="sp-ico">${ICONS.checkCircle}</span><span><b>${num(readyAll.length)}</b><span>מוכנים להעלאה</span></span></div>
+        <div class="stat-pill gold"><span class="sp-ico">${ICONS.layers}</span><span><b>${num(completeGroups.length)}</b><span>סדרות שכל שיעוריהן מוכנים${wholeGroups.length ? ` (${num(wholeGroups.length)} סט שלם)` : ''}</span></span></div>
+        <div class="stat-pill warn"><span class="sp-ico">${ICONS.clock}</span><span><b>${num(scheduled.length)}</b><span>כבר מתוזמנים ביוטיוב</span></span></div>
+        <div class="stat-pill"><span class="sp-ico">${ICONS.upload}</span><span><b>${num(inProgress)}</b><span>מסומנים "להשלמה" בגיליון</span></span></div>
+      </div>`;
+
+    const weekLabel = (i) => (i === 0 ? 'השבוע הקרוב' : i === 1 ? 'שבוע הבא' : `בעוד ${i} שבועות`);
+    let stepNo = 0;
+    const track = shown.map((items, i) => {
+      const mins = items.reduce((a, x) => a + (x.row.dur || 0), 0);
+      const cards = items.map((it) => { stepNo += 1; return qcardHtml(it, stepNo, stepNo === 1); }).join('');
+      return `<li class="week-block${i === 0 ? ' is-current' : ''}">
+        <span class="wb-dot" aria-hidden="true"></span>
+        <div class="wb-head"><span class="wb-name">${weekLabel(i)}</span><span class="wb-meta">${items.length} ${items.length === 1 ? 'שיעור' : 'שיעורים'}${mins ? ' · ' + durText(mins) : ''}</span></div>
+        <div class="wb-list">${cards}</div>
+      </li>`;
+    }).join('');
+
+    const consumed = new Set();
+    shown.forEach((items) => items.forEach((it) => consumed.add(it.row.id)));
+
+    const rest = [];
+    let restTotal = 0;
+    groups.forEach((g, gi) => {
+      const rem = g.ready.filter((r) => !consumed.has(r.id));
+      if (!rem.length) return;
+      restTotal += rem.length;
+      rest.push({ g, rem, rank: gi + 1 });
+    });
+
+    const qgroupsHtml = rest.map(({ g, rem, rank }) => {
+      const lessons = rem.map((r) => {
+        const ct = PURE.cardText(r, g);
+        return `<div class="qg-lesson"><span class="ql-n">${esc(r.num || '•')}</span><span class="ql-t">${esc(ct.title)}</span><span class="ql-d">${r.dur != null ? durText(r.dur) : ''}</span></div>`;
+      }).join('');
+      const pill = g.complete ? (g.isWhole ? 'סט שלם' : 'שלמה') : `${num(g.readyCount)}/${num(g.total)}`;
+      const sub = [g.cat, g.complete ? `כל ${num(g.total)} השיעורים מוכנים` : `${num(g.readyCount)} מתוך ${num(g.total)} בסדרה מוכנים`, g.set ? g.set.status : ''].filter(Boolean).join(' · ');
+      return `<details class="qgroup${g.complete ? ' is-whole' : ''}">
+        <summary>
+          <span class="qg-rank">${rank}</span>
+          <span class="qg-main"><span class="qg-name">${esc(g.name)}</span><span class="qg-sub">${esc(sub)}</span></span>
+          <span class="qg-right"><span class="qg-pill">${esc(pill)}</span><span class="qg-pill">${rem.length} בתור</span><span class="qg-caret">${ICONS.chevron}</span></span>
+        </summary>
+        <div class="qg-body">${lessons}</div>
+      </details>`;
+    }).join('');
+
+    const scheduledHtml = scheduled.length ? `
+      <details class="acc">
+        <summary>${ICONS.clock} כבר מתוזמנים ביוטיוב <span class="pill">${num(scheduled.length)}</span><span class="caret">${ICONS.chevron}</span></summary>
+        <div class="acc-body">
+          <p class="gap-note">השיעורים האלה כבר הועלו ליוטיוב במצב מתוזמן, ואינם חלק מהתור שלמעלה.</p>
+          <div class="sched-list">
+            ${scheduled.map((r) => `<div class="sched-row"><span class="sd">מתוזמן</span><span>${esc(r.title)}</span></div>`).join('')}
+          </div>
+        </div>
+      </details>` : '';
+
+    view.innerHTML = head + hero + stats + `
+      <h2 class="section-title">${ICONS.calendar} מסלול ההעלאות <small>${shown.length} השבועות הקרובים · ${cap} העלאות בשבוע</small></h2>
+      <ol class="track">${track}</ol>
+      <details class="acc how">
+        <summary>${ICONS.info} איך נבנה התור <span class="caret">${ICONS.chevron}</span></summary>
+        <div class="acc-body">
+          <ol class="how-list">
+            <li><b>מה נכנס:</b> שיעורים שמסומנים בגיליון כ"מוכן להעלאה" ואינם ביוטיוב — ${num(readyAll.length)} שיעורים כרגע.</li>
+            <li><b>הסדר:</b> קודם סדרות שכל שיעוריהן מוכנים (${num(completeGroups.length)} כרגע, ולהן הקדמה אם הן "סט שלם" בגיליון ולפי הסדר בגיליון), אחר כך שיעורים בודדים מוכנים, ואחר כך סדרות שהושלמו ברובן — מהקרובה ביותר להשלמה.</li>
+            <li><b>השבועות:</b> אין שדה תאריך או תזמון בגיליון, אז החלוקה היא לפי הקצב הרגיל של ${cap} העלאות בשבוע. ${shown.length} השבועות הראשונים מוצגים במסלול, והמשך התור מופיע לפי סדרות.</li>
+            <li><b>שיעור שכבר עלה:</b> שיעורים שבגיליון מסומנים "כבר עלה" או שזוהו ביוטיוב אינם נכנסים לתור.</li>
+          </ol>
+        </div>
+      </details>
+      ${scheduledHtml}
+      <h2 class="section-title" id="qgroups">${ICONS.layers} המשך התור לפי סדרות <small>${num(restTotal)} שיעורים · לפי הסדר</small></h2>
+      <div class="qgroups">${qgroupsHtml || '<p class="muted">אין המשך תור — כל השיעורים המוכנים כבר במסלול שלמעלה.</p>'}</div>
+    `;
+  }
+
+  /* ---------- overview ---------- */
   function renderOverview() {
-    const { live, gaps, rows, sets, lessons } = S.data;
+    const { live, gaps, rows, sets, lessons, queue } = S.data;
     const yt = live.sources.youtube, sp = live.sources.spotify, kh = live.sources.kolhalashon;
     const ready = rows.filter((r) => r.reason === 'אין סיבה');
+    const readyOpen = ready.filter((r) => !r.onYt);
     const totalSet = sets.reduce((a, s) => a + (s.total || 0), 0);
     const onYtSet = sets.reduce((a, s) => a + (s.onYt || 0), 0);
     const topSeries = [...sets].filter((s) => s.left > 0).sort((a, b) => b.left - a.left).slice(0, 6);
@@ -183,14 +493,14 @@
     const khLatest = (kh.latest || []).slice(0, 6).map((x) => `
       <div class="feed-row">
         <span class="fdate">${esc(x.dur || '')}</span>
-        <span class="ftitle"><a href="${esc(kh.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></span>
+        <span class="ftitle"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></span>
       </div>`).join('');
 
-    const readyHtml = ready.slice(0, 7).map((r) => `
+    const readyHtml = readyOpen.slice(0, 7).map((r) => `
       <a class="ready-item" href="#lessons" data-open-lesson="${esc(r.id)}">
-        <span class="ri-badge">${esc(r.num || '•')}</span>
+        <span class="ri-badge" style="${PURE.coverFor(r.cat)}">${esc(r.num || '•')}</span>
         <span class="ri-main">
-          <span class="ri-title">${esc(r.title)}</span>
+          <span class="ri-title">${esc(r.title.replace(/\s*\|\s*הרב.*$/, ''))}</span>
           <span class="ri-sub">${esc(r.series)}${r.sub ? ' · ' + esc(r.sub) : ''} · ${esc(r.cat)}</span>
         </span>
         <span class="ri-meta">${durText(r.dur)}</span>
@@ -200,28 +510,45 @@
       const pct = s.total ? Math.round(((s.onYt || 0) / s.total) * 100) : 0;
       return `<div class="bar-row">
         <span class="bl">${esc(s.name)}${s.sub ? ' · ' + esc(s.sub) : ''}</span>
-        <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+        <span class="bar-track"><span class="bar-fill" style="--w:${pct}%"></span></span>
         <span class="bv">${num(s.left)} נותרו</span>
       </div>`;
     }).join('');
 
-    $('#view-overview').innerHTML = `
+    let teaser = '';
+    if (queue && queue.flat.length) {
+      const it = queue.flat[0];
+      const ct = PURE.cardText(it.row, it.group);
+      const more = queue.flat.length - 1;
+      teaser = `<a class="week-teaser" href="#week">
+        <span class="wt-cover">${esc(it.row.num || '•')}</span>
+        <span class="wt-main">
+          <span class="wt-kicker">${ICONS.spark} השבוע הקרוב</span>
+          <b>${esc(ct.title)}</b>
+          <span class="wt-sub">${esc(it.group.name)}${it.row.num ? ' · שיעור ' + esc(it.row.num) : ''}${it.row.dur != null ? ' · ' + durText(it.row.dur) : ''}${more ? ' · ועוד ' + num(more) + ' בתור' : ''}</span>
+        </span>
+        <span class="wt-go"><span>למסלול ההעלאות</span> ${ICONS.chevL}</span>
+      </a>`;
+    }
+
+    const view = $('#view-overview');
+    view.innerHTML = `
       <div class="page-head">
         <div>
-          <p class="eyebrow">לוח הבקרה</p>
-          <h1>שלום, מה קורה בכיסופים</h1>
-          <p>תמונת מצב אחת של הערוץ, הספוטיפיי, קול הלשון ורשימת השיעורים שממתינים להעלאה.</p>
+          <p class="eyebrow">${ICONS.overview} לוח הבקרה</p>
+          <h1>מה קורה בכיסופים</h1>
+          <p class="lead">תמונת מצב אחת של הערוץ, הספוטיפיי, קול הלשון והתור להעלאה.</p>
         </div>
         <a class="btn ghost small" href="#lessons">${ICONS.list} פתח את רשימת השיעורים</a>
       </div>
-
+      ${teaser}
       <div class="kpis">
         <a class="kpi" href="#overview">
           <span class="kt">${ICONS.youtube} יוטיוב</span>
           <span class="kn">${num(yt.count)}</span>
           <span class="ks">סרטונים ציבוריים בערוץ <b>@kisufim</b></span>
         </a>
-        <a class="kpi k-yellow" href="#overview">
+        <a class="kpi k-gold" href="#overview">
           <span class="kt">${ICONS.spotify} ספוטיפיי</span>
           <span class="kn">${num(sp.count)}</span>
           <span class="ks">פרקים בתוכנית "הרב דוד גבירצמן - כיסופים"</span>
@@ -231,8 +558,8 @@
           <span class="kn">${num(kh.count)}</span>
           <span class="ks">שיעורים בדף הרב (3042)</span>
         </a>
-        <a class="kpi k-gold" href="#lessons">
-          <span class="kt">${ICONS.list} שיעורים בהמתנה</span>
+        <a class="kpi k-teal" href="#week">
+          <span class="kt">${ICONS.upload} שיעורים בהמתנה</span>
           <span class="kn">${num(lessons.meta.total)}</span>
           <span class="ks"><b>${num(lessons.meta.ready)}</b> מוכנים להעלאה · ${num(sets.length)} סדרות במעקב</span>
         </a>
@@ -261,7 +588,7 @@
       <div class="two-col" style="margin-top:22px">
         <div class="stack">
           <div class="card card-pad">
-            <h2 class="section-title" style="margin:0 0 8px">${ICONS.check} מוכנים להעלאה <small>${num(ready.length)} שיעורים</small></h2>
+            <h2 class="section-title" style="margin:0 0 6px">${ICONS.check} מוכנים להעלאה <small>${num(readyOpen.length)} שיעורים</small></h2>
             <div class="ready-list">${readyHtml || '<p class="muted">אין כרגע שיעורים מסומנים כמוכנים להעלאה.</p>'}</div>
             <div style="margin-top:12px"><a class="btn ghost small" href="#lessons" data-quick="ready">לכל השיעורים המוכנים</a></div>
           </div>
@@ -269,7 +596,7 @@
             <h2 class="section-title" style="margin:0 0 4px">${ICONS.layers} התקדמות העלאה <small>${num(onYtSet)} מתוך ${num(totalSet)} שיעורים עלו ליוטיוב</small></h2>
             <div class="bar-row">
               <span class="bl">סך הכל לפי הטבלה</span>
-              <span class="bar-track"><span class="bar-fill" style="width:${totalSet ? Math.round((onYtSet / totalSet) * 100) : 0}%"></span></span>
+              <span class="bar-track"><span class="bar-fill" style="--w:${totalSet ? Math.round((onYtSet / totalSet) * 100) : 0}%"></span></span>
               <span class="bv">${totalSet ? Math.round((onYtSet / totalSet) * 100) : 0}%</span>
             </div>
             ${seriesHtml}
@@ -279,15 +606,15 @@
 
         <div class="stack">
           <div class="card card-pad src-card">
-            <h3><span class="badge-dot"></span> ${ICONS.youtube} עדכונים אחרונים ביוטיוב</h3>
+            <h3>${ICONS.youtube} עדכונים אחרונים ביוטיוב</h3>
             <div class="feed">${ytLatest}</div>
           </div>
           <div class="card card-pad src-card">
-            <h3><span class="badge-dot"></span> ${ICONS.spotify} עדכונים אחרונים בספוטיפיי</h3>
+            <h3>${ICONS.spotify} עדכונים אחרונים בספוטיפיי</h3>
             <div class="feed">${spLatest}</div>
           </div>
           <div class="card card-pad src-card">
-            <h3><span class="badge-dot"></span> ${ICONS.kol} עדכונים אחרונים בקול הלשון</h3>
+            <h3>${ICONS.kol} עדכונים אחרונים בקול הלשון</h3>
             <div class="feed">${khLatest}</div>
           </div>
         </div>
@@ -295,6 +622,7 @@
     `;
   }
 
+  /* ---------- lessons ---------- */
   function filteredLessons() {
     const f = S.f;
     const q = f.q.trim().toLowerCase();
@@ -309,9 +637,11 @@
       if (f.yt === 'no' && r.onYt) return false;
       if (f.sp === 'yes' && !r.sp) return false;
       if (f.sp === 'no' && r.sp) return false;
-      if (f.quick === 'ready' && r.reason !== 'אין סיבה') return false;
+      if (f.quick === 'ready' && (r.reason !== 'אין סיבה' || r.onYt)) return false;
       if (f.quick === 'done' && !r.onYt) return false;
       if (f.quick === 'complete' && !(r.setStatus || '').startsWith('סט שלם')) return false;
+      if (f.quick === 'video' && r.media !== 'אודיו + וידאו' && r.media !== 'וידאו') return false;
+      if (f.quick === 'audio' && r.media === 'אודיו') return false;
       if (len) {
         const d = r.dur;
         if (len === 's' && !(d != null && d < 15)) return false;
@@ -337,10 +667,12 @@
         case 'reason': return reasonInfo(r.reason).label;
         case 'yt': return r.onYt ? 0 : 1;
         case 'sp': return r.sp ? 0 : 1;
+        case 'series':
         default: return r.series;
       }
     };
-    rows.sort((a, b) => {
+    const out = rows.slice();
+    out.sort((a, b) => {
       if (key === 'series') { const c = sortSeries(a, b); return dir * c || a.id - b.id; }
       const va = val(a), vb = val(b);
       let c;
@@ -349,7 +681,7 @@
       if (c === 0) c = sortSeries(a, b);
       return dir * c || a.id - b.id;
     });
-    return rows;
+    return out;
   }
 
   function lessonRowHtml(r) {
@@ -357,17 +689,16 @@
     const ytTxt = r.ytState ? r.ytState.replace('נראה שכבר ביוטיוב: ', '') : (r.onYt ? 'ביוטיוב' : '');
     const ytCell = ytTxt ? `<span class="yt-yes">✓ ${esc(ytTxt)}</span>` : '<span class="no">—</span>';
     const spCell = r.sp ? '<span class="sp-yes">✓ נמצא</span>' : '<span class="no">—</span>';
-    const media = r.media === 'אודיו + וידאו' ? 'וידאו + אודיו' : (r.media || '—');
-    return `<tr>
-      <td class="nowrap"><span class="t-title" style="font-size:13.5px">${esc(r.series || '—')}</span>${r.sub ? `<div class="t-sub">${esc(r.sub)}</div>` : ''}</td>
-      <td class="t-num">${esc(r.num || '—')}</td>
+    return `<tr data-id="${r.id}">
+      <td class="c-series"><span class="t-title" style="font-size:13px">${esc(r.series || '—')}</span>${r.sub ? `<div class="t-sub">${esc(r.sub)}</div>` : ''}</td>
+      <td class="c-num t-num">${esc(r.num || '—')}</td>
       <td class="c-title"><div class="t-title">${esc(r.title)}</div><div class="t-sub">${esc(r.cat)}${r.sub ? ' · ' + esc(r.sub) : ''}</div></td>
-      <td class="nowrap">${esc(r.place)}</td>
-      <td class="nowrap t-num">${durText(r.dur)}</td>
-      <td class="nowrap"><span class="tag">${esc(media)}</span></td>
-      <td class="nowrap"><span class="tag ${ri.tone}">${esc(ri.label)}</span></td>
-      <td class="nowrap">${ytCell}</td>
-      <td class="nowrap">${spCell}</td>
+      <td class="c-place nowrap">${esc(r.place || '—')}</td>
+      <td class="c-dur nowrap t-num">${durText(r.dur)}</td>
+      <td class="c-media nowrap"><span class="tag">${esc(mediaLabel(r.media))}</span></td>
+      <td class="c-status nowrap"><span class="tag ${ri.tone}">${esc(ri.label)}</span></td>
+      <td class="c-yt nowrap${ytTxt ? '' : ' empty'}">${ytCell}</td>
+      <td class="c-sp nowrap${r.sp ? '' : ' empty'}">${spCell}</td>
     </tr>`;
   }
 
@@ -389,6 +720,18 @@
       const arr = $('.arr', th);
       if (arr) arr.textContent = k === S.sort.key ? (S.sort.dir > 0 ? '▲' : '▼') : '';
     });
+    if (S.highlight) requestAnimationFrame(flashHighlight);
+  }
+
+  function flashHighlight() {
+    if (!S.highlight) return;
+    const tr = $(`#lessonsBody tr[data-id="${S.highlight}"]`);
+    S.highlight = null;
+    if (tr) {
+      tr.classList.add('flash');
+      tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => tr.classList.remove('flash'), 2600);
+    }
   }
 
   function filteredSets() {
@@ -419,7 +762,7 @@
         </div>
         <div class="sc-cat">${esc(s.cat)}</div>
         <div class="bar-row" style="margin:4px 0 2px">
-          <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+          <span class="bar-track"><span class="bar-fill" style="--w:${pct}%"></span></span>
           <span class="bv">${pct}%</span>
         </div>
         <div class="nums">
@@ -447,11 +790,12 @@
     const places = L.places;
     const medias = L.medias;
     const setStatuses = [...new Set(S.data.sets.map((s) => s.status).filter(Boolean))];
+    if (S.filtersOpen == null) S.filtersOpen = window.matchMedia('(min-width: 861px)').matches;
 
     const opt = (v, cur, label) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(label ?? v)}</option>`;
     const counts = {
       all: S.data.rows.length,
-      ready: S.data.rows.filter((r) => r.reason === 'אין סיבה').length,
+      ready: S.data.rows.filter((r) => r.reason === 'אין סיבה' && !r.onYt).length,
       done: S.data.rows.filter((r) => r.onYt).length,
       complete: S.data.rows.filter((r) => (r.setStatus || '').startsWith('סט שלם')).length,
     };
@@ -461,6 +805,7 @@
       ['done', 'כבר עלה ליוטיוב', counts.done],
       ['complete', 'סדרות שלמות', counts.complete],
     ];
+    const activeFilters = ['cat', 'series', 'reason', 'place', 'len', 'media', 'yt', 'sp', 'setStatus'].filter((k) => f[k]).length + (f.quick ? 1 : 0);
 
     const filtersTable = `
       <div class="filters">
@@ -482,13 +827,15 @@
         <button class="reset-btn" id="fReset" type="button">איפוס מסננים</button>
       </div>`;
 
-    $('#view-lessons').innerHTML = `
+    const view = $('#view-lessons');
+    view.innerHTML = `
       <div class="page-head">
         <div>
-          <p class="eyebrow">רשימת השיעורים</p>
+          <p class="eyebrow">${ICONS.list} רשימת השיעורים</p>
           <h1>מה עוד לא עלה — לפי סדרות ושיעורים</h1>
-          <p>תמונת מצב מהטבלה "שיעורים שעוד לא עלו" (${esc(fmtDateShort(L.meta.generatedAt))}). בלי נתיבי קבצים ובלי הערות פנימיות.</p>
+          <p class="lead">תמונת מצב מהטבלה "שיעורים שעוד לא עלו" (${esc(fmtDateShort(L.meta.generatedAt))}). בלי נתיבי קבצים ובלי הערות פנימיות.</p>
         </div>
+        <a class="btn ghost small" href="#week">${ICONS.spark} התור להעלאה</a>
       </div>
       <div class="toolbar">
         <div class="search-box">${ICONS.search}<input type="search" id="fQ" placeholder="חיפוש לפי שם, סדרה, מקום או מספר…" autocomplete="off" value="${esc(f.q)}"></div>
@@ -501,7 +848,10 @@
         <div class="chips" id="quickChips">
           ${chips.map(([v, l, c]) => `<button type="button" class="chip ${f.quick === v ? 'on' : ''}" data-quick="${v}">${l} <b>${num(c)}</b></button>`).join('')}
         </div>
-        ${filtersTable}
+        <details class="drawer" id="filterDrawer"${S.filtersOpen ? ' open' : ''}>
+          <summary>${ICONS.filter} סינון <span class="drawer-badge" data-n="${activeFilters}">${activeFilters || ''}</span></summary>
+          ${filtersTable}
+        </details>
         <div class="count-line"><span id="lessonsCount"></span><span class="muted">לחיצה על כותרת עמודה ממיינת</span></div>
         <div class="table-wrap">
           <table class="lessons" id="lessonsTable">
@@ -518,11 +868,14 @@
             </tr></thead>
             <tbody id="lessonsBody"></tbody>
           </table>
-          <p id="lessonsEmpty" hidden style="padding:26px;text-align:center;color:var(--muted)">לא נמצאו שיעורים שתואמים את המסננים.</p>
+          <p class="empty-state" id="lessonsEmpty" hidden>לא נמצאו שיעורים שתואמים את המסננים.</p>
         </div>
         <div class="load-more"><button class="btn ghost" id="lessonsMore" type="button">הצג עוד 60</button></div>
       ` : `
-        ${filtersSeries}
+        <details class="drawer" id="filterDrawer"${S.filtersOpen ? ' open' : ''}>
+          <summary>${ICONS.filter} סינון <span class="drawer-badge" data-n="${activeFilters}">${activeFilters || ''}</span></summary>
+          ${filtersSeries}
+        </details>
         <div class="count-line"><span id="seriesCount"></span><span class="muted">לפי גיליון "סטים"</span></div>
         <div class="series-grid" id="seriesGrid"></div>
         <div class="load-more"><button class="btn ghost" id="seriesMore" type="button">הצג עוד סדרות</button></div>
@@ -532,6 +885,7 @@
     if (S.lessonMode === 'table') paintLessons(); else paintSeries();
   }
 
+  /* ---------- gaps ---------- */
   function renderGaps() {
     const { gaps, live } = S.data;
     const q = S.gapsYtQ.trim().toLowerCase();
@@ -565,12 +919,13 @@
     </div>`).join('');
 
     const wc = live.weeklyCheck;
-    $('#view-gaps').innerHTML = `
+    const view = $('#view-gaps');
+    view.innerHTML = `
       <div class="page-head">
         <div>
-          <p class="eyebrow">פערים ובדיקות</p>
+          <p class="eyebrow">${ICONS.gaps} פערים ובדיקות</p>
           <h1>מה חסר, מה מיותר ומה ממתין להחלטה</h1>
-          <p>השוואה בין ספוטיפיי ליוטיוב, עדכוני קול הלשון ותוצאות הבדיקה השבועית.</p>
+          <p class="lead">השוואה בין ספוטיפיי ליוטיוב, עדכוני קול הלשון ותוצאות הבדיקה השבועית.</p>
         </div>
       </div>
 
@@ -641,6 +996,7 @@
     }
   }
 
+  /* ---------- settings ---------- */
   function renderSettings() {
     const { live, gaps, lessons } = S.data;
     const sv = live.sources;
@@ -656,13 +1012,28 @@
       </div>`;
     };
 
-    $('#view-settings').innerHTML = `
+    const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    const canInstall = !!S.installPrompt;
+
+    const view = $('#view-settings');
+    view.innerHTML = `
       <div class="page-head">
         <div>
-          <p class="eyebrow">הגדרות וחיבורים</p>
+          <p class="eyebrow">${ICONS.settings} הגדרות וחיבורים</p>
           <h1>מאיפה מגיעים הנתונים ואיך הם מתעדכנים</h1>
-          <p>האתר סטטי: אין התחברות, אין מסד נתונים ואין שום קוד סוד בקובץ.</p>
+          <p class="lead">האתר סטטי: אין התחברות, אין מסד נתונים ואין שום קוד סוד בקובץ.</p>
         </div>
+      </div>
+
+      <h2 class="section-title">${ICONS.install} האפליקציה בטלפון <small>${standalone ? 'פתוחה כאפליקציה' : 'אפשר להוסיף למסך הבית'}</small></h2>
+      <div class="card card-pad set-card">
+        <h3>${ICONS.install} מראה ותחושה של אפליקציה</h3>
+        <p>האתר מותאם לטלפון: ניווט תחתון, כפתורים נוחים לאצבע, ורוחב שמתאים את עצמו למסך. אפשר להוסיף אותו למסך הבית ולפתוח במסך מלא.</p>
+        ${canInstall ? `<button class="btn install-btn" id="installBtn" type="button">הוסף למסך הבית</button>` : ''}
+        <ul style="margin-top:10px">
+          <li><b>אייפון (Safari):</b> כפתור השיתוף → "הוסף למסך הבית".</li>
+          <li><b>אנדרואיד (Chrome):</b> תפריט ⋮ → "התקן אפליקציה" או "הוסף למסך הבית".</li>
+        </ul>
       </div>
 
       <h2 class="section-title">${ICONS.refresh} מקורות הנתונים</h2>
@@ -690,6 +1061,7 @@
           <li><b>רשימת השיעורים:</b> <code>data/lessons…</code> (דחוס) נבנית מהגיליון הפרטי ומתעדכנת בבדיקה השבועית של הצוות.</li>
           <li><b>פערים:</b> <code>data/gaps…</code> — תוצאת ההשוואה האחרונה בין ספוטיפיי ליוטיוב ובדיקת הכפילויות בקול הלשון (${esc(fmtDateShort(gaps.checkedAt))}).</li>
           <li><b>בדיקה שבועית:</b> רצה בימי שישי ב-09:00 ומשווה כל שיעור שעלה ליוטיוב מול ספוטיפיי.</li>
+          <li><b>התור להעלאה:</b> מחושב בדפדפן מתוך אותה רשימת שיעורים — בלי קובץ נוסף.</li>
         </ul>
       </div>
 
@@ -709,7 +1081,7 @@
           <ul>
             <li>שם השיעור, סדרה, קטגוריה, מספר, מקום, אורך, סוג המדיה והסטטוס.</li>
             <li>מוני הסרטונים, הפרקים והשיעורים ותאריך העדכון האחרון.</li>
-            <li>רשימות הפערים וההשוואות בלבד.</li>
+            <li>רשימות הפערים והשוואות בלבד.</li>
           </ul>
           <div class="link-row">
             <a class="btn ghost small" href="data/files.json" target="_blank" rel="noopener">data/files.json</a>
@@ -720,12 +1092,43 @@
     `;
   }
 
+  /* ---------- actions ---------- */
+  function openLesson(id) {
+    S.f = emptyFilters();
+    S.f.quick = 'ready';
+    S.lessonMode = 'table';
+    S.limit = 200;
+    S.highlight = id;
+    if (S.view === 'lessons') {
+      renderLessons();
+      const el = $('#view-lessons'); if (el) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+    } else {
+      location.hash = '#lessons';
+    }
+  }
+
+  async function doInstall() {
+    const p = S.installPrompt;
+    if (!p) return;
+    try {
+      p.prompt();
+      const choice = await p.userChoice;
+      S.installPrompt = null;
+      if (choice && choice.outcome === 'accepted') { const b = $('#installBtn'); if (b) b.hidden = true; }
+    } catch (_) {}
+  }
+
+  /* ---------- events ---------- */
   function bindEvents() {
     window.addEventListener('hashchange', () => {
       const v = currentView();
       if (v === S.view && S.data) return;
       setView(v);
     });
+    window.addEventListener('scroll', () => {
+      const h = $('#siteHeader');
+      if (h) h.classList.toggle('scrolled', window.scrollY > 6);
+    }, { passive: true });
 
     const themeBtn = $('#themeBtn');
     const applyTheme = (t) => {
@@ -743,7 +1146,30 @@
       applyTheme(next);
     });
 
+    const mq = window.matchMedia('(min-width: 861px)');
+    const syncDrawer = () => {
+      S.filtersOpen = mq.matches;
+      const d = $('#filterDrawer');
+      if (d) d.open = mq.matches;
+    };
+    if (mq.addEventListener) mq.addEventListener('change', syncDrawer);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      S.installPrompt = e;
+      const b = $('#installBtn');
+      if (b) b.hidden = false;
+      if (S.view === 'settings') renderSettings();
+    });
+    window.addEventListener('appinstalled', () => {
+      S.installPrompt = null;
+      if (S.view === 'settings') renderSettings();
+    });
+
     const main = $('#main');
+    main.addEventListener('toggle', (e) => {
+      if (e.target && e.target.id === 'filterDrawer') S.filtersOpen = e.target.open;
+    }, true);
     main.addEventListener('input', (e) => {
       const t = e.target;
       if (t.id === 'fQ') {
@@ -759,53 +1185,87 @@
         S.f[map[t.id]] = t.value;
         S.limit = 60; S.seriesLimit = 48;
         if (S.lessonMode === 'table') paintLessons(); else paintSeries();
+        const badge = $('#filterDrawer .drawer-badge');
+        if (badge) {
+          const n = ['cat', 'series', 'reason', 'place', 'len', 'media', 'yt', 'sp', 'setStatus'].filter((k) => S.f[k]).length + (S.f.quick ? 1 : 0);
+          badge.dataset.n = String(n);
+          badge.textContent = n ? String(n) : '';
+        }
       }
     });
     main.addEventListener('click', (e) => {
       const t = e.target.closest('button, a');
       if (!t) return;
 
+      if (t.id === 'installBtn') { doInstall(); return; }
+      if (t.dataset.scroll) {
+        const target = document.getElementById(t.dataset.scroll);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (t.id === 'fReset') {
-        S.f = { q: '', cat: '', series: '', reason: '', place: '', len: '', media: '', yt: '', sp: '', quick: '', setStatus: '' };
+        S.f = emptyFilters();
         S.limit = 60; S.seriesLimit = 48;
         renderLessons();
         return;
       }
-      if (t.dataset.mode) {
+      if (t.closest('.seg') && t.dataset.mode) {
         S.lessonMode = t.dataset.mode;
         S.limit = 60; S.seriesLimit = 48;
-        if (S.view === 'lessons') renderLessons();
+        renderLessons();
         return;
       }
       if (t.id === 'lessonsMore') { S.limit += 60; paintLessons(); return; }
       if (t.id === 'seriesMore') { S.seriesLimit += 48; paintSeries(); return; }
-      if (t.dataset.quick != null && t.closest('#quickChips')) {
+      if (t.closest('#quickChips') && t.dataset.quick != null) {
         S.f.quick = t.dataset.quick;
         $$('#quickChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.quick === S.f.quick));
         S.limit = 60;
         paintLessons();
         return;
       }
-      if (t.closest('#lessonsTable thead th button')) {
+      if (t.closest('#lessonsTable thead')) {
         const th = t.closest('th');
+        if (!th || !th.dataset.sort) return;
         const k = th.dataset.sort;
         if (S.sort.key === k) S.sort.dir *= -1; else { S.sort.key = k; S.sort.dir = 1; }
         paintLessons();
         return;
       }
-      if (t.dataset.quick) {
-        S.f = { q: '', cat: '', series: '', reason: '', place: '', len: '', media: '', yt: '', sp: '', quick: t.dataset.quick, setStatus: '' };
-        S.lessonMode = 'table'; S.limit = 60;
-        if (S.view === 'lessons') renderLessons();
+      if (t.dataset.openLesson) {
+        e.preventDefault();
+        openLesson(Number(t.dataset.openLesson));
         return;
       }
-      if (t.dataset.openLesson) {
-        S.f = { q: '', cat: '', series: '', reason: '', place: '', len: '', media: '', yt: '', sp: '', quick: 'ready', setStatus: '' };
-        S.lessonMode = 'table'; S.limit = 200;
-        if (S.view === 'lessons') renderLessons();
+      if (t.dataset.quick != null && !t.closest('#quickChips')) {
+        S.f = emptyFilters();
+        S.f.quick = t.dataset.quick;
+        S.lessonMode = 'table';
+        S.limit = 60;
+        return;
+      }
+      if (t.dataset.mode && !t.closest('.seg')) {
+        S.f = emptyFilters();
+        S.lessonMode = t.dataset.mode;
+        S.limit = 60; S.seriesLimit = 48;
         return;
       }
     });
+  }
+
+  /* ---------- boot ---------- */
+  function skeleton() {
+    return `<div class="loading" aria-hidden="true">
+      <div class="sk" style="width:34%;height:28px"></div>
+      <div class="sk" style="width:62%;height:16px"></div>
+      <div class="sk" style="width:100%;height:180px;border-radius:24px;margin-top:6px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+        <div class="sk" style="height:96px;border-radius:20px"></div>
+        <div class="sk" style="height:96px;border-radius:20px"></div>
+        <div class="sk" style="height:96px;border-radius:20px"></div>
+        <div class="sk" style="height:96px;border-radius:20px"></div>
+      </div>
+    </div>`;
   }
 
   async function boot() {
@@ -814,14 +1274,14 @@
     S.view = view;
     $$('.view').forEach((el) => { el.hidden = el.id !== 'view-' + view; });
     $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === view));
-    $('#view-' + view).innerHTML = '<div class="loading">טוען נתונים…</div>';
+    $('#view-' + view).innerHTML = skeleton();
     try {
       await loadData();
       const badge = $('#updatedBadge');
       if (badge) badge.innerHTML = `<i></i>עודכן ${esc(fmtUpdated(S.data.live.fetchedAt))}`;
       renderView(view);
     } catch (err) {
-      $('#view-' + view).innerHTML = '<div class="error-card"><b>לא הצלחתי לטעון את הנתונים</b><p>בדוק את החיבור ונסה לרענן.</p><button class="btn" type="button" onclick="location.reload()">רענן</button></div>';
+      $('#view-' + view).innerHTML = `<div class="error-card"><b>לא הצלחתי לטעון את הנתונים</b><p>בדוק את החיבור ונסה לרענן.</p><button class="btn" type="button" onclick="location.reload()">רענן</button></div>`;
     }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
