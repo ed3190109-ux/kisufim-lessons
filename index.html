@@ -17,6 +17,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/week2.css?v=4">
 <style>
 @media (max-width:860px){.section-title{flex-wrap:wrap}}
 @media (max-width:760px){
@@ -68,6 +69,44 @@
   <span>כיסופים · ניהול שיעורי הרב דוד גבירצמן</span>
   <span>אתר סטטי פנימי לצוות · בלי טראקרים ובלי סודות</span>
 </footer>
+
+
+<div class="pally-chat" id="pallyChat" hidden role="dialog" aria-label="כתוב לפאלי בוואטסאפ">
+  <div class="pc-head">
+    <span class="pc-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8A2.5 2.5 0 0 1 17.5 17H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M9.2 13.3c1.7 1 4 1 5.6 0"/></svg></span>
+    <span class="pc-who"><b>פאלי</b><span>ההודעה תיפתח בוואטסאפ</span></span>
+    <button class="pc-x" id="pallyChatClose" type="button" aria-label="סגור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="pc-body">
+    <label class="pc-label" for="pallyMsg">מה תרצה לכתוב לפאלי?</label>
+    <textarea class="pc-input" id="pallyMsg" rows="3" maxlength="1200" placeholder="כתוב הודעה…"></textarea>
+  </div>
+  <div class="pc-foot">
+    <span class="pc-hint">נפתח בצ׳אט וואטסאפ עם ההודעה מוכנה</span>
+    <button class="btn pc-send" id="pallySend" type="button">שלח בוואטסאפ</button>
+  </div>
+</div>
+<button class="fab-pally" id="pallyFab" type="button" aria-label="כתוב לפאלי בוואטסאפ" aria-controls="pallyChat" aria-expanded="false" title="כתוב לפאלי בוואטסאפ">
+  <span class="fab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8A2.5 2.5 0 0 1 17.5 17H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M9.2 13.3c1.7 1 4 1 5.6 0"/></svg></span>
+  <span class="fab-label">כתוב לפאלי</span>
+</button>
+<div class="modal-backdrop" id="shiftModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shiftModalTitle">
+    <div class="modal-head">
+      <span class="modal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20 3v4h-4"/><path d="M12 8v4.2l2.8 1.7"/></svg></span>
+      <h2 id="shiftModalTitle">דחיית השיעורים בשבוע</h2>
+      <button class="modal-x" id="shiftModalX" type="button" aria-label="סגור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p>אתר סטטי לא יכול לשנות מועד של שיעורים מתוזמנים — גם לא ביוטיוב וגם לא בהפצה לספוטיפיי — כי אין כאן התחברות או מפתחות לחשבונות.</p>
+    <p>דחייה של כל השיעורים המתוזמנים בשבוע קדימה, גם ביוטיוב וגם בספוטיפיי יחד, נעשית על ידי פאלי. שלח לפאלי בצ'אט את ההודעה:</p>
+    <div class="modal-quote" id="shiftMsg">דחה את השיעורים המתוזמנים בשבוע</div>
+    <div class="modal-actions">
+      <button class="btn" id="shiftCopy" type="button">העתק הודעה לפאלי</button>
+      <button class="btn ghost" id="shiftClose" type="button">סגור</button>
+    </div>
+  </div>
+</div>
 <script src="assets/app.js?v=3" defer></script>
+<script src="assets/week2.js?v=4" defer></script>
 </body>
 </html>

@@ -1,10 +1,12 @@
 // Service worker: network-first, old caches cleared, data JSON never served from cache first.
-const CACHE = 'kisufim-v3';
+const CACHE = 'kisufim-v4';
 const CORE = [
   './',
   './index.html',
   './assets/style.css?v=3',
   './assets/app.js?v=3',
+  './assets/week2.css?v=4',
+  './assets/week2.js?v=4',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
