@@ -1,6 +1,14 @@
-// Service worker clean: network-first, clears old caches (including kisufim-v101), never caches data JSON.
-const CACHE = 'kisufim-v2';
-const CORE = ['./', './index.html', './assets/style.css?v=2', './assets/app.js?v=2', './manifest.json', './icon-192.png'];
+// Service worker: network-first, old caches cleared, data JSON never served from cache first.
+const CACHE = 'kisufim-v3';
+const CORE = [
+  './',
+  './index.html',
+  './assets/style.css?v=3',
+  './assets/app.js?v=3',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -9,7 +17,8 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

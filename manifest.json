@@ -1,16 +1,25 @@
 {
+  "id": "./",
   "name": "כיסופים · ניהול שיעורים",
   "short_name": "כיסופים",
-  "description": "לוח ניהול שיעורי הרב דוד גבירצמן — יוטיוב, ספוטיפיי, קול הלשון ורשימת השיעורים להעלאה",
+  "description": "לוח ניהול שיעורי הרב דוד גבירצמן — יוטיוב, ספוטיפיי, קול הלשון והתור להעלאה",
   "lang": "he",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./#overview",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f7f4",
-  "theme_color": "#0a3524",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f2f7f4",
+  "theme_color": "#0f2a21",
+  "categories": ["productivity", "education"],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "השבוע הקרוב", "short_name": "השבוע", "url": "./#week", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "רשימת השיעורים", "short_name": "שיעורים", "url": "./#lessons", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
   ]
 }
