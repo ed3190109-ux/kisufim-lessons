@@ -3,7 +3,8 @@
 אין כאן סודות ואין תלות בספריות חיצוניות (cloudscraper אופציונלי בלבד).
 """
 import json, re, sys, urllib.request, urllib.error, xml.etree.ElementTree as ET
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -18,7 +19,7 @@ KH_BASE = "https://kolhalashon.com/api"
 KH_RAV = 3042
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
-TZ_IL = timezone(timedelta(hours=2))
+TZ_IL = ZoneInfo("Asia/Jerusalem")
 
 
 def fetch(url, data=None, headers=None, timeout=30):
