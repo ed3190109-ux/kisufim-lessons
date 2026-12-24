@@ -1,0 +1,38 @@
+ !== 'A') {
+          e.preventDefault();
+          t.click();
+        }
+      }
+    });
+    window.addEventListener('hashchange', () => { if (D.open) close(); });
+    // add keyboard access to the live board rows when google.js draws them
+    if (typeof MutationObserver !== 'undefined') {
+      const root = $('#main');
+      if (root) {
+        const mo = new MutationObserver(() => enhance());
+        mo.observe(root, { childList: true, subtree: true });
+      }
+    }
+  }
+  function enhance() {
+    $$('.g-lesson[data-vid]').forEach((el) => {
+      if (el.dataset.ldEnh === '1') return;
+      el.dataset.ldEnh = '1';
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.classList.add('ld-row');
+    });
+  }
+
+  function preload() { ensureData().catch(() => {}); }
+
+  window.__kisDetail = { openBoard, openSlot, openLive, close, _resolve: resolve, _matchRow: matchRow, _parse: parseLiveTitle };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  function init() {
+    bind();
+    setTimeout(preload, 1800);
+    window.addEventListener('load', () => setTimeout(preload, 600));
+  }
+})();

@@ -1,0 +1,32 @@
+name: Assemble packed assets
+
+on:
+  push:
+    paths:
+      - 'assets/_pack/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble
+        run: |
+          set -e
+          for name in sched.js detail.js; do
+            if ls assets/_pack/$name.b64.* >/dev/null 2>&1; then
+              cat assets/_pack/$name.b64.* | tr -d ' \n\r\t' | base64 -d > assets/$name
+            fi
+          done
+      - name: Commit
+        run: |
+          git config user.name "kisufim-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -r -q --ignore-unmatch assets/_pack .github/workflows/assemble.yml
+          git add assets/sched.js assets/detail.js
+          git commit -m "Assemble lesson detail assets"
+          git push

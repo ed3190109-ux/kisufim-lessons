@@ -1,0 +1,137 @@
+tems.push(`<li class="st-month"><span>${esc(ml)}</span></li>`); }
+      const lessons = day.lessons || [];
+      const rows = lessons.map((lesson, li) => {
+        const tt = schedLessonLine(lesson);
+        const badge = lesson.num ? `<span class="sless-num">${esc(lesson.num)}</span>` : `<span class="sless-num is-ico">${ICONS.book}</span>`;
+        return `<div class="sless" data-ld-open="board" data-day="${esc(day.date)}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(tt.title)} — פרטי השיעור">
+          ${badge}
+          <div class="sless-main">
+            <b class="sless-title">${esc(tt.title)}</b>
+            <span class="sless-sub">${esc(tt.sub)}</span>
+          </div>
+          ${tt.dur ? `<span class="sless-dur">${esc(tt.dur)}</span>` : ''}
+          <span class="sless-go" aria-hidden="true">${ICONS.chevL}</span>
+        </div>`;
+      }).join('');
+      const isNext = day.date === featDate;
+      const src = day.source === 'youtube' ? 'מאומת מול יוטיוב · 23.12' : 'לפי לוח ההעלאות';
+      items.push(`<li class="sday${isNext ? ' is-next' : ''}" style="--i:${Math.min(i, 12)}">
+        <span class="sday-dot" aria-hidden="true"></span>
+        <article class="sday-card" data-day="${esc(day.date)}">
+          <header class="sday-head" data-ld-open="board" data-day="${esc(day.date)}" data-li="0" role="button" tabindex="0">
+            <div class="sday-when">
+              <h4 class="sday-day">${esc(dayNameFor(day))}</h4>
+              <span class="sday-date">${esc(dmShort(day.date))}</span>
+            </div>
+            <span class="sday-time">${ICONS.clock}${esc(day.time || '20:45')}</span>
+          </header>
+          <div class="sday-lessons">${rows}</div>
+          <div class="sday-foot">${isNext ? '<span class="tag ready">המתוזמן הבא</span>' : ''}<span class="sday-src">${esc(src)}</span></div>
+        </article>
+      </li>`);
+    });
+    return `<ol class="sched-tl">${items.join('')}</ol>`;
+  }
+  function schedBodyHtml() {
+    const s = ST.schedule;
+    const days = schedDays();
+    if (!s || !days.length) return '';
+    const feat = schedFeatured();
+    const foot = s && s.sourceNote ? `<p class="sched-foot">${esc(s.sourceNote)}</p>` : '';
+    return schedWeeklyHtml() + schedHeroHtml(feat) + schedTimelineHtml(feat) + foot;
+  }
+  function schedSectionHtml() {
+    const days = schedDays();
+    if (!days.length) return '';
+    const total = days.reduce((a, d) => a + ((d.lessons || []).length), 0);
+    const last = dmShort(days[days.length - 1].date);
+    return `<div class="week-sec-head">
+        <h2 class="section-title">${ICONS.clock} לוח הזמנים <small>${num(total)} ${total === 1 ? 'שיעור' : 'שיעורים'} מתוזמנים${last ? ` · עד ${esc(last)}` : ''}</small></h2>
+        <button class="shift-btn" id="shiftWeekBtn" type="button" aria-haspopup="dialog" title="דחה את השיעורים המתוזמנים בשבוע">${ICONS.shift}<span>דחה בשבוע</span></button>
+      </div>
+      <div id="schedBody">${schedBodyHtml()}</div>`;
+  }
+  function teaserHtml() {
+    const feat = schedFeatured();
+    if (!feat) return '';
+    const tt = schedLessonLine(feat.lesson);
+    const total = schedDays().reduce((a, d) => a + ((d.lessons || []).length), 0);
+    const more = Math.max(0, total - 1);
+    return `<span class="wt-cover">${esc(feat.lesson.num || '•')}</span>
+      <span class="wt-main">
+        <span class="wt-kicker">${ICONS.spark} השבוע · המתוזמן הבא</span>
+        <b>${esc(tt.title)}</b>
+        <span class="wt-sub">${esc(dayNameFor(feat.day))} · ${esc(dmShort(feat.day.date))} · ${esc(feat.day.time || '20:45')}${feat.lesson.place ? ' · ' + esc(feat.lesson.place) : ''}${more ? ' · ועוד ' + num(more) + ' בלוח' : ''}</span>
+      </span>
+      <span class="wt-go"><span>ללוח הזמנים</span> ${ICONS.chevL}</span>`;
+  }
+
+  function patchSchedSection() {
+    const sec = $('#view-week #schedSection');
+    if (!sec) return;
+    if (sec.dataset.sched === '1') return;
+    const html = schedSectionHtml();
+    if (!html) return;
+    sec.innerHTML = html;
+    sec.dataset.sched = '1';
+  }
+  function patchWeekTexts() {
+    const view = $('#view-week');
+    if (!view || view.hidden) return;
+    const b = view.querySelector('.stat-pill.warn b');
+    if (b && b.dataset.sched !== '1') {
+      const total = schedDays().reduce((a, d) => a + ((d.lessons || []).length), 0);
+      if (total) {
+        b.textContent = num(total);
+        const lbl = b.nextElementSibling;
+        if (lbl && lbl.tagName === 'SPAN') lbl.textContent = 'מתוזמנים בלוח';
+        b.dataset.sched = '1';
+      }
+    }
+    const h1 = view.querySelector('.page-head h1');
+    if (h1 && h1.dataset.sched !== '1' && schedDays().length) {
+      h1.dataset.sched = '1';
+      h1.textContent = 'מה מתוזמן ומה בתור';
+    }
+    const lead = view.querySelector('.page-head .lead');
+    if (lead && lead.dataset.sched !== '1' && schedDays().length) {
+      lead.dataset.sched = '1';
+      lead.textContent = 'מה מתוזמן ליוטיוב לפי יום ושעה — ואחריו מה שאתה בוחר להעלות. האתר לא בוחר בשבילך; הבחירה נשמרת בדפדפן.';
+    }
+    const li = view.querySelector('.how-list li');
+    if (li && li.dataset.sched !== '1' && schedDays().length) {
+      li.dataset.sched = '1';
+      const total = schedDays().reduce((a, d) => a + ((d.lessons || []).length), 0);
+      li.innerHTML = `<b>לוח הזמנים:</b> השיעורים שכבר הועלו ליוטיוב במצב מתוזמן, לפי היום והשעה — מוצאי שבת ויום שלישי בשעה 20:45 · ${num(total)} מועדים בלוח.`;
+    }
+  }
+  function patchTeaser() {
+    const view = $('#view-overview');
+    if (!view || view.hidden) return;
+    const a = view.querySelector('.week-teaser');
+    if (!a || a.dataset.sched === '1') return;
+    const state = (window.__kisWeek2 && window.__kisWeek2.state) || null;
+    if (state && state.pick && state.pick.length) return;
+    const html = teaserHtml();
+    if (!html) return;
+    a.innerHTML = html;
+    a.dataset.sched = '1';
+  }
+
+  function refresh() {
+    if (!ST.ready) return;
+    try { patchSchedSection(); } catch (_) {}
+    try { patchWeekTexts(); } catch (_) {}
+    try { patchTeaser(); } catch (_) {}
+  }
+
+  function observe() {
+    if (typeof MutationObserver !== 'undefined') {
+      const root = $('#main');
+      if (root) {
+        let t = 0;
+        const mo = new MutationObserver(() => {
+          if (t) return;
+          t = setTimeout(() => { t = 0; refresh(); }, 0);
+        });
+        mo.observe(root, { childList: true, subtre

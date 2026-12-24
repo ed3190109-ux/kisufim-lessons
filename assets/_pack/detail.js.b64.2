@@ -1,0 +1,197 @@
+id) kh.push({ id: String(it.id), title: it.title || '', dur: it.dur || '' });
+      const liveYt = (live && live.sources && live.sources.youtube) || {};
+      const liveSp = (live && live.sources && live.sources.spotify) || {};
+      const raw = {
+        rows,
+        live,
+        kh,
+        ytLatest: liveYt.latest || [],
+        spLatest: liveSp.latest || [],
+        gaps,
+        sched,
+        updatedAt: (live && live.fetchedAt) || '',
+        ytUpdated: liveYt.updatedAt || '',
+        spUpdated: liveSp.updatedAt || '',
+        khUpdated: khSrc.updatedAt || '',
+      };
+      D.raw = raw;
+      return raw;
+    })();
+    return D.loading;
+  }
+
+  function getSchedule() {
+    const st = window.__kisSched && window.__kisSched.state;
+    if (st && st.schedule) return st.schedule;
+    return D.raw && D.raw.sched;
+  }
+  function getLiveSched() {
+    const g = window.__kisGoogle && window.__kisGoogle.state;
+    if (g && g.status === 'live' && Array.isArray(g.sched)) return g.sched;
+    return null;
+  }
+
+  /* ---------- matching ---------- */
+  function scoreRow(q, row) {
+    const qNum = numKey(q.num);
+    const rNum = numKey(row.num);
+    if (qNum && rNum && qNum !== rNum) return 0;
+    const chap = chapterOf([q.sub, q.title, q.series].join(' '));
+    const rn = norm([row.series, row.sub, row.title].join(' '));
+    if (chap && rn.indexOf(chap) === -1) return 0;
+    if (qNum && !rNum) {
+      const t = norm(row.title + ' ' + row.sub);
+      if (!new RegExp('(^| )0?' + qNum + '( |$)').test(t)) return 0;
+    }
+    const qt = tokens([q.series, q.sub, q.title].join(' '));
+    if (!qt.length) return 0;
+    let hits = 0;
+    for (const t of qt) if (rn.indexOf(t) !== -1) hits++;
+    const ratio = hits / qt.length;
+    if (ratio < 0.6) return 0;
+    return ratio + (qNum ? 0.3 : 0) + (chap ? 0.25 : 0);
+  }
+  function matchRow(q, rows) {
+    let best = null, bestScore = 0;
+    for (const r of rows) {
+      const s = scoreRow(q, r);
+      if (s > bestScore) { bestScore = s; best = r; }
+    }
+    return best;
+  }
+  function matchLive(q, list) {
+    if (!list || !list.length) return null;
+    const qNum = numKey(q.num);
+    const chap = chapterOf([q.sub, q.title, q.series].join(' '));
+    const qt = tokens([q.series, q.sub, q.title].join(' '));
+    let best = null, bestScore = 0;
+    for (const v of list) {
+      const meta = parseLiveTitle(v.raw || v.title);
+      const vn = norm([meta.series, meta.sub, meta.topic, v.title, v.raw].join(' '));
+      if (chap && vn.indexOf(chap) === -1) continue;
+      const vNum = numKey(meta.num || v.num);
+      if (qNum && vNum && qNum !== vNum) continue;
+      let hits = 0;
+      for (const t of qt) if (vn.indexOf(t) !== -1) hits++;
+      const ratio = qt.length ? hits / qt.length : 0;
+      if (ratio < 0.55) continue;
+      const s = ratio + (qNum && vNum === qNum ? 0.4 : 0) + (chap ? 0.3 : 0);
+      if (s > bestScore) { bestScore = s; best = v; }
+    }
+    return best;
+  }
+  function matchSpotify(q, list) {
+    if (!list || !list.length) return null;
+    const chap = chapterOf([q.sub, q.title, q.series].join(' '));
+    const qt = tokens([q.series, q.sub, q.title].join(' '));
+    for (const it of list) {
+      const tn = norm(it.title);
+      if (chap && tn.indexOf(chap) === -1) continue;
+      let hits = 0;
+      for (const t of qt) if (tn.indexOf(t) !== -1) hits++;
+      if (qt.length && hits / qt.length >= 0.75) return it;
+    }
+    return null;
+  }
+  function matchKh(q, list) {
+    if (!list || !list.length) return null;
+    const chap = chapterOf([q.sub, q.title, q.series].join(' '));
+    const qt = tokens([q.series, q.sub, q.title].join(' '));
+    let best = null, bestScore = 0;
+    for (const it of list) {
+      const tn = norm(it.title);
+      if (chap && tn.indexOf(chap) === -1) continue;
+      let hits = 0;
+      for (const t of qt) if (tn.indexOf(t) !== -1) hits++;
+      const ratio = qt.length ? hits / qt.length : 0;
+      if (ratio >= 0.7 && ratio > bestScore) { bestScore = ratio; best = it; }
+    }
+    return best;
+  }
+  function queuedForSeries(series, rows) {
+    const target = norm(series);
+    if (!target) return null;
+    let best = null;
+    for (const r of rows) {
+      if (r.reason !== 'אין סיבה' || r.onYt) continue;
+      const s = norm(r.series);
+      const t = norm(r.title);
+      if (s !== target && t.indexOf(target) === -1) continue;
+      if (!best || r.id < best.id) best = r;
+    }
+    return best;
+  }
+
+  /* ---------- models ---------- */
+  function dayNameFor(day, sched) {
+    if (day && day.name) return day.name;
+    const slot = ((sched && sched.weekly) || []).find((w) => w.key === day.slot);
+    if (slot && slot.day) return slot.day;
+    const ms = ilMs(day.date, day.time || (sched && sched.time) || '20:45');
+    return ms ? dayLabel(ms) : '';
+  }
+  function slotOf(day, sched) {
+    return ((sched && sched.weekly) || []).find((w) => w.key === day.slot) || null;
+  }
+
+  function modelFromBoard(day, lesson) {
+    const sched = getSchedule();
+    const time = day.time || (sched && sched.time) || '20:45';
+    const whenMs = ilMs(day.date, time);
+    const slot = slotOf(day, sched);
+    const series = lesson.series || (slot && slot.series) || '';
+    return {
+      kind: 'board',
+      date: day.date,
+      time,
+      whenMs,
+      dayName: dayNameFor(day, sched),
+      series,
+      sub: lesson.sub && lesson.sub !== 'שיעור שבועי' ? lesson.sub : '',
+      num: lesson.num || '',
+      title: lesson.title || '',
+      place: lesson.place || '',
+      dur: lesson.dur || '',
+      videoId: lesson.videoId || '',
+      source: day.source || 'board',
+      placeholder: !(lesson.num || lesson.title) && !(lesson.sub && lesson.sub !== 'שיעור שבועי'),
+      raw: '',
+    };
+  }
+
+  function modelFromLive(v) {
+    const meta = parseLiveTitle(v.raw || v.title);
+    const p = tzParts(v.time);
+    const date = p.y + '-' + pad2(p.mo) + '-' + pad2(p.d);
+    return {
+      kind: 'live',
+      date,
+      time: hm(v.time),
+      whenMs: v.time,
+      dayName: dayLabel(v.time),
+      series: meta.series || v.series || '',
+      sub: meta.sub || '',
+      num: numKey(meta.num || v.num) ? (meta.num || v.num) : (meta.num || v.num || ''),
+      title: meta.topic || v.title || '',
+      place: meta.place || '',
+      dur: v.dur || '',
+      videoId: v.id,
+      source: 'youtube',
+      placeholder: false,
+      raw: v.raw || '',
+      publishAt: v.time,
+      part: meta.part || '',
+    };
+  }
+
+  /* ---------- resolution ---------- */
+  function resolve(m, data) {
+    const now = Date.now();
+    const liveSched = getLiveSched();
+    let row = null;
+    let queued = null;
+    let eff = m;
+
+    if (m.placeholder) {
+      queued = queuedForSeries(m.series, data.rows);
+      
