@@ -152,7 +152,7 @@
     // "תורה סב 03 - תרומתו החשובה..." → split on " - " when the left part ends with a number
     const segs = [];
     for (const s of rawSegs) {
-      const s = /^(.{2,60}?)\s+-\s+(.+)$/.exec(s);
+      const m = /^(.{2,60}?)\s+-\s+(.+)$/.exec(s);
       if (m && /\d{1,3}\s*$/.test(m[1])) { segs.push(m[1]); segs.push(m[2]); }
       else segs.push(s);
     }
