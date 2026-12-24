@@ -20,7 +20,7 @@ jobs:
           set -e
           for name in sched.js detail.js; do
             if ls assets/_pack/$name.b64.* >/dev/null 2>&1; then
-              cat assets/_pack/$name.b64.* | tr -d ' \n\r\t' | base64 -d > assets/$name
+              cat assets/_pack/$name.b64.* > assets/$name
             fi
           done
       - name: Commit
