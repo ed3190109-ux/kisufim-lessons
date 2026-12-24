@@ -480,6 +480,10 @@
 
     const videoId = m.videoId || (liveV && liveV.id) || '';
     const publishMs = liveV ? liveV.time : (m.videoId ? m.whenMs : 0);
+    // שיעור עם תאריך עתידי בלוח הזמנים נחשב מתוזמן — גם כשלא נמשך מיוטיוב
+    const boardMs = !m.publishAt && m.whenMs ? m.whenMs : 0;
+    const ytSchedMs = publishMs && publishMs > now ? publishMs : (boardMs && boardMs > now ? boardMs : 0);
+    const isScheduled = !!ytSchedMs;
 
     // ---- YouTube status ----
     let yt;
@@ -488,7 +492,7 @@
       if (past) {
         yt = { cls: 'on', label: 'פורסם ביוטיוב', note: 'פורסם ב-' + dayLabel(publishMs) + ' ' + dm(publishMs) + ' · ' + hm(publishMs), url: WATCH + encodeURIComponent(videoId), btn: 'צפה ביוטיוב' };
       } else if (publishMs) {
-        yt = { cls: 'sched', label: 'מתוזמן לפרסום', note: 'יפורסם ב-' + dayLabel(publishMs) + ' ' + dmy(publishMs) + ' בשעה ' + hm(publishMs), url: STUDIO + encodeURIComponent(videoId) + '/edit', btn: 'פתח בסטודיו', watch: WATCH + encodeURIComponent(videoId) };
+        yt = { cls: 'sched', label: 'מתוזמן ליוטיוב', note: 'יפורסם ב-' + dayLabel(publishMs) + ' ' + dmy(publishMs) + ' בשעה ' + hm(publishMs), url: STUDIO + encodeURIComponent(videoId) + '/edit', btn: 'פתח בסטודיו', watch: WATCH + encodeURIComponent(videoId) };
       } else {
         yt = { cls: 'sched', label: 'מתוזמן ליוטיוב', note: 'הסרטון כבר הועלה ופרטי במצב מתוזמן', url: STUDIO + encodeURIComponent(videoId) + '/edit', btn: 'פתח בסטודיו' };
       }
@@ -506,6 +510,8 @@
         yt.url = q ? YT_SEARCH + encodeURIComponent(q) : YT_CHANNEL;
         yt.btn = q ? 'חיפוש בערוץ' : 'לערוץ';
       }
+    } else if (isScheduled) {
+      yt = { cls: 'sched', label: 'מתוזמן ליוטיוב', note: 'מתוזמן לעלייה ב-' + dayLabel(ytSchedMs) + ' ' + dmy(ytSchedMs) + ' בשעה ' + hm(ytSchedMs) };
     } else {
       yt = { cls: 'wait', label: 'טרם עלה', note: 'השיעור עוד לא הועלה ליוטיוב' };
     }
@@ -517,6 +523,8 @@
       sp = { cls: 'on', label: 'קיים בספוטיפיי', note: 'השיעור כבר הועלה לספוטיפיי', url: SP_SHOW, btn: 'האזן בספוטיפיי' };
     } else if (spHit && !row) {
       sp = { cls: 'on', label: 'קיים בספוטיפיי', note: spHit.date ? 'עודכן ' + spHit.date : '', url: SP_SHOW, btn: 'האזן בספוטיפיי' };
+    } else if (yt && yt.cls === 'sched') {
+      sp = { cls: 'sched', label: 'מתוזמן', note: 'יעלה לספוטיפיי אחרי יוטיוב' };
     } else {
       sp = { cls: 'wait', label: 'עדיין אין', note: 'השיעור עוד לא הועלה לספוטיפיי' };
     }
@@ -590,7 +598,8 @@
     const chips = [];
     if (eff.place && PLACES.indexOf(eff.place) !== -1) chips.push('<span class="ld-chip">' + esc(eff.place) + '</span>');
     if (eff.dur) chips.push('<span class="ld-chip">' + esc(durationText(eff.dur)) + '</span>');
-    if (res && res.videoId) chips.push(res.yt && res.yt.cls === 'on' ? '<span class="ld-chip">פורסם ביוטיוב</span>' : '<span class="ld-chip is-sched">מתוזמן ליוטיוב</span>');
+    if (res && res.yt && res.yt.cls === 'sched') chips.push('<span class="ld-chip is-sched">מתוזמן ליוטיוב</span>');
+    else if (res && res.videoId && res.yt && res.yt.cls === 'on') chips.push('<span class="ld-chip">פורסם ביוטיוב</span>');
     const kicker = eff.fromQueue ? 'לפי הגיליון · השיעור הבא בסדרה' : (m.placeholder ? 'לוח ההעלאות' : 'שיעור מתוזמן');
     return '<div class="ld-head">' +
       '<span class="ld-badge' + (b.long ? ' is-long' : '') + '"><span>' + esc(b.label) + '</span><b>' + esc(b.text) + '</b></span>' +
@@ -605,7 +614,7 @@
   function whenHtml(m) {
     const ms = m.publishAt || m.whenMs;
     if (!ms) return '';
-    const label = m.publishAt ? 'מתוזמן לפרסום' : 'מועד ההעלאה בלוח';
+    const label = m.publishAt ? 'מתוזמן ליוטיוב' : 'מועד ההעלאה בלוח';
     return '<div class="ld-when">' +
       '<span class="ld-when-ico" aria-hidden="true">' + ICONS.cal + '</span>' +
       '<span class="ld-when-tx"><b>' + esc(dayLabel(ms)) + ' · ' + esc(dmy(ms)) + '</b>' +
