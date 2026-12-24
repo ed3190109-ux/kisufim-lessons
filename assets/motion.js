@@ -64,6 +64,7 @@
   const REV_SEL = '.card, .src-card, .stat-pill';
   const scan = (root) => {
     if (!root || root.nodeType !== 1) return;
+    if (root.querySelectorAll) root.querySelectorAll('.kpi .kn').forEach(animateNum);
     const nodes = [];
     if (root.matches && root.matches(REV_SEL)) nodes.push(root);
     if (root.querySelectorAll) root.querySelectorAll(REV_SEL).forEach((n) => nodes.push(n));
