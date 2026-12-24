@@ -55,7 +55,7 @@
     fetchedAt: 0,
     loadingLive: false,
     error: '', errorRaw: '',
-    diag: null, apiHost: '',
+    diag: null, apiHost: '', boardSrc: '',
     sheet: null, sheetAt: 0, sheetErr: '', sheetErrRaw: '',
     snapHtml: null,
     busy: false,
@@ -216,7 +216,7 @@
   function forget() {
     try { localStorage.removeItem(LS_KEY); } catch (_) {}
     G.tok = ''; G.exp = 0; G.email = ''; G.name = ''; G.sched = null; G.sheet = null; G.sheetAt = 0;
-    G.fetchedAt = 0; G.wasConnected = false; G.error = ''; G.errorRaw = ''; G.sheetErr = ''; G.sheetErrRaw = ''; G.diag = null; G.apiHost = '';
+    G.fetchedAt = 0; G.wasConnected = false; G.error = ''; G.errorRaw = ''; G.sheetErr = ''; G.sheetErrRaw = ''; G.diag = null; G.apiHost = ''; G.boardSrc = '';
   }
 
   /* ===================== errors ===================== */
@@ -518,6 +518,30 @@
     return list;
   }
 
+  /* עותק סטטי של המתוזמנים (data/scheduled.json) — נמשך מיוטיוב על ידי פאלי.
+     משמש כשה-browser חוסם את videos.list: הלוח עדיין מציג את השיעורים ואת תאריכיהם. */
+  async function loadSnapshot() {
+    try {
+      const r = await fetch('data/scheduled.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      const j = await r.json();
+      const rows = (j && j.items) || (Array.isArray(j) ? j : []);
+      const now = Date.now();
+      const list = [];
+      for (const x of rows) {
+        const t = Date.parse((x && (x.publishAt || x.time)) || '');
+        if (!isFinite(t) || t < now - 5 * 60000) continue;
+        const raw = (x && (x.raw || x.title)) || '';
+        const p2 = parseTitle(raw);
+        const sec = (x && x.durSec) || 0;
+        list.push({ id: x.id, time: t, publishAt: x.publishAt || new Date(t).toISOString(), raw,
+          title: p2.title, series: p2.series, num: p2.num, dur: fmtDur(sec), durSec: sec });
+      }
+      list.sort((a, b) => a.time - b.time);
+      return { items: list, at: (j && j.at) || '' };
+    } catch (_) { return null; }
+  }
+
   function loadLive(force) {
     if (G.status !== 'live' && G.status !== 'error') return Promise.resolve(null);
     if (loadingLivePromise) return loadingLivePromise;
@@ -538,7 +562,7 @@
         // אבחון גלוי: כמה פריטים נקראו, כמה פרטיים, כמה עם publishAt, ומה קרה בקריאות videos.list
         const D = {
           at: nowStamp(), items: items.length, priv: priv.length, withPub: withPub.length,
-          sched: 0, group: 0, single: 0, host: G.apiHost || 'googleapis', err: '', sample: '',
+          sched: 0, group: 0, single: 0, host: G.apiHost || 'googleapis', err: '', sample: '', probe: '', snap: 0,
         };
         D.sample = items.slice(0, 3).map((it) => {
           const t = (it.snippet && it.snippet.title) || '';
@@ -547,43 +571,77 @@
           return t.slice(0, 26) + ' [' + ps + pa + ']';
         }).join(' | ');
         // publishAt לא קיים ב-playlistItems (רק privacyStatus) — לכן קוראים ל-videos.list על הסרטונים הפרטיים:
-        // קודם קבוצות של 10, ואם קבוצה נכשלת — בודדים; tokenFetchRetry מנסה גם במארח החלופי.
+        // G1 קבוצה רגילה · G2 קבוצה עם פסיקים מקודדים ובלי contentDetails · S בודד part=status בלבד
         const ids = priv.map((it) => (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '').filter(Boolean);
+        const rawById = {};
+        for (const it of priv) {
+          const vid = (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '';
+          if (vid) rawById[vid] = (it.snippet && it.snippet.title) || '';
+        }
         const vids = [];
+        D.probe = '';
         if (ids.length && !withPub.length) {
+          // ניסיונות לבקשה: G1 group רגיל · G2 group עם פסיקים מקודדים ובלי contentDetails · S בודד עם part=status בלבד
           let singleFails = 0;
+          let mode = '';
           for (let i = 0; i < ids.length; i += 10) {
             const chunk = ids.slice(i, i + 10);
             step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 10, ids.length);
-            try {
-              const j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(','));
-              const got = (j && j.items) || [];
-              D.group += got.length;
-              for (const v of got) vids.push(v);
-            } catch (e) {
-              D.err = rawErr(e);
+            let done = false;
+            if (!mode || mode === 'g1') {
+              try {
+                const j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(','));
+                const got = (j && j.items) || [];
+                D.group += got.length; for (const v of got) vids.push(v);
+                mode = 'g1'; done = true; if (i === 0) D.probe = (D.probe || '') + 'g1:ok ';
+              } catch (e) { D.err = rawErr(e); if (i === 0) D.probe = (D.probe || '') + 'g1:fail '; }
+            }
+            if (!done && (!mode || mode === 'g2')) {
+              try {
+                const j2 = await yt('videos?part=status&id=' + encodeURIComponent(chunk.join(',')));
+                const got2 = (j2 && j2.items) || [];
+                D.group += got2.length; for (const v of got2) vids.push(v);
+                mode = 'g2'; done = true; if (i === 0) D.probe = (D.probe || '') + 'g2:ok ';
+              } catch (e2) { D.err = rawErr(e2); if (i === 0) D.probe = (D.probe || '') + 'g2:fail '; }
+            }
+            if (!done) {
               for (const id of chunk) {
                 if (singleFails >= 2) break;
                 try {
-                  const j1 = await yt('videos?part=status,snippet,contentDetails&id=' + encodeURIComponent(id));
+                  const j1 = await yt('videos?part=status&id=' + encodeURIComponent(id));
                   const v1 = j1 && j1.items && j1.items[0];
-                  if (v1) { D.single++; vids.push(v1); } else singleFails++;
-                } catch (_) { singleFails++; D.single++; }
+                  if (v1) { D.single++; vids.push(v1); if (!/s:/.test(D.probe)) D.probe = (D.probe || '') + 's:ok '; }
+                  else { singleFails++; if (!/s:/.test(D.probe)) D.probe = (D.probe || '') + 's:empty '; }
+                } catch (_) { singleFails++; D.single++; if (!/s:/.test(D.probe)) D.probe = (D.probe || '') + 's:fail '; }
               }
             }
           }
         }
         let sched = buildScheduled(vids, now);
+        for (const v of sched) {
+          if (!v.raw && rawById[v.id]) { v.raw = rawById[v.id]; const p2 = parseTitle(v.raw); v.title = p2.title; v.series = p2.series; v.num = p2.num; }
+        }
         if (!sched.length) sched = buildScheduledFromItems(items, now, null);
+        let src = sched.length ? 'live' : '';
+        if (!sched.length && priv.length) {
+          const sn = await loadSnapshot();
+          D.snap = sn ? sn.items.length : 0;
+          if (sn && sn.items.length) { sched = sn.items; src = 'snapshot'; D.snapAt = sn.at || ''; }
+        }
         D.sched = sched.length;
         D.host = G.apiHost || 'googleapis';
         G.diag = D;
         step = 'done';
         G.sched = sched;
         G.fetchedAt = now; G.status = 'live';
-        if (!sched.length && priv.length && D.err) {
+        G.boardSrc = src;
+        if (src === 'snapshot') {
+          G.error = 'הלוח מוצג מהעותק האחרון שפאלי משך מיוטיוב (עודכן ' + (D.snapAt || '—') + ') — בדפדפן הזה videos.list נחסם.';
+          G.errorRaw = D.err + (D.probe ? ' · ' + D.probe : '') + ' · items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + D.host;
+        }
+        else if (!sched.length && priv.length && D.err) {
           G.error = 'נמצאו ' + priv.length + ' סרטונים פרטיים בערוץ, אבל קריאת תאריכי הפרסום שלהם נכשלה (videos.list נחסם בדפדפן).';
-          G.errorRaw = D.err + ' · items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + D.host;
+          G.errorRaw = D.err + (D.probe ? ' · ' + D.probe : '') + ' · items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + D.host;
         }
         else if (us.partial) { G.error = 'חלק מרשימת השיעורים לא נטען — הלוח מציג את מה שנקרא.'; G.errorRaw = us.partial; }
         else { G.error = ''; G.errorRaw = ''; }
@@ -729,7 +787,7 @@
         return '<div class="g-empty"><div>' +
           '<b>נמצאו ' + num(D.priv) + ' סרטונים פרטיים בערוץ, אבל לא הצלחתי לקרוא את תאריכי הפרסום שלהם</b>' +
           '<span>' + esc('הקריאה ליוטיוב על מצב הסרטונים (videos.list) נחסמה בדפדפן (Failed to fetch), גם במארח החלופי. נסה שוב.') + '</span>' +
-          '<span class="g-err-raw" dir="ltr">(אבחון: items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + esc(D.host) + (D.err ? ' · ' + esc(D.err) : '') + ')</span>' +
+          '<span class="g-err-raw" dir="ltr">(אבחון: items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + esc(D.host) + ' probe=' + esc(D.probe || '') + (D.err ? ' · ' + esc(D.err) : '') + ')</span>' +
           '<span><button class="g-btn ghost" id="gLiveRetry" type="button">נסה שוב</button></span>' +
           '</div></div>';
       }
@@ -759,7 +817,7 @@
     return '<section class="g-live" data-g-live="1">' + hero +
       '<ol class="g-days">' + items + '</ol>' +
       '<p class="g-foot">' + ICONS.info + ' נתונים חיים מיוטיוב — ' + num(list.length) + ' שיעורים מתוזמנים (פרטיים עם תאריך פרסום). עודכן ' + esc(timeHM(G.fetchedAt || Date.now())) + '.</p>' +
-      (G.diag ? '<p class="g-foot g-diag" dir="ltr">diag: items=' + G.diag.items + ' priv=' + G.diag.priv + ' publishAt=' + G.diag.withPub + ' sched=' + G.diag.sched + ' group=' + G.diag.group + ' single=' + G.diag.single + ' host=' + esc(G.diag.host) + '</p>' : '') +
+      (G.diag ? '<p class="g-foot g-diag" dir="ltr">diag: items=' + G.diag.items + ' priv=' + G.diag.priv + ' publishAt=' + G.diag.withPub + ' sched=' + G.diag.sched + ' group=' + G.diag.group + ' single=' + G.diag.single + ' host=' + esc(G.diag.host) + ' src=' + esc(G.boardSrc || '') + ' probe=' + esc(G.diag.probe || '') + ' snap=' + (G.diag.snap || 0) + '</p>' : '') +
       '</section>';
   }
 
@@ -1135,7 +1193,7 @@
       '</ul>' +
       (G.error ? '<p class="g-set-err">' + esc(G.error) + '</p>' : '') +
       (G.errorRaw ? '<p class="g-set-raw" dir="ltr">' + esc(G.errorRaw) + '</p>' : '') +
-      (G.diag ? '<p class="g-set-raw">אבחון יוטיוב: ' + G.diag.items + ' פריטים · ' + G.diag.priv + ' פרטיים · ' + G.diag.withPub + ' עם publishAt · ' + G.diag.sched + ' מתוזמנים · videos.list קבוצה ' + G.diag.group + ' / בודד ' + G.diag.single + ' · מארח ' + esc(G.diag.host) + ' · ' + esc(G.diag.at) + '</p>' : '') +
+      (G.diag ? '<p class="g-set-raw">אבחון יוטיוב: ' + G.diag.items + ' פריטים · ' + G.diag.priv + ' פרטיים · ' + G.diag.withPub + ' עם publishAt · ' + G.diag.sched + ' מתוזמנים · videos.list קבוצה ' + G.diag.group + ' / בודד ' + G.diag.single + ' · מארח ' + esc(G.diag.host) + ' · מקור ' + esc(G.boardSrc || '') + ' · בדיקה ' + esc(G.diag.probe || '') + ' · snap ' + (G.diag.snap || 0) + ' · ' + esc(G.diag.at) + '</p>' : '') +
       (G.diag && G.diag.sample ? '<p class="g-set-raw" dir="ltr">' + esc(G.diag.sample) + '</p>' : '') +
       (action ? '<div class="g-set-actions">' + action + '</div>' : '') +
       '</div>';
@@ -1146,7 +1204,7 @@
     if (!view || view.hidden) return;
     const head = view.querySelector('.page-head');
     if (!head) return;
-    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '') + '|' + (G.diag ? (G.diag.at + G.diag.sched + G.diag.group + G.diag.single) : '');
+    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '') + '|' + (G.diag ? (G.diag.at + G.diag.sched + G.diag.group + G.diag.single + (G.diag.probe || '')) : '');
     let wrap = view.querySelector('#gSetWrap');
     if (!wrap) {
       wrap = document.createElement('div');
@@ -1257,7 +1315,7 @@
     state: G, parseTitle, addDaysLocal, buildScheduled, liveBoardHtml, fullWhen, dayLabel,
     fmtDur, isoDurSec, shiftPlan, detectCollisions, settingsCardHtml, driveCardHtml, performShift, sheetLog, autoRefresh,
     connectClick, disconnectClick, openShiftModal, loadLive, loadSheet, sheetLog,
-    acceptToken, connect: connectClick, humanErr, rawErr, verifyChannelAccess, buildScheduledFromItems,
+    acceptToken, connect: connectClick, humanErr, rawErr, verifyChannelAccess, buildScheduledFromItems, loadSnapshot,
     _setToken: (tok, exp, email) => { G.tok = tok; G.exp = exp; G.email = email; G.wasConnected = true; G.status = 'live'; G.wasConnected = true; },
     _setSched: (list) => { G.sched = list; G.fetchedAt = Date.now(); G.status = 'live'; },
     _sync: sync,
