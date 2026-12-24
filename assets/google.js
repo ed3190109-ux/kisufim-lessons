@@ -142,17 +142,21 @@
     const full = String(raw || '').replace(/\s+/g, ' ').trim();
     const parts = full.split(/\s*\|\s*/).filter(Boolean);
     const clean = parts.filter((p) => !/^הרב\s+דוד\s+גבירצמן/.test(p) && !/^הרב דוד גבירצמן\s*-?\s*כיסופים/.test(p));
-    let series = '', num = '';
+    let series = '', num = '', place = '';
     const rest = [];
     for (const p of clean) {
-      const m = p.match(/^(.*?)[\s\-–—]*#?\s*(\d{1,3})\s*$/);
-      if (!series && m && m[1].trim().length > 1) { series = m[1].replace(/[\s\-–—]+$/, '').trim(); num = m[2]; }
-      else rest.push(p);
+      const pl = p.match(/^(.*?)\s*\(([^)]{2,30})\)\s*$/);
+      const core = pl && /^(.*?)[\s\-–—]*#?\s*(\d{1,3})\s*$/.test(pl[1].trim()) ? pl[1].trim() : p;
+      const m = core.match(/^(.*?)[\s\-–—]*#?\s*(\d{1,3})\s*$/);
+      if (!series && m && m[1].trim().length > 1) {
+        series = m[1].replace(/[\s\-–—]+$/, '').trim(); num = m[2];
+        if (pl && core !== p) place = pl[2].trim();
+      } else rest.push(p);
     }
     let main = rest.slice().sort((a, b) => b.length - a.length)[0] || '';
     if (!main) main = clean[0] || full;
     if (series && main === series) { main = full; }
-    return { full, title: main, series, num };
+    return { full, title: main, series, num, place };
   }
 
   /* ===================== GIS / token ===================== */
@@ -474,6 +478,28 @@
     return list;
   }
 
+  /* הלוח נבנה ישירות מפריטי פלייליסט ההעלאות (playlistItems מחזיר status.privacyStatus ו-status.publishAt),
+     בלי תלות ב-videos.list — משכים נוספים אחר כך באופציונלי. */
+  function buildScheduledFromItems(items, now, durById) {
+    const list = [];
+    for (const it of items) {
+      const st = it.status || {};
+      if (st.privacyStatus !== 'private' || !st.publishAt) continue;
+      const t = Date.parse(st.publishAt);
+      if (!isFinite(t) || t < now - 5 * 60000) continue;
+      const vid = (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || it.id || '';
+      const raw = (it.snippet && it.snippet.title) || '';
+      const p = parseTitle(raw);
+      const sec = (durById && durById[vid]) || 0;
+      list.push({
+        id: vid, time: t, publishAt: st.publishAt, raw,
+        title: p.title, series: p.series, num: p.num, dur: fmtDur(sec), durSec: sec,
+      });
+    }
+    list.sort((a, b) => a.time - b.time);
+    return list;
+  }
+
   function loadLive(force) {
     if (G.status !== 'live' && G.status !== 'error') return Promise.resolve(null);
     if (loadingLivePromise) return loadingLivePromise;
@@ -487,28 +513,62 @@
         const up = UPLOADS_ID;
         const us = {};
         const items = await uploadsItems(up, us);
-        const ids = [];
-        for (const it of items) {
-          if (it.status && it.status.privacyStatus === 'private' && it.contentDetails && it.contentDetails.videoId) ids.push(it.contentDetails.videoId);
-        }
-        let vids = [];
-        for (let i = 0; i < ids.length; i += 50) {
-          const chunk = ids.slice(i, i + 50);
-          step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 50, ids.length);
-          let j = null;
-          try { j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(',')); }
-          catch (e) {
-            if (!vids.length) throw e;
-            us.partial = (us.partial ? us.partial + ' · ' : '') + 'videos.list: ' + rawErr(e);
-            break;
-          }
-          vids = vids.concat((j && j.items) || []);
-        }
         step = 'build';
         const now = Date.now();
-        G.sched = buildScheduled(vids, now);
+        let sched = buildScheduledFromItems(items, now, null);
+        // גיבוי: אם לפריטי הפלייליסט אין publishAt (או שלא זוהה אף מתוזמן) — קוראים לכל סרטון פרטי בנפרד
+        const privItems = items.filter((it) => it.status && it.status.privacyStatus === 'private');
+        if (!sched.length && privItems.length) {
+          const singleVids = [];
+          for (const it of privItems.slice(0, 30)) {
+            const vid = (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '';
+            if (!vid) continue;
+            step = 'videos.list ' + vid;
+            try {
+              const j = await yt('videos?part=status,snippet,contentDetails&id=' + encodeURIComponent(vid));
+              const v = j && j.items && j.items[0];
+              if (v) singleVids.push(v);
+            } catch (_) {}
+          }
+          sched = buildScheduled(singleVids, now);
+        }
+        // משך כל שיעור — באופציונלי: videos.list בקבוצות של 10; אם הקריאה נכשלת, מנסים בודדים, ואם גם זה נכשל — הלוח עולה בלי משכים
+        const durById = {};
+        if (sched.length) {
+          let singleFails = 0;
+          for (let i = 0; i < sched.length && singleFails < 2; i += 10) {
+            const chunk = sched.slice(i, i + 10).map((v) => v.id).filter(Boolean);
+            if (!chunk.length) continue;
+            step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 10, sched.length);
+            try {
+              const j = await yt('videos?part=contentDetails&id=' + chunk.join(','));
+              for (const v of ((j && j.items) || [])) {
+                const sec = isoDurSec(v.contentDetails && v.contentDetails.duration);
+                if (sec) durById[v.id] = sec;
+              }
+            } catch (e) {
+              us.durNote = 'videos.list: ' + rawErr(e);
+              for (const id of chunk) {
+                if (singleFails >= 2) break;
+                try {
+                  const j1 = await yt('videos?part=contentDetails&id=' + encodeURIComponent(id));
+                  const v1 = j1 && j1.items && j1.items[0];
+                  const sec = isoDurSec(v1 && v1.contentDetails && v1.contentDetails.duration);
+                  if (sec) durById[id] = sec;
+                } catch (_) { singleFails++; }
+              }
+            }
+          }
+        }
+        for (const v of sched) {
+          const sec = durById[v.id] || 0;
+          if (sec) { v.durSec = sec; v.dur = fmtDur(sec); }
+        }
+        step = 'done';
+        G.sched = sched;
         G.fetchedAt = now; G.status = 'live';
         if (us.partial) { G.error = 'חלק מרשימת השיעורים לא נטען — הלוח מציג את מה שנקרא.'; G.errorRaw = us.partial; }
+        else if (us.durNote && sched.length) { G.error = 'הלוח עלה, אבל משכי השיעורים לא נטענו מיוטיוב.'; G.errorRaw = us.durNote; }
         else { G.error = ''; G.errorRaw = ''; }
       } catch (e) {
         if (e && !e.detail) e.detail = 'שלב: ' + step;
@@ -1164,7 +1224,7 @@
     state: G, parseTitle, addDaysLocal, buildScheduled, liveBoardHtml, fullWhen, dayLabel,
     fmtDur, isoDurSec, shiftPlan, detectCollisions, settingsCardHtml, driveCardHtml, performShift, sheetLog, autoRefresh,
     connectClick, disconnectClick, openShiftModal, loadLive, loadSheet, sheetLog,
-    acceptToken, connect: connectClick, humanErr, rawErr, verifyChannelAccess,
+    acceptToken, connect: connectClick, humanErr, rawErr, verifyChannelAccess, buildScheduledFromItems,
     _setToken: (tok, exp, email) => { G.tok = tok; G.exp = exp; G.email = email; G.wasConnected = true; G.status = 'live'; G.wasConnected = true; },
     _setSched: (list) => { G.sched = list; G.fetchedAt = Date.now(); G.status = 'live'; },
     _sync: sync,
