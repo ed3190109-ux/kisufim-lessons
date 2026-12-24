@@ -1,0 +1,49 @@
+/* כיסופים · סימון עטיפה לכל שיעור מתוזמן (יש עטיפה / משולש אזהרה "להעלות עטיפה") */
+.cv-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:700;line-height:1;
+  padding:5px 9px;border-radius:999px;
+  border:1px solid transparent;white-space:nowrap;
+  vertical-align:middle;
+}
+.cv-badge svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cv-badge.is-ok{
+  color:#12603f;background:#e3f5ea;border-color:#b6e2c8;
+}
+.cv-badge.is-ok path{fill:none}
+.cv-badge.is-unk{
+  color:#5b6b64;background:transparent;border-color:#cfdad4;font-weight:600;
+}
+.cv-badge.is-miss{
+  color:#7a1c05;background:#ffe6d2;border-color:#ff9b52;
+  box-shadow:0 0 0 2px rgba(255,120,40,.16);
+  animation:cv-pulse 1.8s ease-in-out infinite;
+}
+.cv-badge.is-miss svg path{fill:#ff8a2a;stroke:#7a1c05}
+.cv-badge.is-miss svg path + path{fill:none;stroke:#7a1c05;stroke-width:2.4}
+@keyframes cv-pulse{
+  0%,100%{box-shadow:0 0 0 2px rgba(255,120,40,.14)}
+  50%{box-shadow:0 0 0 5px rgba(255,120,40,.28)}
+}
+@media (prefers-reduced-motion:reduce){.cv-badge.is-miss{animation:none}}
+
+/* בתוך שורות הלוח החי */
+.g-l-meta .cv-badge{font-size:11px;padding:4px 8px}
+/* בכרטיס "המתוזמן הבא" */
+.g-next .cv-badge{margin-top:10px}
+.sched-next .sn-tags .cv-badge{font-size:12.5px;padding:6px 11px}
+.sless .cv-badge{flex:none}
+.sless .cv-badge.is-miss{font-size:11.5px}
+
+/* שורת עטיפה בגיליון פרטי השיעור */
+.ld-plats .cv-row.is-miss .ld-pstat{color:#a3300f;font-weight:700}
+.ld-plats .cv-row.is-ok .ld-pstat{color:#12603f}
+.ld-plats .cv-row.is-unk .ld-pstat{color:#5b6b64}
+.ld-plats .cv-row small a{color:inherit;text-decoration:underline}
+
+/* מצב כהה */
+@media (prefers-color-scheme:dark){
+  .cv-badge.is-ok{color:#9be3bd;background:rgba(38,138,94,.22);border-color:rgba(111,192,157,.45)}
+  .cv-badge.is-unk{color:#9fb3aa;border-color:rgba(160,180,170,.35)}
+  .cv-badge.is-miss{color:#ffd9bb;background:rgba(214,84,24,.28);border-color:#ff9b52}
+}
