@@ -1,0 +1,26 @@
+loadGz('lessons', files.lessons.parts),
+        fetch('data/live.json', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('live ' + r.status); return r.json(); }),
+        loadGz('gaps', files.gaps.parts).catch(() => ({})),
+        fetch('data/scheduled.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      const rows = (lessons.lessons || []).map((r) => {
+        const ytState = (lessons.ytStates || [])[r[10]] || '';
+        const reason = (lessons.reasons || [])[r[9]] || '';
+        return {
+          id: r[0],
+          cat: (lessons.categories || [])[r[1]] || '',
+          series: (lessons.seriesNames || [])[r[2]] || '',
+          sub: r[3] || '',
+          num: r[4] || '',
+          title: r[5] || '',
+          place: (lessons.places || [])[r[6]] || '',
+          dur: r[7],
+          reason,
+          ytState,
+          onYt: !!ytState || reason === 'כבר עלה',
+          sp: r[11] === 1,
+        };
+      });
+      const kh = [];
+      const khSrc = (gaps && gaps.kolhalashon) || {};
+      for (const it of khSrc.latest || []) if (it && it.

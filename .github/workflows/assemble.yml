@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'assets/_pack/**'
+      - '.github/workflows/assemble.yml'
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,7 @@ jobs:
         run: |
           git config user.name "kisufim-refresh"
           git config user.email "actions@users.noreply.github.com"
-          git rm -r -q --ignore-unmatch assets/_pack .github/workflows/assemble.yml
+          git rm -r -q --ignore-unmatch assets/_pack
           git add assets/sched.js assets/detail.js
           git commit -m "Assemble lesson detail assets"
           git push
