@@ -55,6 +55,7 @@
     fetchedAt: 0,
     loadingLive: false,
     error: '', errorRaw: '',
+    diag: null, apiHost: '',
     sheet: null, sheetAt: 0, sheetErr: '', sheetErrRaw: '',
     snapHtml: null,
     busy: false,
@@ -215,7 +216,7 @@
   function forget() {
     try { localStorage.removeItem(LS_KEY); } catch (_) {}
     G.tok = ''; G.exp = 0; G.email = ''; G.name = ''; G.sched = null; G.sheet = null; G.sheetAt = 0;
-    G.fetchedAt = 0; G.wasConnected = false; G.error = ''; G.errorRaw = ''; G.sheetErr = ''; G.sheetErrRaw = '';
+    G.fetchedAt = 0; G.wasConnected = false; G.error = ''; G.errorRaw = ''; G.sheetErr = ''; G.sheetErrRaw = ''; G.diag = null; G.apiHost = '';
   }
 
   /* ===================== errors ===================== */
@@ -253,7 +254,7 @@
     if (/permission|forbidden|does not have/.test(s)) {
       if (api === 'sheets') return 'אין לחשבון המחובר הרשאה לגיליון "שיעורים שעוד לא עלו" (הגיליון בבעלות ed3190109@gmail.com). הלוח החי מיוטיוב ממשיך לעבוד.';
       if (api === 'youtube') return 'אין לחשבון המחובר הרשאת ניהול בערוץ כיסופים. התנתק והתחבר שוב ובחר את חשבון המותג "קרוב השם".';
-      return 'אין הרשאה לביצוע הפעולה בחשבון הזה.';
+      return 'אין הרשאה לביצוע הפעולה במון הזה.';
     }
     if (/videoNotFound|not found|404/.test(s)) return 'הסרטון לא נמצא ביוטיוב (אולי נמחק או שעבר לערוץ אחר).';
     if (/401|invalid.*credential|unauth|invalid_grant/.test(s) || (e && e.status === 401)) return 'החיבור לגוגל פג — לחיצה אחת מחודשת.';
@@ -266,13 +267,30 @@
   async function tokenFetch(url, tok, opts) {
     return fetch(url, Object.assign({}, opts || {}, { headers: Object.assign({ Authorization: 'Bearer ' + tok }, (opts && opts.headers) || {}) }));
   }
-  /* ניסיון חוזר אחד כשהדפדפן מדווח על כשל רשת רגעי ("Failed to fetch") */
+  /* ניסיון חוזר אחד כשהדפדפן מדווח על כשל רשת רגעי ("Failed to fetch"),
+     ואז ניסיון במארח הרשמי החלופי של יוטיוב (youtube.googleapis.com) — אם חוסם/רשת חוסמים דווקא את www.googleapis.com/youtube/v3/videos */
+  function altApiUrl(url) {
+    const u = String(url || '');
+    if (u.indexOf('https://www.googleapis.com/youtube/') === 0) return u.replace('https://www.googleapis.com/', 'https://youtube.googleapis.com/');
+    return '';
+  }
   async function tokenFetchRetry(url, tok, opts) {
     try { return await tokenFetch(url, tok, opts); }
     catch (e) {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 500));
       try { return await tokenFetch(url, tok, opts); }
-      catch (e2) { const ne = err('fetch_failed', { detail: 'req: ' + String(url).replace(/^https:\/\/www\.googleapis\.com\//, '').slice(0, 90) }); throw ne; }
+      catch (e2) {
+        const alt = altApiUrl(url);
+        if (alt) {
+          try {
+            const r = await tokenFetch(alt, tok, opts);
+            G.apiHost = 'youtube.googleapis.com';
+            return r;
+          } catch (e3) {}
+        }
+        const ne = err('fetch_failed', { detail: 'req: ' + String(url).replace(/^https:\/\/www\.googleapis\.com\//, '').slice(0, 90) });
+        throw ne;
+      }
     }
   }
   async function parseErr(r, apiName) {
@@ -287,12 +305,13 @@
   }
   function apiNameOf(url) {
     if (url.indexOf(SHEETS) === 0) return 'sheets';
-    if (url.indexOf(YT) === 0) return 'youtube';
+    if (url.indexOf(YT) === 0 || url.indexOf('https://youtube.googleapis.com/youtube/v3/') === 0) return 'youtube';
     return '';
   }
   async function api(url, opts, retry) {
     const tok = G.tok;
     const apiName = apiNameOf(url);
+    if (G.apiHost === 'youtube.googleapis.com') { const a = altApiUrl(url); if (a) url = a; }
     let r = await tokenFetchRetry(url, tok, opts);
     if (r.status === 401 && retry !== false) {
       const ok = await autoRefresh(false);
@@ -478,8 +497,7 @@
     return list;
   }
 
-  /* הלוח נבנה ישירות מפריטי פלייליסט ההעלאות (playlistItems מחזיר status.privacyStatus ו-status.publishAt),
-     בלי תלות ב-videos.list — משכים נוספים אחר כך באופציונלי. */
+  /* גיבוי: בניית הלוח מפריטי פלייליסט ההעלאות (יש בהם privacyStatus; publishAt לא תמיד קיים בהם) */
   function buildScheduledFromItems(items, now, durById) {
     const list = [];
     for (const it of items) {
@@ -515,60 +533,59 @@
         const items = await uploadsItems(up, us);
         step = 'build';
         const now = Date.now();
-        let sched = buildScheduledFromItems(items, now, null);
-        // גיבוי: אם לפריטי הפלייליסט אין publishAt (או שלא זוהה אף מתוזמן) — קוראים לכל סרטון פרטי בנפרד
-        const privItems = items.filter((it) => it.status && it.status.privacyStatus === 'private');
-        if (!sched.length && privItems.length) {
-          const singleVids = [];
-          for (const it of privItems.slice(0, 30)) {
-            const vid = (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '';
-            if (!vid) continue;
-            step = 'videos.list ' + vid;
-            try {
-              const j = await yt('videos?part=status,snippet,contentDetails&id=' + encodeURIComponent(vid));
-              const v = j && j.items && j.items[0];
-              if (v) singleVids.push(v);
-            } catch (_) {}
-          }
-          sched = buildScheduled(singleVids, now);
-        }
-        // משך כל שיעור — באופציונלי: videos.list בקבוצות של 10; אם הקריאה נכשלת, מנסים בודדים, ואם גם זה נכשל — הלוח עולה בלי משכים
-        const durById = {};
-        if (sched.length) {
+        const priv = items.filter((it) => it.status && it.status.privacyStatus === 'private');
+        const withPub = priv.filter((it) => it.status && it.status.publishAt);
+        // אבחון גלוי: כמה פריטים נקראו, כמה פרטיים, כמה עם publishAt, ומה קרה בקריאות videos.list
+        const D = {
+          at: nowStamp(), items: items.length, priv: priv.length, withPub: withPub.length,
+          sched: 0, group: 0, single: 0, host: G.apiHost || 'googleapis', err: '', sample: '',
+        };
+        D.sample = items.slice(0, 3).map((it) => {
+          const t = (it.snippet && it.snippet.title) || '';
+          const ps = (it.status && it.status.privacyStatus) || 'no-status';
+          const pa = it.status && it.status.publishAt ? ' ' + it.status.publishAt : '';
+          return t.slice(0, 26) + ' [' + ps + pa + ']';
+        }).join(' | ');
+        // publishAt לא קיים ב-playlistItems (רק privacyStatus) — לכן קוראים ל-videos.list על הסרטונים הפרטיים:
+        // קודם קבוצות של 10, ואם קבוצה נכשלת — בודדים; tokenFetchRetry מנסה גם במארח החלופי.
+        const ids = priv.map((it) => (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '').filter(Boolean);
+        const vids = [];
+        if (ids.length && !withPub.length) {
           let singleFails = 0;
-          for (let i = 0; i < sched.length && singleFails < 2; i += 10) {
-            const chunk = sched.slice(i, i + 10).map((v) => v.id).filter(Boolean);
-            if (!chunk.length) continue;
-            step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 10, sched.length);
+          for (let i = 0; i < ids.length; i += 10) {
+            const chunk = ids.slice(i, i + 10);
+            step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 10, ids.length);
             try {
-              const j = await yt('videos?part=contentDetails&id=' + chunk.join(','));
-              for (const v of ((j && j.items) || [])) {
-                const sec = isoDurSec(v.contentDetails && v.contentDetails.duration);
-                if (sec) durById[v.id] = sec;
-              }
+              const j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(','));
+              const got = (j && j.items) || [];
+              D.group += got.length;
+              for (const v of got) vids.push(v);
             } catch (e) {
-              us.durNote = 'videos.list: ' + rawErr(e);
+              D.err = rawErr(e);
               for (const id of chunk) {
                 if (singleFails >= 2) break;
                 try {
-                  const j1 = await yt('videos?part=contentDetails&id=' + encodeURIComponent(id));
+                  const j1 = await yt('videos?part=status,snippet,contentDetails&id=' + encodeURIComponent(id));
                   const v1 = j1 && j1.items && j1.items[0];
-                  const sec = isoDurSec(v1 && v1.contentDetails && v1.contentDetails.duration);
-                  if (sec) durById[id] = sec;
-                } catch (_) { singleFails++; }
+                  if (v1) { D.single++; vids.push(v1); } else singleFails++;
+                } catch (_) { singleFails++; D.single++; }
               }
             }
           }
         }
-        for (const v of sched) {
-          const sec = durById[v.id] || 0;
-          if (sec) { v.durSec = sec; v.dur = fmtDur(sec); }
-        }
+        let sched = buildScheduled(vids, now);
+        if (!sched.length) sched = buildScheduledFromItems(items, now, null);
+        D.sched = sched.length;
+        D.host = G.apiHost || 'googleapis';
+        G.diag = D;
         step = 'done';
         G.sched = sched;
         G.fetchedAt = now; G.status = 'live';
-        if (us.partial) { G.error = 'חלק מרשימת השיעורים לא נטען — הלוח מציג את מה שנקרא.'; G.errorRaw = us.partial; }
-        else if (us.durNote && sched.length) { G.error = 'הלוח עלה, אבל משכי השיעורים לא נטענו מיוטיוב.'; G.errorRaw = us.durNote; }
+        if (!sched.length && priv.length && D.err) {
+          G.error = 'נמצאו ' + priv.length + ' סרטונים פרטיים בערוץ, אבל קריאת תאריכי הפרסום שלהם נכשלה (videos.list נחסם בדפדפן).';
+          G.errorRaw = D.err + ' · items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + D.host;
+        }
+        else if (us.partial) { G.error = 'חלק מרשימת השיעורים לא נטען — הלוח מציג את מה שנקרא.'; G.errorRaw = us.partial; }
         else { G.error = ''; G.errorRaw = ''; }
       } catch (e) {
         if (e && !e.detail) e.detail = 'שלב: ' + step;
@@ -707,8 +724,19 @@
     }
     list = list || [];
     if (!list.length) {
+      const D = G.diag;
+      if (D && D.priv > 0 && D.sched === 0) {
+        return '<div class="g-empty"><div>' +
+          '<b>נמצאו ' + num(D.priv) + ' סרטונים פרטיים בערוץ, אבל לא הצלחתי לקרוא את תאריכי הפרסום שלהם</b>' +
+          '<span>' + esc('הקריאה ליוטיוב על מצב הסרטונים (videos.list) נחסמה בדפדפן (Failed to fetch), גם במארח החלופי. נסה שוב.') + '</span>' +
+          '<span class="g-err-raw" dir="ltr">(אבחון: items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ' group=' + D.group + ' single=' + D.single + ' host=' + esc(D.host) + (D.err ? ' · ' + esc(D.err) : '') + ')</span>' +
+          '<span><button class="g-btn ghost" id="gLiveRetry" type="button">נסה שוב</button></span>' +
+          '</div></div>';
+      }
       return '<div class="g-empty">' + ICONS.clock +
-        '<div><b>אין כרגע שיעורים מתוזמנים ביוטיוב</b><span>הנתונים נקראו ישירות מיוטיוב כרגע.</span></div></div>';
+        '<div><b>אין כרגע שיעורים מתוזמנים ביוטיוב</b><span>הנתונים נקראו ישירות מיוטיוב כרגע.' +
+        (D ? ' <span class="g-err-raw" dir="ltr">(items=' + D.items + ' priv=' + D.priv + ' publishAt=' + D.withPub + ')</span>' : '') +
+        '</span></div></div>';
     }
     const next = list[0];
     const days = groupDays(list);
@@ -731,6 +759,7 @@
     return '<section class="g-live" data-g-live="1">' + hero +
       '<ol class="g-days">' + items + '</ol>' +
       '<p class="g-foot">' + ICONS.info + ' נתונים חיים מיוטיוב — ' + num(list.length) + ' שיעורים מתוזמנים (פרטיים עם תאריך פרסום). עודכן ' + esc(timeHM(G.fetchedAt || Date.now())) + '.</p>' +
+      (G.diag ? '<p class="g-foot g-diag" dir="ltr">diag: items=' + G.diag.items + ' priv=' + G.diag.priv + ' publishAt=' + G.diag.withPub + ' sched=' + G.diag.sched + ' group=' + G.diag.group + ' single=' + G.diag.single + ' host=' + esc(G.diag.host) + '</p>' : '') +
       '</section>';
   }
 
@@ -1037,6 +1066,8 @@
       if (body.dataset.gLive !== '1' || body.dataset.gSig !== sig) {
         body.innerHTML = html;
         body.dataset.gSig = sig;
+        const rb2 = body.querySelector('#gLiveRetry');
+        if (rb2) rb2.addEventListener('click', () => { G.error = ''; G.errorRaw = ''; loadLive(true); sync(); });
       }
       body.dataset.gLive = '1';
     } else if (body.dataset.gLive === '1') {
@@ -1104,6 +1135,8 @@
       '</ul>' +
       (G.error ? '<p class="g-set-err">' + esc(G.error) + '</p>' : '') +
       (G.errorRaw ? '<p class="g-set-raw" dir="ltr">' + esc(G.errorRaw) + '</p>' : '') +
+      (G.diag ? '<p class="g-set-raw">אבחון יוטיוב: ' + G.diag.items + ' פריטים · ' + G.diag.priv + ' פרטיים · ' + G.diag.withPub + ' עם publishAt · ' + G.diag.sched + ' מתוזמנים · videos.list קבוצה ' + G.diag.group + ' / בודד ' + G.diag.single + ' · מארח ' + esc(G.diag.host) + ' · ' + esc(G.diag.at) + '</p>' : '') +
+      (G.diag && G.diag.sample ? '<p class="g-set-raw" dir="ltr">' + esc(G.diag.sample) + '</p>' : '') +
       (action ? '<div class="g-set-actions">' + action + '</div>' : '') +
       '</div>';
   }
@@ -1113,7 +1146,7 @@
     if (!view || view.hidden) return;
     const head = view.querySelector('.page-head');
     if (!head) return;
-    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '');
+    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '') + '|' + (G.diag ? (G.diag.at + G.diag.sched + G.diag.group + G.diag.single) : '');
     let wrap = view.querySelector('#gSetWrap');
     if (!wrap) {
       wrap = document.createElement('div');
