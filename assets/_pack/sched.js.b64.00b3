@@ -1,0 +1,14 @@
+);
+    return p ? `${p.d}.${p.mo}` : '';
+  }
+  function monthLabel(iso) {
+    const p = parseDay(iso);
+    if (!p) return '';
+    return `${MONTHS_HE[p.mo - 1]} ${p.y}`;
+  }
+  function slotInfo(key) {
+    const w = (ST.schedule && ST.schedule.weekly) || [];
+    return w.find((x) => x.key === key) || null;
+  }
+  function dayNameFor(day) {
+    if (day && day.name) return day

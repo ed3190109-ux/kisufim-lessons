@@ -1,0 +1,11 @@
+�ולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+  const ST = { schedule: null, loaded: false, ready: false };
+
+  function parseDay(iso) {
+    const s = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return null;
+    return { y: +m[1], mo: +m[2], d: +m[3] };
+  }
+  function dmShort(iso) {
+    const p = parseDay(iso
