@@ -25,9 +25,10 @@ jobs:
           done
       - name: Commit
         run: |
-          git config user.name "kisufim-refresh"
-          git config user.email "actions@users.noreply.github.com"
           git rm -r -q --ignore-unmatch assets/_pack
           git add assets/sched.js assets/detail.js
+          if git diff --cached --quiet; then echo 'nothing to change'; exit 0; fi
+          git config user.name "kisufim-refresh"
+          git config user.email "actions@users.noreply.github.com"
           git commit -m "Assemble lesson detail assets"
           git push
