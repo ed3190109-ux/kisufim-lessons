@@ -1,6 +1,6 @@
 /* כיסופים · חיבור לגוגל: לוח מתוזמנים חי מיוטיוב, דחייה אמיתית בשבוע, קריאת הגיליון ויומן שינויים
    - התחברות עם Google Identity Services (טוקן בדפדפן, בלי שום סוד בקוד)
-   - החיבור נשמר ב-localStorage ומתחדש לבד (שקט, בלי מסך הסכמה) כל עוד חשבון הגוגל מחובר בדפדפן
+   - החיבור נשמר ב-localStorage ומתחדש לבד (שקט, ללא מסך הסכמה) כל עוד חשבון הגוגל מחובר בדפדפן
    - רק חשבון שמנהל את ערוץ כיסופים (חשבון המותג "קרוב השם") יכול להתחבר ולבצע פעולות; כל השאר צופים בלבד
    - הערוץ UCarFl_c_N1X-PqpiStJxwHA הוא חשבון מותג ("קרוב השם") — הבדיקה היא הרשאת ניהול אמיתית: mine=true מחזיר את הערוץ, או שפלייליסט ההעלאות מחזיר סרטונים לא-ציבוריים */
 (() => {
@@ -8,6 +8,7 @@
 
   const CLIENT_ID = '487752207548-dg5afikpktreu9k0j5fqfq77rgmqeh1i.apps.googleusercontent.com';
   const CHANNEL_ID = 'UCarFl_c_N1X-PqpiStJxwHA';
+  const UPLOADS_ID = 'UU' + CHANNEL_ID.slice(2);
   const OWNER_EMAIL = 'ed3190109@gmail.com';
   const SHEET_ID = '1Hlc_OylMQaRTtZXpFnZQ20pPLxPUUoiecgInZOD5l74';
   const SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit';
@@ -252,13 +253,23 @@
     }
     if (/videoNotFound|not found|404/.test(s)) return 'הסרטון לא נמצא ביוטיוב (אולי נמחק או שעבר לערוץ אחר).';
     if (/401|invalid.*credential|unauth|invalid_grant/.test(s) || (e && e.status === 401)) return 'החיבור לגוגל פג — לחיצה אחת מחודשת.';
-    if (/failed to fetch|network|load failed|offline/.test(s)) return 'אין חיבור לאינטרנט או ליוטיוב — מוצג המידע השמור.';
+    if (/failed to fetch|network|load failed|offline/.test(s)) return 'הדפדפן לא הצליח לפנות ליוטיוב (כשל רשת או חסימה). נסה שוב; אם זה חוזר — שלח את הקוד שבסוגריים.';
+    if (code === 'fetch_failed') return 'הדפדפן לא הצליח לפנות ליוטיוב (כשל רשת או חסימה). נסה שוב; אם זה חוזר — שלח את הקוד שבסוגריים.';
     return (e && (e.message || e.code)) || 'שגיאה';
   }
 
   /* ===================== API ===================== */
   async function tokenFetch(url, tok, opts) {
     return fetch(url, Object.assign({}, opts || {}, { headers: Object.assign({ Authorization: 'Bearer ' + tok }, (opts && opts.headers) || {}) }));
+  }
+  /* ניסיון חוזר אחד כשהדפדפן מדווח על כשל רשת רגעי ("Failed to fetch") */
+  async function tokenFetchRetry(url, tok, opts) {
+    try { return await tokenFetch(url, tok, opts); }
+    catch (e) {
+      await new Promise((r) => setTimeout(r, 800));
+      try { return await tokenFetch(url, tok, opts); }
+      catch (e2) { const ne = err('fetch_failed', { detail: 'req: ' + String(url).replace(/^https:\/\/www\.googleapis\.com\//, '').slice(0, 90) }); throw ne; }
+    }
   }
   async function parseErr(r, apiName) {
     let j = null;
@@ -278,10 +289,10 @@
   async function api(url, opts, retry) {
     const tok = G.tok;
     const apiName = apiNameOf(url);
-    let r = await tokenFetch(url, tok, opts);
+    let r = await tokenFetchRetry(url, tok, opts);
     if (r.status === 401 && retry !== false) {
       const ok = await autoRefresh(false);
-      if (ok) r = await tokenFetch(url, G.tok, opts);
+      if (ok) r = await tokenFetchRetry(url, G.tok, opts);
     }
     if (!r.ok) { const e = await parseErr(r, apiName); if (r.status === 401) e.auth = true; throw e; }
     return r.json();
@@ -296,7 +307,7 @@
   async function verifyChannelAccess(tok) {
     let mineNote = '';
     try {
-      const rm = await tokenFetch(YT + 'channels?part=id,snippet&mine=true', tok);
+      const rm = await tokenFetchRetry(YT + 'channels?part=id,snippet&mine=true', tok);
       if (rm.ok) {
         const mj = await rm.json();
         const mc = mj && mj.items && mj.items[0];
@@ -315,7 +326,7 @@
         const ch = chJson && chJson.items && chJson.items[0];
         const up = ch && ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
         if (ch && ch.id === CHANNEL_ID && up) {
-          const rp = await tokenFetch(YT + 'playlistItems?part=status,contentDetails&maxResults=50&playlistId=' + encodeURIComponent(up), tok);
+          const rp = await tokenFetchRetry(YT + 'playlistItems?part=status,contentDetails&maxResults=50&playlistId=' + encodeURIComponent(up), tok);
           if (rp.ok) {
             const pj = await rp.json();
             const items = (pj && pj.items) || [];
@@ -341,7 +352,7 @@
     const exp = Date.now() + ((r.expires_in || 3600) * 1000) - 60000;
     let ui = null;
     try {
-      const ru = await tokenFetch('https://www.googleapis.com/oauth2/v3/userinfo', tok);
+      const ru = await tokenFetchRetry('https://www.googleapis.com/oauth2/v3/userinfo', tok);
       if (ru.ok) ui = await ru.json();
     } catch (_) {}
     const email = String((ui && ui.email) || '').toLowerCase();
@@ -419,13 +430,19 @@
   }
 
   /* ===================== YouTube: live scheduled ===================== */
-  async function uploadsItems(up) {
+  async function uploadsItems(up, state) {
     const out = [];
     let token = '', pages = 0, publicRun = 0;
     while (true) {
       let u = YT + 'playlistItems?part=snippet,contentDetails,status&maxResults=50&playlistId=' + encodeURIComponent(up);
       if (token) u += '&pageToken=' + encodeURIComponent(token);
-      const j = await yt(u.slice(YT.length));
+      let j = null;
+      try { j = await yt(u.slice(YT.length)); }
+      catch (e) {
+        if (!out.length) { if (e && !e.step) e.step = 'playlistItems page ' + (pages + 1); throw e; }
+        if (state) state.partial = 'playlistItems page ' + (pages + 1) + ': ' + rawErr(e);
+        break;
+      }
       const its = (j && j.items) || [];
       let priv = 0;
       for (const it of its) if (it.status && it.status.privacyStatus === 'private') priv++;
@@ -463,13 +480,13 @@
     if (!force && G.sched && Date.now() - G.fetchedAt < 90000) return Promise.resolve(G.sched);
     loadingLivePromise = (async () => {
       G.loadingLive = true; scheduleSync();
+      let step = 'init';
       try {
-        const chJ = await yt('channels?part=contentDetails,snippet&id=' + CHANNEL_ID);
-        const ch = chJ && chJ.items && chJ.items[0];
-        if (!ch || ch.id !== CHANNEL_ID) throw err('wrong_channel');
-        const up = ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
-        if (!up) throw err('no_uploads');
-        const items = await uploadsItems(up);
+        // פלייליסט ההעלאות של הערוץ ידוע מראש (UU + שאר המזהה) — לא צריך לקרוא קודם ל-channels
+        step = 'uploads playlist';
+        const up = UPLOADS_ID;
+        const us = {};
+        const items = await uploadsItems(up, us);
         const ids = [];
         for (const it of items) {
           if (it.status && it.status.privacyStatus === 'private' && it.contentDetails && it.contentDetails.videoId) ids.push(it.contentDetails.videoId);
@@ -477,13 +494,25 @@
         let vids = [];
         for (let i = 0; i < ids.length; i += 50) {
           const chunk = ids.slice(i, i + 50);
-          const j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(','));
+          step = 'videos.list ' + (i + 1) + '-' + Math.min(i + 50, ids.length);
+          let j = null;
+          try { j = await yt('videos?part=status,snippet,contentDetails&id=' + chunk.join(',')); }
+          catch (e) {
+            if (!vids.length) throw e;
+            us.partial = (us.partial ? us.partial + ' · ' : '') + 'videos.list: ' + rawErr(e);
+            break;
+          }
           vids = vids.concat((j && j.items) || []);
         }
+        step = 'build';
         const now = Date.now();
         G.sched = buildScheduled(vids, now);
-        G.fetchedAt = now; G.error = ''; G.errorRaw = ''; G.status = 'live';
+        G.fetchedAt = now; G.status = 'live';
+        if (us.partial) { G.error = 'חלק מרשימת השיעורים לא נטען — הלוח מציג את מה שנקרא.'; G.errorRaw = us.partial; }
+        else { G.error = ''; G.errorRaw = ''; }
       } catch (e) {
+        if (e && !e.detail) e.detail = 'שלב: ' + step;
+        else if (e && e.detail && !/שלב:/.test(String(e.detail))) e.detail = 'שלב: ' + step + ' · ' + e.detail;
         G.error = humanErr(e); G.errorRaw = rawErr(e);
         if (e && e.code === 'wrong_channel') G.status = 'error';
         else if (e && e.auth) G.status = 'needs';
@@ -693,7 +722,7 @@
     bar.className = 'g-bar ' + st.cls;
     let extra = '';
     if (G.status === 'live' && G.loadingLive && !G.sched) extra = '<span class="g-bar-note">' + '<span class="g-spin"></span> טוען מיוטיוב…</span>';
-    else if (G.status === 'live' && G.error) extra = '<span class="g-bar-note is-warn">' + esc(G.error) + '</span>';
+    else if (G.status === 'live' && G.error) extra = '<span class="g-bar-note is-warn">' + esc(G.error) + (G.errorRaw ? ' <span class="g-err-raw" dir="ltr">(' + esc(G.errorRaw) + ')</span>' : '') + '</span>';
     bar.innerHTML = st.html + extra;
     const bc = bar.querySelector('#gConnect');
     if (bc) bc.addEventListener('click', connectClick);
@@ -920,7 +949,27 @@
     ensureSettings();
   }
 
+  function liveErrorHtml() {
+    return '<div class="g-empty"><div>' +
+      '<b>לא הצלחתי לקרוא את השיעורים המתוזמנים מיוטיוב</b>' +
+      '<span>' + esc(G.error || '') + '</span>' +
+      (G.errorRaw ? '<span class="g-err-raw" dir="ltr">(' + esc(G.errorRaw) + ')</span>' : '') +
+      '<span><button class="g-btn ghost" id="gLiveRetry" type="button">נסה שוב</button></span>' +
+      '</div></div>';
+  }
   function applyLive(view, body, sec) {
+    if (G.status === 'live' && !G.sched && !G.loadingLive && G.error) {
+      if (body.dataset.gLive !== '1') G.snapHtml = body.innerHTML;
+      const sig = 'err|' + G.error + '|' + G.errorRaw;
+      if (body.dataset.gLive !== '1' || body.dataset.gSig !== sig) {
+        body.innerHTML = liveErrorHtml();
+        body.dataset.gSig = sig;
+        const rb = body.querySelector('#gLiveRetry');
+        if (rb) rb.addEventListener('click', () => { G.error = ''; G.errorRaw = ''; loadLive(true); sync(); });
+      }
+      body.dataset.gLive = '1';
+      return;
+    }
     if (G.status === 'live' && (G.sched || G.loadingLive)) {
       if (body.dataset.gLive !== '1') G.snapHtml = body.innerHTML;
       const html = G.sched ? liveBoardHtml(G.sched) : liveBoardHtml(null, true);
