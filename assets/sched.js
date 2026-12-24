@@ -20,7 +20,7 @@
   const ST = { schedule: null, loaded: false, ready: false };
 
   function parseDay(iso) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    const s = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
     if (!m) return null;
     return { y: +m[1], mo: +m[2], d: +m[3] };
   }
@@ -79,11 +79,11 @@
   function schedWeeklyHtml() {
     const w = (ST.schedule && ST.schedule.weekly) || [];
     if (!w.length) return '';
-    const cards = w.map((s) => `<div class="sws">
+    const cards = w.map((s) => `<button type="button" class="sws" data-ld-open="slot" data-slot="${esc(s.key || '')}" aria-label="${esc(s.day || '')} ${esc(s.series || '')} — פרטי השיעור">
       <span class="sws-ico" aria-hidden="true">${ICONS.calendar}</span>
       <span class="sws-main"><b>${esc(s.day)}</b><span>${esc(s.series || '')}</span></span>
       <span class="sws-time">${esc(s.time || '20:45')}</span>
-    </div>`).join('');
+    </button>`).join('');
     const t = (ST.schedule && ST.schedule.time) || '20:45';
     return `<div class="sched-weekly">${cards}</div>
       <p class="sched-repeat">${ICONS.clock} שיעור חדש עולה בכל מוצאי שבת ובכל יום שלישי בשעה ${esc(t)}</p>`;
@@ -100,7 +100,7 @@
     const tags = ['<span class="tag">מתוזמן ליוטיוב</span>'];
     if (lesson.place) tags.push(`<span class="tag">${esc(lesson.place)}</span>`);
     if (tt.dur) tags.push(`<span class="tag">${esc(tt.dur)}</span>`);
-    return `<article class="sched-next">
+    return `<article class="sched-next" data-ld-open="board" data-day="${esc(day.date)}" data-li="0" role="button" tabindex="0" aria-label="${esc(tt.title)} — פרטי השיעור">
       <svg class="sn-hills" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 130 C 110 60, 220 160, 330 110 S 520 60, 600 110 V200 H0Z" fill="#1f8a5f" opacity=".5"/>
         <path d="M0 165 C 140 110, 260 195, 390 150 S 540 120, 600 150 V200 H0Z" fill="#6fc09d" opacity=".42"/>
@@ -128,24 +128,25 @@
       const ml = monthLabel(day.date);
       if (ml && ml !== lastMonth) { lastMonth = ml; items.push(`<li class="st-month"><span>${esc(ml)}</span></li>`); }
       const lessons = day.lessons || [];
-      const rows = lessons.map((lesson) => {
+      const rows = lessons.map((lesson, li) => {
         const tt = schedLessonLine(lesson);
         const badge = lesson.num ? `<span class="sless-num">${esc(lesson.num)}</span>` : `<span class="sless-num is-ico">${ICONS.book}</span>`;
-        return `<div class="sless">
+        return `<div class="sless" data-ld-open="board" data-day="${esc(day.date)}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(tt.title)} — פרטי השיעור">
           ${badge}
           <div class="sless-main">
             <b class="sless-title">${esc(tt.title)}</b>
             <span class="sless-sub">${esc(tt.sub)}</span>
           </div>
           ${tt.dur ? `<span class="sless-dur">${esc(tt.dur)}</span>` : ''}
+          <span class="sless-go" aria-hidden="true">${ICONS.chevL}</span>
         </div>`;
       }).join('');
       const isNext = day.date === featDate;
       const src = day.source === 'youtube' ? 'מאומת מול יוטיוב · 23.12' : 'לפי לוח ההעלאות';
       items.push(`<li class="sday${isNext ? ' is-next' : ''}" style="--i:${Math.min(i, 12)}">
         <span class="sday-dot" aria-hidden="true"></span>
-        <article class="sday-card">
-          <header class="sday-head">
+        <article class="sday-card" data-day="${esc(day.date)}">
+          <header class="sday-head" data-ld-open="board" data-day="${esc(day.date)}" data-li="0" role="button" tabindex="0">
             <div class="sday-when">
               <h4 class="sday-day">${esc(dayNameFor(day))}</h4>
               <span class="sday-date">${esc(dmShort(day.date))}</span>
