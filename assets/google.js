@@ -254,7 +254,7 @@
     if (/permission|forbidden|does not have/.test(s)) {
       if (api === 'sheets') return 'אין לחשבון המחובר הרשאה לגיליון "שיעורים שעוד לא עלו" (הגיליון בבעלות ed3190109@gmail.com). הלוח החי מיוטיוב ממשיך לעבוד.';
       if (api === 'youtube') return 'אין לחשבון המחובר הרשאת ניהול בערוץ כיסופים. התנתק והתחבר שוב ובחר את חשבון המותג "קרוב השם".';
-      return 'אין הרשאה לביצוע הפעולה במון הזה.';
+      return 'אין הרשאה לביצוע הפעולה בחשבון הזה.';
     }
     if (/videoNotFound|not found|404/.test(s)) return 'הסרטון לא נמצא ביוטיוב (אולי נמחק או שעבר לערוץ אחר).';
     if (/401|invalid.*credential|unauth|invalid_grant/.test(s) || (e && e.status === 401)) return 'החיבור לגוגל פג — לחיצה אחת מחודשת.';
