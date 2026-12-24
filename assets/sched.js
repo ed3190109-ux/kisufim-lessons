@@ -55,25 +55,40 @@
     if (!s || !Array.isArray(s.days)) return [];
     return s.days.filter((d) => d && d.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   }
+  /* הבא בתור = התאריך הקרוב ביותר שעוד לא עבר (לפי סדר תאריכים אמיתי), לא "תאריך הבחירה" שבקובץ */
   function schedFeatured() {
     const days = schedDays();
     if (!days.length) return null;
-    const s = ST.schedule;
-    let day = (s && s.nextDate && days.find((d) => d.date === s.nextDate)) || null;
-    if (!day) day = days.find((d) => d.next) || null;
-    if (!day) day = days.find((d) => d.date >= todayIso()) || days[0];
+    const today = todayIso();
+    const upcoming = days.filter((d) => d.date >= today);
+    const day = upcoming[0] || days[days.length - 1];
     return { day, lesson: (day.lessons || [])[0] || {} };
   }
-  function schedLessonLine(l) {
-    l = l || {};
-    const title = l.title || l.series || 'שיעור מתוזמן';
+  /* תצוגת שיעור: שם הסדרה ומספר השיעור בנפרד מן הכותרת */
+  function schedLessonView(lesson, day) {
+    const l = lesson || {};
+    const slot = slotInfo(day && day.slot);
+    const series = String(l.series || (slot && slot.series) || '').trim();
+    const numTxt = String(l.num || '').trim();
+    const sub = String(l.sub || '').trim();
+    const realSub = sub && sub !== 'שיעור שבועי' ? sub : '';
+    const titleTxt = String(l.title || '').trim();
+    const title = titleTxt || realSub || 'שיעור שבועי';
+    const subLine = titleTxt && realSub ? realSub : '';
+    const seriesLine = [series, numTxt ? 'שיעור ' + numTxt : ''].filter(Boolean).join(' · ');
+    const src = (day && day.source) === 'youtube' ? 'מתוזמן ליוטיוב' : 'בלוח ההעלאות';
+    return {
+      series, num: numTxt, seriesLine, title, sub: subLine,
+      place: String(l.place || '').trim(), dur: String(l.dur || '').trim(), src,
+    };
+  }
+  function schedLessonLine(l, day) {
+    const v = schedLessonView(l, day);
     const bits = [];
-    if (l.title && l.series) bits.push(l.series);
-    if (l.sub && l.sub !== 'שיעור שבועי') bits.push(l.sub);
-    else if (!l.title && !l.num) bits.push('שיעור שבועי');
-    if (l.num) bits.push('שיעור ' + l.num);
-    if (l.place) bits.push(l.place);
-    return { title, sub: bits.filter(Boolean).join(' · '), dur: l.dur || '' };
+    if (v.title && v.sub) bits.push(v.sub);
+    if (v.place) bits.push(v.place);
+    if (!v.title && !v.seriesLine) bits.push('שיעור מתוזמן');
+    return { title: v.title || v.series || 'שיעור מתוזמן', sub: bits.filter(Boolean).join(' · '), dur: v.dur };
   }
 
   function schedWeeklyHtml() {
@@ -91,24 +106,24 @@
   function schedHeroHtml(feat) {
     if (!feat) return '';
     const { day, lesson } = feat;
-    const tt = schedLessonLine(lesson);
-    const bits = [];
-    if (lesson.title && lesson.series) bits.push(lesson.series);
-    if (lesson.sub && lesson.sub !== 'שיעור שבועי') bits.push(lesson.sub);
-    if (lesson.num) bits.push('שיעור ' + lesson.num);
-    const heroSub = bits.filter(Boolean).join(' · ');
-    const tags = ['<span class="tag">מתוזמן ליוטיוב</span>'];
-    if (lesson.place) tags.push(`<span class="tag">${esc(lesson.place)}</span>`);
-    if (tt.dur) tags.push(`<span class="tag">${esc(tt.dur)}</span>`);
-    return `<article class="sched-next" data-ld-open="board" data-day="${esc(day.date)}" data-li="0" role="button" tabindex="0" aria-label="${esc(tt.title)} — פרטי השיעור">
+    const v = schedLessonView(lesson, day);
+    const seriesHtml = v.seriesLine
+      ? `<p class="sn-seriesline">${v.series ? `<b>${esc(v.series)}</b>` : ''}${v.num ? `<span>שיעור ${esc(v.num)}</span>` : ''}</p>`
+      : '';
+    const tags = [`<span class="tag">${esc(v.src)}</span>`];
+    if (v.place) tags.push(`<span class="tag">${esc(v.place)}</span>`);
+    if (v.dur) tags.push(`<span class="tag">${esc(v.dur)}</span>`);
+    const aria = [v.seriesLine, v.title].filter(Boolean).join(' — ') || 'שיעור מתוזמן';
+    return `<article class="sched-next" data-ld-open="board" data-day="${esc(day.date)}" data-li="0" role="button" tabindex="0" aria-label="${esc(aria)} — פרטי השיעור">
       <svg class="sn-hills" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 130 C 110 60, 220 160, 330 110 S 520 60, 600 110 V200 H0Z" fill="#1f8a5f" opacity=".5"/>
         <path d="M0 165 C 140 110, 260 195, 390 150 S 540 120, 600 150 V200 H0Z" fill="#6fc09d" opacity=".42"/>
       </svg>
       <div class="sn-body">
         <span class="sn-kicker">${ICONS.clock} השיעור המתוזמן הבא</span>
-        <h3 class="sn-title">${esc(tt.title)}</h3>
-        <p class="sn-series">${esc(heroSub)}</p>
+        ${seriesHtml}
+        <h3 class="sn-title">${esc(v.title)}</h3>
+        ${v.sub ? `<p class="sn-series">${esc(v.sub)}</p>` : ''}
         <div class="sn-tags">${tags.join('')}</div>
       </div>
       <div class="sn-when">
@@ -129,15 +144,20 @@
       if (ml && ml !== lastMonth) { lastMonth = ml; items.push(`<li class="st-month"><span>${esc(ml)}</span></li>`); }
       const lessons = day.lessons || [];
       const rows = lessons.map((lesson, li) => {
-        const tt = schedLessonLine(lesson);
-        const badge = lesson.num ? `<span class="sless-num">${esc(lesson.num)}</span>` : `<span class="sless-num is-ico">${ICONS.book}</span>`;
-        return `<div class="sless" data-ld-open="board" data-day="${esc(day.date)}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(tt.title)} — פרטי השיעור">
+        const v = schedLessonView(lesson, day);
+        const badge = v.num ? `<span class="sless-num">${esc(v.num)}</span>` : `<span class="sless-num is-ico">${ICONS.book}</span>`;
+        const aria = [v.seriesLine, v.title].filter(Boolean).join(' — ') || 'שיעור מתוזמן';
+        const seriesHtml = v.seriesLine
+          ? `<span class="sless-series">${esc(v.series)}${v.series && v.num ? ' · ' : ''}${v.num ? 'שיעור ' + esc(v.num) : ''}</span>`
+          : '';
+        return `<div class="sless" data-ld-open="board" data-day="${esc(day.date)}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(aria)} — פרטי השיעור">
           ${badge}
           <div class="sless-main">
-            <b class="sless-title">${esc(tt.title)}</b>
-            <span class="sless-sub">${esc(tt.sub)}</span>
+            ${seriesHtml}
+            ${v.title ? `<b class="sless-title">${esc(v.title)}</b>` : ''}
+            ${v.sub ? `<span class="sless-sub">${esc(v.sub)}</span>` : ''}
           </div>
-          ${tt.dur ? `<span class="sless-dur">${esc(tt.dur)}</span>` : ''}
+          ${v.dur ? `<span class="sless-dur">${esc(v.dur)}</span>` : ''}
           <span class="sless-go" aria-hidden="true">${ICONS.chevL}</span>
         </div>`;
       }).join('');
@@ -182,14 +202,15 @@
   function teaserHtml() {
     const feat = schedFeatured();
     if (!feat) return '';
-    const tt = schedLessonLine(feat.lesson);
+    const v = schedLessonView(feat.lesson, feat.day);
     const total = schedDays().reduce((a, d) => a + ((d.lessons || []).length), 0);
     const more = Math.max(0, total - 1);
-    return `<span class="wt-cover">${esc(feat.lesson.num || '•')}</span>
+    return `<span class="wt-cover">${esc(v.num || '•')}</span>
       <span class="wt-main">
         <span class="wt-kicker">${ICONS.spark} השבוע · המתוזמן הבא</span>
-        <b>${esc(tt.title)}</b>
-        <span class="wt-sub">${esc(dayNameFor(feat.day))} · ${esc(dmShort(feat.day.date))} · ${esc(feat.day.time || '20:45')}${feat.lesson.place ? ' · ' + esc(feat.lesson.place) : ''}${more ? ' · ועוד ' + num(more) + ' בלוח' : ''}</span>
+        ${v.seriesLine ? `<span class="wt-series">${esc(v.series)}${v.num ? ` · שיעור ${esc(v.num)}` : ''}</span>` : ''}
+        <b>${esc(v.title || v.series || 'שיעור מתוזמן')}</b>
+        <span class="wt-sub">${esc(dayNameFor(feat.day))} · ${esc(dmShort(feat.day.date))} · ${esc(feat.day.time || '20:45')}${v.place ? ' · ' + esc(v.place) : ''}${more ? ' · ועוד ' + num(more) + ' בלוח' : ''}</span>
       </span>
       <span class="wt-go"><span>ללוח הזמנים</span> ${ICONS.chevL}</span>`;
   }
@@ -283,7 +304,7 @@
     } catch (_) { /* week2's fallback stays */ }
   }
 
-  window.__kisSched = { state: ST, schedDays, schedFeatured, schedBodyHtml, schedSectionHtml, teaserHtml, refresh };
+  window.__kisSched = { state: ST, schedDays, schedFeatured, schedLessonView, schedBodyHtml, schedSectionHtml, teaserHtml, refresh };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
