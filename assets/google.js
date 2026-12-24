@@ -1,8 +1,8 @@
 /* כיסופים · חיבור לגוגל: לוח מתוזמנים חי מיוטיוב, דחייה אמיתית בשבוע, קריאת הגיליון ויומן שינויים
    - התחברות עם Google Identity Services (טוקן בדפדפן, בלי שום סוד בקוד)
    - החיבור נשמר ב-localStorage ומתחדש לבד (שקט, בלי מסך הסכמה) כל עוד חשבון הגוגל מחובר בדפדפן
-   - רק ed3190109@gmail.com (בעל ערוץ כיסופים) יכול להתחבר ולבצע פעולות; כל השאר צופים בלבד
-   - הערוץ UCarFl_c_N1X-PqpiStJxwHA הוא חשבון מותג ("קרוב השם") — בודקים גישה לפי מזהה הערוץ + הרשאת ניהול, לא לפי mine=true */
+   - רק חשבון שמנהל את ערוץ כיסופים (חשבון המותג "קרוב השם") יכול להתחבר ולבצע פעולות; כל השאר צופים בלבד
+   - הערוץ UCarFl_c_N1X-PqpiStJxwHA הוא חשבון מותג ("קרוב השם") — הבדיקה היא הרשאת ניהול אמיתית: mine=true מחזיר את הערוץ, או שפלייליסט ההעלאות מחזיר סרטונים לא-ציבוריים */
 (() => {
   'use strict';
 
@@ -53,8 +53,8 @@
     sched: null,          // [{id,time,publishAt,raw,title,series,num,dur,durSec}]
     fetchedAt: 0,
     loadingLive: false,
-    error: '',
-    sheet: null, sheetAt: 0, sheetErr: '',
+    error: '', errorRaw: '',
+    sheet: null, sheetAt: 0, sheetErr: '', sheetErrRaw: '',
     snapHtml: null,
     busy: false,
     modalOpen: '',
@@ -179,7 +179,6 @@
         c = google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPES,
-          include_granted_scopes: true,
           callback: (r) => { if (r && r.error) no(err(r.error, { detail: r.error_description || '' })); else ok(r); },
           error_callback: (e) => no(err((e && e.type) || 'popup')),
         });
@@ -211,24 +210,46 @@
   function forget() {
     try { localStorage.removeItem(LS_KEY); } catch (_) {}
     G.tok = ''; G.exp = 0; G.email = ''; G.name = ''; G.sched = null; G.sheet = null; G.sheetAt = 0;
-    G.fetchedAt = 0; G.wasConnected = false;
+    G.fetchedAt = 0; G.wasConnected = false; G.error = ''; G.errorRaw = ''; G.sheetErr = ''; G.sheetErrRaw = '';
   }
 
   /* ===================== errors ===================== */
+  function rawErr(e) {
+    if (!e) return '';
+    const bits = [];
+    if (e.code) bits.push(e.code);
+    if (e.status) bits.push('HTTP ' + e.status);
+    if (e.reason) bits.push(e.reason);
+    if (e.detail) bits.push(e.detail);
+    if (e.message && e.message !== e.code) bits.push(String(e.message).slice(0, 160));
+    return bits.filter(Boolean).join(' · ');
+  }
+  function isPermErr(e) {
+    const s = (((e && e.reason) || '') + ' ' + ((e && e.message) || '')).toLowerCase();
+    return /permission|forbidden|does not have/.test(s);
+  }
   function humanErr(e) {
     const code = (e && e.code) || '';
-    const s = (code + ' ' + ((e && (e.reason || '')) || '') + ' ' + ((e && e.message) || '')).toLowerCase();
-    if (code === 'wrong_account') return 'רק ' + OWNER_EMAIL + ' יכול להתחבר ולבצע פעולות — החשבון שבחרת אינו מורשה. האתר נשאר במצב צפייה בלבד.';
-    if (code === 'wrong_channel') return 'החשבון אינו מנהל את ערוץ כיסופים. התחבר עם ' + OWNER_EMAIL + ' ובחר בחשבון המותג "קרוב השם" (הערוץ "הרב דוד גבירצמן - כיסופים") — לא בחשבון האישי.';
-    if (code === 'access_denied') return 'ההרשאה לא אושרה בגוגל — בלי אישור אי אפשר לקרוא את המתוזמנים או לשנות תזמון.';
+    const api = (e && e.api) || '';
+    const s = (code + ' ' + ((e && (e.reason || '')) || '') + ' ' + ((e && (e.message || '')) || '')).toLowerCase();
+    if (code === 'wrong_channel') return 'החשבון שבחרת בגוגל אינו מנהל את ערוץ כיסופים. לחץ "התחבר עם גוגל" ובמסך של גוגל בחר את חשבון המותג "קרוב השם" (חשבון היוטיוב של הערוץ) ואשר את כל ההרשאות.';
+    if (code === 'wrong_account') return 'החשבון שנבחר אינו מורשה — רק חשבון שמנהל את ערוץ כיסופים יכול להתחבר.';
+    if (code === 'access_denied') return 'גוגל לא אישרה את ההרשאות (או שהן בוטלו). לחץ "התחבר עם גוגל" שוב, בחר את "קרוב השם" ואשר את כל ההרשאות.';
     if (code === 'popup_closed' || code === 'popup_closed_by_user') return 'חלון ההתחברות של גוגל נסגר לפני הסוף.';
     if (code === 'popup_failed_to_open' || code === 'popup') return 'הדפדפן חסם את חלון ההתחברות — אפשר שוב בלחיצה על הכפתור.';
     if (code === 'interaction_required' || code === 'login_required' || code === 'consent_required') return 'צריך לחבר מחדש את גוגל (לחיצה אחת)';
     if (code === 'gis_load') return 'לא נטען חיבור גוגל — בדוק את האינטרנט ונסה שוב.';
     if (/quota|dailylimitexceeded|quotaexceeded/.test(s)) return 'נגמרה המכסה היומית של יוטיוב — מוצג המידע השמור עד מחר.';
     if (/ratelimit|toomanyrequests|userratelimit/.test(s)) return 'יוטיוב מגביל כרגע בקשות — ננסה שוב בעוד דקה.';
-    if (/insufficient|scope/.test(s)) return 'חסרה הרשאה — לחץ "התחבר מחדש" ואשר את כל ההרשאות.';
-    if (/permission|forbidden|does not have/.test(s)) return 'אין הרשאה לביצוע הפעולה בחשבון הזה.';
+    if (/insufficient|scope/.test(s)) {
+      if (api === 'sheets') return 'חסרה הרשאת גיליונות לגוגל — לחץ "התחבר מחדש" ואשר את כל ההרשאות (כולל גיליונות).';
+      return 'חסרה הרשאה — לחץ "התחבר מחדש" ואשר את כל ההרשאות.';
+    }
+    if (/permission|forbidden|does not have/.test(s)) {
+      if (api === 'sheets') return 'אין לחשבון המחובר הרשאה לגיליון "שיעורים שעוד לא עלו" (הגיליון בבעלות ed3190109@gmail.com). הלוח החי מיוטיוב ממשיך לעבוד.';
+      if (api === 'youtube') return 'אין לחשבון המחובר הרשאת ניהול בערוץ כיסופים. התנתק והתחבר שוב ובחר את חשבון המותג "קרוב השם".';
+      return 'אין הרשאה לביצוע הפעולה בחשבון הזה.';
+    }
     if (/videoNotFound|not found|404/.test(s)) return 'הסרטון לא נמצא ביוטיוב (אולי נמחק או שעבר לערוץ אחר).';
     if (/401|invalid.*credential|unauth|invalid_grant/.test(s) || (e && e.status === 401)) return 'החיבור לגוגל פג — לחיצה אחת מחודשת.';
     if (/failed to fetch|network|load failed|offline/.test(s)) return 'אין חיבור לאינטרנט או ליוטיוב — מוצג המידע השמור.';
@@ -239,59 +260,80 @@
   async function tokenFetch(url, tok, opts) {
     return fetch(url, Object.assign({}, opts || {}, { headers: Object.assign({ Authorization: 'Bearer ' + tok }, (opts && opts.headers) || {}) }));
   }
-  async function parseErr(r) {
+  async function parseErr(r, apiName) {
     let j = null;
     try { j = await r.json(); } catch (_) {}
     const first = j && j.error && Array.isArray(j.error.errors) ? j.error.errors[0] : null;
     const e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
     e.status = r.status;
     e.reason = (first && first.reason) || (j && j.error && j.error.status) || '';
+    if (apiName) e.api = apiName;
     return e;
+  }
+  function apiNameOf(url) {
+    if (url.indexOf(SHEETS) === 0) return 'sheets';
+    if (url.indexOf(YT) === 0) return 'youtube';
+    return '';
   }
   async function api(url, opts, retry) {
     const tok = G.tok;
+    const apiName = apiNameOf(url);
     let r = await tokenFetch(url, tok, opts);
     if (r.status === 401 && retry !== false) {
       const ok = await autoRefresh(false);
       if (ok) r = await tokenFetch(url, G.tok, opts);
     }
-    if (!r.ok) { const e = await parseErr(r); if (r.status === 401) e.auth = true; throw e; }
+    if (!r.ok) { const e = await parseErr(r, apiName); if (r.status === 401) e.auth = true; throw e; }
     return r.json();
   }
   const yt = (p, o) => api(YT + p, o);
 
   /* ===================== identity ===================== */
-  /* החשבון שמנהל את הערוץ הוא חשבון מותג, לכן mine=true לא מחזיר אותו. בודקים לפי מזהה הערוץ
-     וגם שהטוקן באמת נותן הרשאת ניהול (קריאת סטטוסים מהפלייליסט של ההעלאות). */
+  /* בדיקת הרשאה אמיתית: החשבון שמנהל את ערוץ כיסופים הוא חשבון המותג "קרוב השם".
+     קודם בודקים mine=true — הערוץ של החשבון שאליו הונפק הטוקן חייב להיות ערוץ כיסופים.
+     גיבוי: קריאת סטטוסים מפלייליסט ההעלאות — סרטון לא-ציבורי נראה רק למי שיש לו הרשאת ניהול.
+     בדיקת זהות המייל לבדה אינה הוכחה: טוקן של החשבון האישי קורא את הערוץ הציבורי וחוזר בלי שגיאה. */
   async function verifyChannelAccess(tok) {
-    const rc = await tokenFetch(YT + 'channels?part=id,contentDetails,snippet&id=' + CHANNEL_ID, tok);
-    if (!rc.ok) throw await parseErr(rc);
-    const chJson = await rc.json();
-    const ch = chJson && chJson.items && chJson.items[0];
-    if (!ch || ch.id !== CHANNEL_ID) throw err('wrong_channel');
-    const up = ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
-    let ok = false;
-    if (up) {
-      try {
-        const rp = await tokenFetch(YT + 'playlistItems?part=status,contentDetails&maxResults=5&playlistId=' + encodeURIComponent(up), tok);
-        if (rp.ok) {
-          const pj = await rp.json();
-          const items = (pj && pj.items) || [];
-          ok = items.some((it) => it.status && it.status.privacyStatus);
+    let mineNote = '';
+    try {
+      const rm = await tokenFetch(YT + 'channels?part=id,snippet&mine=true', tok);
+      if (rm.ok) {
+        const mj = await rm.json();
+        const mc = mj && mj.items && mj.items[0];
+        if (mc && mc.id === CHANNEL_ID) return { ch: mc, via: 'mine' };
+        mineNote = mc ? ('החשבון מחובר לערוץ "' + ((mc.snippet && mc.snippet.title) || '') + '" ולא לכיסופים') : 'אין ערוץ לחשבון הזה';
+      } else {
+        const me = await parseErr(rm, 'youtube');
+        mineNote = 'mine=true: ' + (me.reason || me.message || ('HTTP ' + rm.status));
+      }
+    } catch (e) { mineNote = 'mine=true: ' + (e && (e.message || e.code)); }
+
+    try {
+      const rc = await tokenFetch(YT + 'channels?part=id,contentDetails,snippet&id=' + CHANNEL_ID, tok);
+      if (rc.ok) {
+        const chJson = await rc.json();
+        const ch = chJson && chJson.items && chJson.items[0];
+        const up = ch && ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
+        if (ch && ch.id === CHANNEL_ID && up) {
+          const rp = await tokenFetch(YT + 'playlistItems?part=status,contentDetails&maxResults=50&playlistId=' + encodeURIComponent(up), tok);
+          if (rp.ok) {
+            const pj = await rp.json();
+            const items = (pj && pj.items) || [];
+            if (items.some((it) => it.status && it.status.privacyStatus && it.status.privacyStatus !== 'public')) {
+              return { ch, via: 'private-items' };
+            }
+            if (!mineNote) mineNote = 'פלייליסט ההעלאות מחזיר רק סרטונים ציבוריים';
+          } else if (!mineNote) {
+            const pe = await parseErr(rp, 'youtube');
+            mineNote = 'playlistItems: ' + (pe.reason || pe.message || ('HTTP ' + rp.status));
+          }
         }
-      } catch (_) {}
-    }
-    if (!ok) {
-      try {
-        const rm = await tokenFetch(YT + 'channels?part=id&mine=true', tok);
-        if (rm.ok) {
-          const mj = await rm.json();
-          ok = ((mj.items || [])[0] || {}).id === CHANNEL_ID;
-        }
-      } catch (_) {}
-    }
-    if (!ok) throw err('wrong_channel');
-    return ch;
+      }
+    } catch (_) {}
+
+    const e = err('wrong_channel');
+    if (mineNote) e.detail = mineNote;
+    throw e;
   }
   async function acceptToken(r) {
     const tok = r && r.access_token;
@@ -303,15 +345,17 @@
       if (ru.ok) ui = await ru.json();
     } catch (_) {}
     const email = String((ui && ui.email) || '').toLowerCase();
-    if (email && email !== OWNER_EMAIL) {
-      revoke(tok);
-      throw err('wrong_account');
-    }
-    const ch = await verifyChannelAccess(tok).catch((e) => { revoke(tok); throw e; });
+    // אין דוחים לפי מייל: חשבון המותג "קרוב השם" הוא שמנהל את הערוץ, והמייל שלו אינו ed3190109@gmail.com.
+    // ההרשאה נבדקת לפי ניהול אמיתי של הערוץ (verifyChannelAccess).
+    const acc = await verifyChannelAccess(tok).catch((e) => {
+      if (e && e.code === 'wrong_channel') e.detail = 'חשבון: ' + (email || 'ללא מייל') + (e.detail ? ' · ' + e.detail : '');
+      revoke(tok); throw e;
+    });
+    const ch = acc.ch;
     G.tok = tok; G.exp = exp;
-    G.email = email || OWNER_EMAIL;
-    G.name = (ui && ui.name) || (ch.snippet && ch.snippet.title) || '';
-    G.status = 'live'; G.error = ''; G.wasConnected = true;
+    G.email = email || (ch.snippet && ch.snippet.title) || OWNER_EMAIL;
+    G.name = (ch.snippet && ch.snippet.title) || (ui && ui.name) || '';
+    G.status = 'live'; G.error = ''; G.errorRaw = ''; G.wasConnected = true;
     save();
   }
 
@@ -330,7 +374,7 @@
         return true;
       } catch (e) {
         const code = e && e.code;
-        if (code === 'wrong_account' || code === 'wrong_channel') { G.status = 'error'; G.error = humanErr(e); }
+        if (code === 'wrong_account' || code === 'wrong_channel') { G.status = 'error'; G.error = humanErr(e); G.errorRaw = rawErr(e); }
         else if (!(G.status === 'live' && Date.now() < G.exp)) { G.status = 'needs'; }
         return false;
       } finally {
@@ -345,22 +389,23 @@
     if (G.busy) return;
     if (refreshing) { try { await refreshing; } catch (_) {} if (G.status === 'live') return; }
     G.busy = true;
-    G.status = 'connecting'; G.error = '';
+    G.status = 'connecting'; G.error = ''; G.errorRaw = '';
     sync();
     try {
       let r;
-      try { r = await requestToken('select_account'); }
+      // כמו באתר הקודם שעבד: קודם מבקשים הסכמה מלאה (select_account consent) כדי שאפשר יהיה לבחור את חשבון המותג "קרוב השם"
+      try { r = await requestToken('select_account consent'); }
       catch (e) {
         if (e && (e.code === 'access_denied' || e.code === 'popup_closed' || e.code === 'popup_closed_by_user')) throw e;
-        r = await requestToken('select_account consent');
+        r = await requestToken('select_account');
       }
       await acceptToken(r);
       await loadLive(true);
       sheetSoft(true);
     } catch (e) {
       const code = e && e.code;
-      if (code === 'wrong_account' || code === 'wrong_channel') { G.status = 'error'; G.error = humanErr(e); }
-      else { G.status = G.wasConnected ? 'needs' : 'off'; G.error = humanErr(e); }
+      if (code === 'wrong_channel' || code === 'wrong_account') { G.status = 'error'; G.error = humanErr(e); G.errorRaw = rawErr(e); }
+      else { G.status = G.wasConnected ? 'needs' : 'off'; G.error = humanErr(e); G.errorRaw = rawErr(e); }
     }
     G.busy = false;
     sync();
@@ -437,11 +482,12 @@
         }
         const now = Date.now();
         G.sched = buildScheduled(vids, now);
-        G.fetchedAt = now; G.error = ''; G.status = 'live';
+        G.fetchedAt = now; G.error = ''; G.errorRaw = ''; G.status = 'live';
       } catch (e) {
-        G.error = humanErr(e);
+        G.error = humanErr(e); G.errorRaw = rawErr(e);
         if (e && e.code === 'wrong_channel') G.status = 'error';
         else if (e && e.auth) G.status = 'needs';
+        else if (isPermErr(e) && !G.sched) G.status = 'error'; // אין הרשאת ניהול לערוץ — לא מציגים "אין מתוזמנים" מטעה
         else if (!G.sched) G.status = 'live'; // הטוקן תקין, שליפת הנתונים נכשלה — נשארים מחוברים ומציגים את השמור
         if (!G.sched) G.sched = null;
       } finally {
@@ -464,7 +510,7 @@
     if (!force && G.sheet && Date.now() - G.sheetAt < 5 * 60000) return Promise.resolve(G.sheet);
     sheetPromise = (async () => {
       try {
-        G.sheetErr = '';
+        G.sheetErr = ''; G.sheetErrRaw = '';
         const range = encodeURIComponent("'שיעורים'!A1:Q2000");
         const j = await api(SHEETS + SHEET_ID + '/values/' + range + '?valueRenderOption=FORMATTED_VALUE');
         const rows = (j && j.values) || [];
@@ -494,9 +540,9 @@
           }
         }
         G.sheet = { total, byReason, ready, at: Date.now() };
-        G.sheetAt = Date.now(); G.sheetErr = '';
+        G.sheetAt = Date.now(); G.sheetErr = ''; G.sheetErrRaw = '';
       } catch (e) {
-        G.sheetErr = humanErr(e);
+        G.sheetErr = humanErr(e); G.sheetErrRaw = rawErr(e);
       } finally {
         sheetPromise = null; scheduleSync();
       }
@@ -626,7 +672,8 @@
       return {
         cls: 'is-err',
         html: '<span class="g-ico">' + ICONS.off + '</span>' +
-          '<span class="g-bar-txt"><b>אין חיבור פעיל.</b> ' + esc(G.error || '') + '</span>' +
+          '<span class="g-bar-txt"><b>לא מחובר.</b> ' + esc(G.error || '') +
+          (G.errorRaw ? ' <span class="g-err-raw" dir="ltr">(' + esc(G.errorRaw) + ')</span>' : '') + '</span>' +
           '<span class="g-bar-actions"><button class="g-btn" id="gConnect" type="button">' + ICONS.g + '<span>התחבר עם גוגל</span></button></span>',
       };
     }
@@ -640,7 +687,7 @@
 
   function renderBar(bar) {
     const st = barState();
-    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.loadingLive ? '1' : '0') + '|' + st.cls;
+    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '') + '|' + (G.loadingLive ? '1' : '0') + '|' + st.cls;
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig;
     bar.className = 'g-bar ' + st.cls;
@@ -660,7 +707,8 @@
   function driveCardHtml() {
     if (G.status !== 'live') return '';
     if (G.sheetErr && !G.sheet) {
-      return '<div class="g-drive" id="gDrive"><div class="g-drive-h">' + ICONS.sheet + '<b>הגיליון "שיעורים שעוד לא עלו"</b></div><p class="g-drive-err">' + esc(G.sheetErr) + '</p></div>';
+      return '<div class="g-drive" id="gDrive"><div class="g-drive-h">' + ICONS.sheet + '<b>הגיליון "שיעורים שעוד לא עלו"</b></div><p class="g-drive-err">' + esc(G.sheetErr) + '</p>' +
+        (G.sheetErrRaw ? '<p class="g-drive-raw" dir="ltr">' + esc(G.sheetErrRaw) + '</p>' : '') + '</div>';
     }
     if (!G.sheet) {
       return '<div class="g-drive" id="gDrive"><div class="g-drive-h">' + ICONS.sheet + '<b>הגיליון "שיעורים שעוד לא עלו"</b><span class="g-spin sm"></span></div></div>';
@@ -899,12 +947,12 @@
       d.innerHTML = html;
       d = d.firstElementChild;
       body.parentNode.insertBefore(d, body.nextSibling);
-    } else if (d.dataset.sig !== html.length + ':' + (G.sheetAt || 0) + ':' + (G.sheetErr || '').length) {
+    } else if (d.dataset.sig !== html.length + ':' + (G.sheetAt || 0) + ':' + (G.sheetErr || '').length + ':' + (G.sheetErrRaw || '').length) {
       const t = document.createElement('div'); t.innerHTML = html;
       d.replaceWith(t.firstElementChild);
       d = sec.querySelector('#gDrive');
     }
-    if (d) d.dataset.sig = html.length + ':' + (G.sheetAt || 0) + ':' + (G.sheetErr || '').length;
+    if (d) d.dataset.sig = html.length + ':' + (G.sheetAt || 0) + ':' + (G.sheetErr || '').length + ':' + (G.sheetErrRaw || '').length;
   }
 
   function applyStats(view) {
@@ -937,15 +985,16 @@
     return '<h2 class="section-title">' + ICONS.g + ' חיבור לגוגל (לבעל האתר בלבד)</h2>' +
       '<div class="card card-pad set-card g-setcard" id="gSetCard">' +
       '<h3>' + ICONS.g + ' חיבור החשבון <span class="g-set-right">' + stateLine + '</span></h3>' +
-      '<p>האתר יכול להתחבר ישירות לחשבון הגוגל של <b>' + OWNER_EMAIL + '</b> — לקרוא מיוטיוב אילו שיעורים באמת מתוזמנים (גם פרטיים), לדחות אותם בשבוע, ולקרוא את הגיליון "שיעורים שעוד לא עלו".</p>' +
+      '<p>האתר מתחבר ישירות ליוטיוב ולגיליון עם חשבון המותג <b>"קרוב השם"</b> (החשבון שמנהל את ערוץ כיסופים) — לקרוא מיוטיוב אילו שיעורים באמת מתוזמנים (גם פרטיים), לדחות אותם בשבוע, ולקרוא את הגיליון "שיעורים שעוד לא עלו". במסך הבחירה של גוגל בוחרים את <b>"קרוב השם"</b>, לא את החשבון האישי.</p>' +
       '<ul>' +
-      '<li><b>רק הבעלים:</b> רק ' + OWNER_EMAIL + ' יכול להתחבר ולבצע פעולות. כל מי שמחובר בחשבון אחר נדחה אוטומטית, ושאר חברי הצוות רואים את הלוח השמור במצב צפייה בלבד.</li>' +
+      '<li><b>רק מנהל הערוץ:</b> רק חשבון שמנהל את ערוץ כיסופים (חשבון המותג "קרוב השם", שנבחר במסך של גוגל) יכול להתחבר ולבצע פעולות. חשבון שאינו מנהל את הערוץ נדחה, ושאר חברי הצוות רואים את הלוח השמור במצב צפייה בלבד.</li>' +
       '<li><b>מתחברים פעם אחת:</b> החיבור נשמר בדפדפן הזה (localStorage) והטוקן של גוגל מתחדש לבד בשקט כל עוד את/ה מחובר לחשבון הגוגל בדפדפן. אין סיסמה ואין מפתח סודי בקוד.</li>' +
       '<li><b>מה נגיש:</b> ניהול ערוץ כיסופים ביוטיוב (קריאה ודחיית תזמון) והגיליון "שיעורים שעוד לא עלו" (קריאה וכתיבת יומן שינויים בלשונית "' + esc(DRIVE_TAB) + '"). האתר לא נוגע בשאר הדרייב.</li>' +
       '<li><b>אפשר לבטל:</b> "התנתק" מוחק את החיבור מהדפדפן ומבטל את הטוקן; אפשר גם לבטל את ההרשאה בחשבון גוגל תחת <a href="' + PERMISSIONS_URL + '" target="_blank" rel="noopener">אפליקציות צד שלישי</a>.</li>' +
       '<li><b>פרטיות:</b> הטוקן נשמר רק בדפדפן שלך ואינו נשלח לשום שרת של האתר (אין שרת). הטוקן נמחק בלחיצה על "התנתק".</li>' +
       '</ul>' +
       (G.error ? '<p class="g-set-err">' + esc(G.error) + '</p>' : '') +
+      (G.errorRaw ? '<p class="g-set-raw" dir="ltr">' + esc(G.errorRaw) + '</p>' : '') +
       (action ? '<div class="g-set-actions">' + action + '</div>' : '') +
       '</div>';
   }
@@ -955,7 +1004,7 @@
     if (!view || view.hidden) return;
     const head = view.querySelector('.page-head');
     if (!head) return;
-    const sig = G.status + '|' + G.email + '|' + (G.error || '');
+    const sig = G.status + '|' + G.email + '|' + (G.error || '') + '|' + (G.errorRaw || '');
     let wrap = view.querySelector('#gSetWrap');
     if (!wrap) {
       wrap = document.createElement('div');
@@ -1066,7 +1115,7 @@
     state: G, parseTitle, addDaysLocal, buildScheduled, liveBoardHtml, fullWhen, dayLabel,
     fmtDur, isoDurSec, shiftPlan, detectCollisions, settingsCardHtml, driveCardHtml, performShift, sheetLog, autoRefresh,
     connectClick, disconnectClick, openShiftModal, loadLive, loadSheet, sheetLog,
-    acceptToken, connect: connectClick,
+    acceptToken, connect: connectClick, humanErr, rawErr, verifyChannelAccess,
     _setToken: (tok, exp, email) => { G.tok = tok; G.exp = exp; G.email = email; G.wasConnected = true; G.status = 'live'; G.wasConnected = true; },
     _setSched: (list) => { G.sched = list; G.fetchedAt = Date.now(); G.status = 'live'; },
     _sync: sync,
