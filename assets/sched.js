@@ -76,7 +76,7 @@
     const title = titleTxt || realSub || 'שיעור שבועי';
     const subLine = titleTxt && realSub ? realSub : '';
     const seriesLine = [series, numTxt ? 'שיעור ' + numTxt : ''].filter(Boolean).join(' · ');
-    const src = (day && day.source) === 'youtube' ? 'מתוזמן ליוטיוב' : 'בלוח ההעלאות';
+    const src = 'מתוזמן ליוטיוב';
     return {
       series, num: numTxt, seriesLine, title, sub: subLine,
       place: String(l.place || '').trim(), dur: String(l.dur || '').trim(), src,
@@ -174,7 +174,7 @@
             <span class="sday-time">${ICONS.clock}${esc(day.time || '20:45')}</span>
           </header>
           <div class="sday-lessons">${rows}</div>
-          <div class="sday-foot">${isNext ? '<span class="tag ready">המתוזמן הבא</span>' : ''}<span class="sday-src">${esc(src)}</span></div>
+          <div class="sday-foot"><span class="tag gold">מתוזמן ליוטיוב</span>${isNext ? '<span class="tag ready">המתוזמן הבא</span>' : ''}<span class="sday-src">${esc(src)}</span></div>
         </article>
       </li>`);
     });
