@@ -1,7 +1,8 @@
 /* כיסופים · חיבור לגוגל: לוח מתוזמנים חי מיוטיוב, דחייה אמיתית בשבוע, קריאת הגיליון ויומן שינויים
    - התחברות עם Google Identity Services (טוקן בדפדפן, בלי שום סוד בקוד)
    - החיבור נשמר ב-localStorage ומתחדש לבד (שקט, בלי מסך הסכמה) כל עוד חשבון הגוגל מחובר בדפדפן
-   - רק ed3190109@gmail.com (בעל ערוץ כיסופים) יכול להתחבר ולבצע פעולות; כל השאר צופים בלבד */
+   - רק ed3190109@gmail.com (בעל ערוץ כיסופים) יכול להתחבר ולבצע פעולות; כל השאר צופים בלבד
+   - הערוץ UCarFl_c_N1X-PqpiStJxwHA הוא חשבון מותג ("קרוב השם") — בודקים גישה לפי מזהה הערוץ + הרשאת ניהול, לא לפי mine=true */
 (() => {
   'use strict';
 
@@ -179,7 +180,6 @@
           client_id: CLIENT_ID,
           scope: SCOPES,
           include_granted_scopes: true,
-          login_hint: OWNER_EMAIL,
           callback: (r) => { if (r && r.error) no(err(r.error, { detail: r.error_description || '' })); else ok(r); },
           error_callback: (e) => no(err((e && e.type) || 'popup')),
         });
@@ -219,7 +219,7 @@
     const code = (e && e.code) || '';
     const s = (code + ' ' + ((e && (e.reason || '')) || '') + ' ' + ((e && e.message) || '')).toLowerCase();
     if (code === 'wrong_account') return 'רק ' + OWNER_EMAIL + ' יכול להתחבר ולבצע פעולות — החשבון שבחרת אינו מורשה. האתר נשאר במצב צפייה בלבד.';
-    if (code === 'wrong_channel') return 'החשבון אינו מנהל את ערוץ כיסופים. רק ' + OWNER_EMAIL + ' יכול להתחבר — שאר חברי הצוות צופים בלבד.';
+    if (code === 'wrong_channel') return 'החשבון אינו מנהל את ערוץ כיסופים. התחבר עם ' + OWNER_EMAIL + ' ובחר בחשבון המותג "קרוב השם" (הערוץ "הרב דוד גבירצמן - כיסופים") — לא בחשבון האישי.';
     if (code === 'access_denied') return 'ההרשאה לא אושרה בגוגל — בלי אישור אי אפשר לקרוא את המתוזמנים או לשנות תזמון.';
     if (code === 'popup_closed' || code === 'popup_closed_by_user') return 'חלון ההתחברות של גוגל נסגר לפני הסוף.';
     if (code === 'popup_failed_to_open' || code === 'popup') return 'הדפדפן חסם את חלון ההתחברות — אפשר שוב בלחיצה על הכפתור.';
@@ -261,6 +261,38 @@
   const yt = (p, o) => api(YT + p, o);
 
   /* ===================== identity ===================== */
+  /* החשבון שמנהל את הערוץ הוא חשבון מותג, לכן mine=true לא מחזיר אותו. בודקים לפי מזהה הערוץ
+     וגם שהטוקן באמת נותן הרשאת ניהול (קריאת סטטוסים מהפלייליסט של ההעלאות). */
+  async function verifyChannelAccess(tok) {
+    const rc = await tokenFetch(YT + 'channels?part=id,contentDetails,snippet&id=' + CHANNEL_ID, tok);
+    if (!rc.ok) throw await parseErr(rc);
+    const chJson = await rc.json();
+    const ch = chJson && chJson.items && chJson.items[0];
+    if (!ch || ch.id !== CHANNEL_ID) throw err('wrong_channel');
+    const up = ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
+    let ok = false;
+    if (up) {
+      try {
+        const rp = await tokenFetch(YT + 'playlistItems?part=status,contentDetails&maxResults=5&playlistId=' + encodeURIComponent(up), tok);
+        if (rp.ok) {
+          const pj = await rp.json();
+          const items = (pj && pj.items) || [];
+          ok = items.some((it) => it.status && it.status.privacyStatus);
+        }
+      } catch (_) {}
+    }
+    if (!ok) {
+      try {
+        const rm = await tokenFetch(YT + 'channels?part=id&mine=true', tok);
+        if (rm.ok) {
+          const mj = await rm.json();
+          ok = ((mj.items || [])[0] || {}).id === CHANNEL_ID;
+        }
+      } catch (_) {}
+    }
+    if (!ok) throw err('wrong_channel');
+    return ch;
+  }
   async function acceptToken(r) {
     const tok = r && r.access_token;
     if (!tok) throw err('no_token');
@@ -275,16 +307,7 @@
       revoke(tok);
       throw err('wrong_account');
     }
-    const chJson = await (async () => {
-      const rc = await tokenFetch(YT + 'channels?part=snippet&mine=true', tok);
-      if (!rc.ok) throw await parseErr(rc);
-      return rc.json();
-    })();
-    const ch = chJson && chJson.items && chJson.items[0];
-    if (!ch || ch.id !== CHANNEL_ID) {
-      revoke(tok);
-      throw err('wrong_channel');
-    }
+    const ch = await verifyChannelAccess(tok).catch((e) => { revoke(tok); throw e; });
     G.tok = tok; G.exp = exp;
     G.email = email || OWNER_EMAIL;
     G.name = (ui && ui.name) || (ch.snippet && ch.snippet.title) || '';
@@ -326,10 +349,10 @@
     sync();
     try {
       let r;
-      try { r = await requestToken(''); }
+      try { r = await requestToken('select_account'); }
       catch (e) {
         if (e && (e.code === 'access_denied' || e.code === 'popup_closed' || e.code === 'popup_closed_by_user')) throw e;
-        r = await requestToken('consent');
+        r = await requestToken('select_account consent');
       }
       await acceptToken(r);
       await loadLive(true);
@@ -396,7 +419,7 @@
     loadingLivePromise = (async () => {
       G.loadingLive = true; scheduleSync();
       try {
-        const chJ = await yt('channels?part=contentDetails,snippet&mine=true');
+        const chJ = await yt('channels?part=contentDetails,snippet&id=' + CHANNEL_ID);
         const ch = chJ && chJ.items && chJ.items[0];
         if (!ch || ch.id !== CHANNEL_ID) throw err('wrong_channel');
         const up = ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads;
