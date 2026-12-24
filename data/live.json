@@ -1,8 +1,8 @@
 {
- "fetchedAt": "2026-12-23T18:27:07+02:00",
+ "fetchedAt": "2026-12-24T07:37:26+02:00",
  "sources": {
   "youtube": {
-   "ok": true,
+   "ok": false,
    "count": 1172,
    "updatedAt": "2026-12-23",
    "url": "https://www.youtube.com/@kisufim",
@@ -79,12 +79,13 @@
      "published": "2026-12-09",
      "url": "https://www.youtube.com/shorts/GlrL5wWxkdo"
     }
-   ]
+   ],
+   "error": "HTTP Error 503: Service Unavailable"
   },
   "spotify": {
    "ok": true,
-   "count": 983,
-   "updatedAt": "2026-12-23",
+   "count": 954,
+   "updatedAt": "2026-12-24",
    "url": "https://open.spotify.com/show/4Pg193G2e1G7CWjan0jvwT",
    "latest": [
     {
@@ -152,7 +153,7 @@
   "kolhalashon": {
    "ok": true,
    "count": 789,
-   "updatedAt": "2026-12-23T18:27:07+02:00",
+   "updatedAt": "2026-12-24T07:37:26+02:00",
    "url": "https://www.kolhalashon.com/he/regularSite/ravs/3042",
    "latest": [
     {
