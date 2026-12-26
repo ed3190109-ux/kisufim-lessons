@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חבר רענון אוטומטי ליוטיוב · כיסופים</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#f2f7f4;--card:#fff;--ink:#12241d;--muted:#5b6f66;--line:#d9e6df;--green:#1f8a5f;--deep:#0f2a21;--soft:#e7f3ec;--warn:#b45309;--warnbg:#fff4e5;--err:#b3261e;--errbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#081a14;--card:#0f2a21;--ink:#e8f3ee;--muted:#a3bdb1;--line:#1f4437;--green:#6fc09d;--deep:#06140f;--soft:#12362a;--warn:#fbbf24;--warnbg:#2a2110;--err:#f87171;--errbg:#2a1513}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,"Arial Hebrew",Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.top img{width:40px;height:40px;border-radius:10px}
+.top b{display:block;font-size:18px;line-height:1.2}
+.top span{color:var(--muted);font-size:13px}
+h1{font-size:22px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 6px 20px rgba(15,42,33,.06)}
+.card h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--green);font-size:14px;font-weight:700;flex:0 0 auto}
+p{margin:0 0 10px}
+ol,ul{margin:0 0 10px;padding-inline-start:20px}
+li{margin:0 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#04120c;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mono{direction:ltr;text-align:left;font:13px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:10px;word-break:break-all;white-space:pre-wrap}
+input[type=password],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;direction:ltr;text-align:left}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 6px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.err{background:var(--errbg);color:var(--err);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0;word-break:break-word}
+.ok{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
+.hidden{display:none!important}
+.foot{color:var(--muted);font-size:13px;margin-top:18px}
+a{color:var(--green)}
+.copy-ok{color:var(--green);font-size:13px;margin-inline-start:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="icon-192.png" alt="">
+    <div><b>כיסופים · ניהול שיעורים</b><span>חיבור רענון אוטומטי ליוטיוב</span></div>
+  </div>
+
+  <h1>חבר רענון אוטומטי ליוטיוב</h1>
+  <p class="lead">פעם אחת נותנים הרשאה לקרוא את המתוזמנים של הערוץ, ומאז לוח הזמנים באתר מתעדכן לבד כל חצי שעה. הקריאה היא בקריאה בלבד (youtube.readonly) — שום דבר בערוץ לא משתנה.</p>
+
+  <div class="card" id="card1">
+    <h2><span class="step">1</span> אישור מגוגל</h2>
+    <p>לחץ על הכפתור, ובמסך של גוגל בחר את חשבון המותג <b>קרוב השם</b> (זה שהערוץ יושב עליו) ואשר גישה.</p>
+    <div class="row">
+      <button class="btn" id="authBtn" type="button">התחבר עם גוגל</button>
+      <button class="btn ghost" id="uriToggle" type="button">מה כתובת החזרה?</button>
+    </div>
+    <div id="uriBox" class="hidden" style="margin-top:12px">
+      <label for="uriTxt">אם גוגל מציגה שגיאה redirect_uri_mismatch: ב-Google Cloud Console → Credentials → ה-OAuth client → Authorized redirect URIs → הוסף בדיוק את הכתובת הזאת:</label>
+      <div class="mono" id="uriTxt"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="card2">
+    <h2><span class="step">2</span> קוד ההרשאה התקבל</h2>
+    <div id="codeErr" class="err hidden"></div>
+    <div id="codeOk">
+      <p>הקוד התקבל. הקוד חי רק כמה דקות — מיד:</p>
+      <label for="secretInp">ה-Client Secret של אותו OAuth client (מ-Google Cloud Console → Credentials). נדרש כדי להמיר את הקוד לטוקן; הוא נשלח רק לגוגל ולא נשמר בעמוד.</label>
+      <input id="secretInp" type="password" autocomplete="off" spellcheck="false" placeholder="GOCSPX-…">
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="exchangeBtn" type="button">צור טוקן רענון</button>
+        <span id="excState" style="color:var(--muted);font-size:14px"></span>
+      </div>
+      <div id="excErr" class="err hidden" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="card3">
+    <h2><span class="step">3</span> הטוקן מוכן</h2>
+    <div id="chanInfo" class="ok"></div>
+    <p><b>טוקן הרענון</b> — העתק ושמור ב-GitHub:</p>
+    <div class="mono" id="tokenTxt"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="tokenCopy" type="button">העתק טוקן</button>
+    </div>
+    <p style="margin-top:14px"><b>מה עושים עם זה (בפעם אחת):</b></p>
+    <ol>
+      <li>בריפו <span class="mono" style="display:inline;padding:2px 6px">kisufim-lessons</span> → Settings → Secrets and variables → Actions.</li>
+      <li>New repository secret בשם <span class="mono" style="display:inline;padding:2px 6px">YT_REFRESH_TOKEN</span> — הדבק את הטוקן מלמעלה.</li>
+      <li>עוד Secret בשם <span class="mono" style="display:inline;padding:2px 6px">GOOGLE_CLIENT_SECRET</span> — הדבק את ה-Client Secret שהזנת בשלב 2.</li>
+      <li>ואז: Actions → “Refresh scheduled lessons (YouTube)” → Run workflow. מכאן זה רץ לבד כל חצי שעה.</li>
+    </ol>
+    <div class="note">אם ה-OAuth consent screen במצב Testing — טוקן הרענון פג אחרי 7 ימים. לכן כדאי להעביר אותו ל-Production (Publish app), גם אם גוגל תציג אזהרת "אפליקציה לא מאומתת".</div>
+  </div>
+
+  <p class="foot">העמוד לא שומר כלום: לא בדפדפן, לא בשרת. הסודות נכנסים רק ל-GitHub Secrets. <a href="./">חזרה לאתר</a></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const CLIENT_ID = '487752207548-dg5afikpktreu9k0j5fqfq77rgmqeh1i.apps.googleusercontent.com';
+  const SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
+  const CHANNEL_ID = 'UCarFl_c_N1X-PqpiStJxwHA';
+  const UPLOADS = 'UUarFl_c_N1X-PqpiStJxwHA';
+  const REDIRECT = location.origin + location.pathname;
+  const $ = (id) => document.getElementById(id);
+
+  const qs = new URLSearchParams(location.search);
+  $('uriTxt').textContent = REDIRECT;
+  $('uriToggle').addEventListener('click', () => $('uriBox').classList.toggle('hidden'));
+
+  function copy(txt, btn) {
+    const done = () => {
+      const old = btn.textContent;
+      btn.textContent = 'הועתק ✓';
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, () => fallback(txt, done));
+    } else fallback(txt, done);
+  }
+  function fallback(txt, done) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (_) {}
+    ta.remove();
+  }
+
+  $('authBtn').addEventListener('click', () => {
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { sessionStorage.setItem('kisOauthState', state); } catch (_) {}
+    const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    u.searchParams.set('client_id', CLIENT_ID);
+    u.searchParams.set('redirect_uri', REDIRECT);
+    u.searchParams.set('response_type', 'code');
+    u.searchParams.set('scope', SCOPE);
+    u.searchParams.set('access_type', 'offline');
+    u.searchParams.set('prompt', 'consent');
+    u.searchParams.set('state', state);
+    location.href = u.toString();
+  });
+
+  const err = qs.get('error');
+  const code = qs.get('code');
+  if (err) {
+    $('card2').classList.remove('hidden');
+    $('codeOk').classList.add('hidden');
+    $('codeErr').classList.remove('hidden');
+    $('codeErr').textContent = 'גוגל החזירה שגיאה: ' + err + (qs.get('error_description') ? ' — ' + qs.get('error_description') : '') +
+      (err === 'access_denied' ? ' (נדרש לאשר את הגישה)' : '');
+  } else if (code) {
+    const st = qs.get('state');
+    let saved = '';
+    try { saved = sessionStorage.getItem('kisOauthState') || ''; } catch (_) {}
+    $('card2').classList.remove('hidden');
+    if (saved && st && saved !== st) {
+      $('codeOk').classList.add('hidden');
+      $('codeErr').classList.remove('hidden');
+      $('codeErr').textContent = 'ה-state לא תואם. לחץ שוב על "התחבר עם גוגל".';
+    }
+    try { history.replaceState(null, '', REDIRECT); } catch (_) {}
+
+    $('exchangeBtn').addEventListener('click', async () => {
+      const secret = $('secretInp').value.trim();
+      if (!secret) { $('excErr').classList.remove('hidden'); $('excErr').textContent = 'צריך להדביק את ה-Client Secret.'; return; }
+      $('exchangeBtn').disabled = true;
+      $('excState').textContent = 'מחליף קוד לטוקן…';
+      $('excErr').classList.add('hidden');
+      try {
+        const body = new URLSearchParams({
+          code, client_id: CLIENT_ID, client_secret: secret,
+          redirect_uri: REDIRECT, grant_type: 'authorization_code'
+        });
+        const r = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body
+        });
+        const j = await r.json();
+        if (!r.ok || !j.refresh_token) {
+          throw new Error((j.error || ('HTTP ' + r.status)) + (j.error_description ? ' — ' + j.error_description : '') +
+            (!j.refresh_token && r.ok ? ' — לא התקבל refresh_token (נדרש prompt=consent)' : ''));
+        }
+        $('excState').textContent = 'בודק הרשאה ליוטיוב…';
+        let info = 'הטוקן נוצר.';
+        try {
+          const cr = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+            headers: { Authorization: 'Bearer ' + j.access_token }
+          });
+          const cj = await cr.json();
+          const ch = (cj.items || [])[0];
+          if (ch && ch.id === CHANNEL_ID) {
+            info = 'מחובר לערוץ: ' + ch.snippet.title + ' ✓';
+          } else if (ch) {
+            info = 'שים לב: ההרשאה ניתנה לערוץ אחר (' + ch.snippet.title + '), לא לערוץ כיסופים. הטוקן יישמר אבל לא יראה את המתוזמנים של כיסופים.';
+          } else {
+            const pr = await fetch('https://www.googleapis.com/youtube/v3/playlistItems?part=status&playlistId=' + UPLOADS + '&maxResults=1', {
+              headers: { Authorization: 'Bearer ' + j.access_token }
+            });
+            info = pr.ok ? 'ההרשאה נבדקה מול פלייליסט ההעלאות ✓' : 'הטוקן נוצר, אבל בדיקת ההרשאה לערוץ נכשלה (' + pr.status + ').';
+          }
+        } catch (e) { info = 'הטוקן נוצר. בדיקת ההרשאה לערוץ לא הצליחה — אפשר להמשיך ולראות ב-Actions אם הרענון עובד.'; }
+        $('chanInfo').textContent = info;
+        $('tokenTxt').textContent = j.refresh_token;
+        $('card2').classList.add('hidden');
+        $('card3').classList.remove('hidden');
+        $('tokenCopy').addEventListener('click', (ev) => copy(j.refresh_token, ev.currentTarget));
+      } catch (e) {
+        $('excErr').classList.remove('hidden');
+        $('excErr').textContent = 'ההמרה נכשלה: ' + (e && e.message ? e.message : String(e)) + ' — אם הקוד פג, לחץ שוב על "התחבר עם גוגל" (הכפתור למעלה).';
+        $('excState').textContent = '';
+        $('exchangeBtn').disabled = false;
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
