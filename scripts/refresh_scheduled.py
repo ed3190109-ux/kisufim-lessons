@@ -161,4 +161,244 @@ def fetch_videos(token, ids):
 # ---------- ×¤×™×¨×•×§ ×›×•×ª×¨×ª (××§×‘×™×œ ×œ-assets/series.js) ----------
 
 def fix_quotes(s):
-    s = re.sub(r'([\u0590-\u05FF])
+    s = re.sub(r'([\u0590-\u05FF])"([\u0590-\u05FF])', r"\1×´\2", s)
+    s = re.sub(r"([\u0590-\u05FF])'([\u0590-\u05FF])", r"\1×³\2", s)
+    s = re.sub(r'([\u0590-\u05FF])"(?=\s|$|[)\]. ,:;])', r"\1×´", s)
+    s = re.sub(r"([\u0590-\u05FF])'(?=\s|$|[)\]. ,:;])", r"\1×³", s)
+    return s
+
+
+def norm(s):
+    s = re.sub(r'[×´×³"\'`â€™â€œâ€]', "", s or "")
+    s = re.sub(r"[()\[\]{}|ï½œ,.;:!?\-â€“â€”_\n\r\t]", " ", s)
+    s = s.replace("×š", "×›").replace("×", "×").replace("×Ÿ", "× ").replace("×£", "×¤").replace("×¥", "×¦")
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def split_series(left):
+    raw = re.sub(r"\s+", " ", (left or "")).strip()
+    is_new = raw.startswith("×¡×“×¨×” ×—×“×©×”")
+    t = re.sub(r"^×¡×“×¨×” ×—×“×©×”[!]?\s*", "", raw).strip()
+    parts = [p.strip() for p in re.split(r"\s+[-â€“â€”]\s+", t) if p.strip()]
+    if len(parts) == 1:
+        return {"series": t, "sub": "×¡×“×¨×” ×—×“×©×”" if is_new else ""}
+    last = parts[-1]
+    mm = re.match(r"^××¢×©×”\s+([\u0590-\u05FF\"×³×´']{1,3})\s+(×.+)$", last)
+    if mm:
+        sub = " Â· ".join(parts[:-1] + ["××¢×©×” " + mm.group(1)])
+        return {"series": fix_quotes(("××¢×©×” " + mm.group(2)).strip()), "sub": sub}
+    rest = list(parts[1:])
+    if is_new:
+        rest.append("×¡×“×¨×” ×—×“×©×”")
+    return {"series": fix_quotes(parts[0]), "sub": " Â· ".join(rest)}
+
+
+def parse_title(raw):
+    full = fix_quotes(re.sub(r"\s+", " ", raw or "").strip())
+    place_rx = re.compile(r"\((?:" + "|".join(PLACES) + r")[^)]*\)")
+    pm = place_rx.search(full)
+    place = ""
+    if pm:
+        pl = re.search(r"(?:" + "|".join(PLACES) + r")", pm.group(0))
+        place = pl.group(0) if pl else ""
+
+    def clean(s):
+        s = place_rx.sub(" ", s)
+        s = re.sub(r"\{\s*\d{1,3}\s*\}", " ", s)
+        s = re.sub(r"\s+", " ", s)
+        return re.sub(r"^[\s\-â€“â€”|]+|[\s\-â€“â€”|]+$", "", s).strip()
+
+    raw_segs = [s.strip() for s in re.split(r"\s*[|ï½œ]\s*", full) if s.strip()]
+    raw_segs = [
+        s for s in raw_segs
+        if not re.search(r"×’×‘×™×¨×¦××Ÿ", s) and not re.search(r"Gwirtzman", s, re.I)
+        and not s.startswith("×¤×©×•×˜ ×œ×—×™×•×ª ×¢× ×”×©×")
+    ]
+    raw_segs = [c for c in (clean(s) for s in raw_segs) if c]
+
+    segs = []
+    for sg in raw_segs:
+        m = re.match(r"^(.{2,60}?)\s+[-â€“â€”]\s+(.+)$", sg)
+        if m and re.search(r"\d{1,3}\s*$", m.group(1)) and not re.search(r"\d{1,3}\s*$", m.group(2)):
+            segs.append(m.group(1).strip())
+            segs.append(m.group(2).strip())
+        else:
+            segs.append(sg)
+
+    series = num = sub = num_seg = ""
+    for seg in segs:
+        if series:
+            break
+        m = re.match(r"^(.*?)[\s\-â€“â€”]*#?\s*(\d{1,3})$", seg)
+        if not m:
+            continue
+        left = re.sub(r"[\s\-â€“â€”]+$", "", m.group(1)).strip()
+        if len(left) < 2:
+            continue
+        sp = split_series(left)
+        if not sp["series"]:
+            continue
+        series = sp["series"]
+        sub = sp["sub"]
+        num = m.group(2)
+        num_seg = seg
+
+    if not series:
+        for seg in segs:
+            if re.search(r"××©×™×—×•×ª ×”×¨|^×©×™×—×•×ª ×”×¨", seg):
+                series = "×©×™×—×•×ª ×”×¨×´×Ÿ"
+                num_seg = seg
+                break
+
+    topic = ""
+    used = {norm(series), norm(sub)} - {""}
+    others = []
+    for s in segs:
+        if s == num_seg:
+            continue
+        n = norm(s)
+        if not n or n in used:
+            continue
+        if s.startswith("×¡×“×¨×” ×—×“×©×”"):
+            continue
+        if series and n.startswith(norm(series)) and len(n) <= len(norm(series)) + 4:
+            continue
+        others.append(s)
+    if others:
+        topic = sorted(others, key=len, reverse=True)[0]
+
+    if series.startswith("×©×™×—×•×ª ×”×¨×´×Ÿ ×©×™×—×” "):
+        sub = sub or ("×©×™×—×” " + series[len("×©×™×—×•×ª ×”×¨×´×Ÿ ×©×™×—×” "):]).strip()
+        series = "×©×™×—×•×ª ×”×¨×´×Ÿ"
+    if series == "×ª×•×¨×” ×§×™×´×‘":
+        series = "×œ×™×§×•×˜×™ ××•×”×¨×´×Ÿ"
+        sub = sub or "×ª×•×¨×” ×§×™×´×‘"
+    if not sub and series in SERIES_SUB:
+        sub = SERIES_SUB[series]
+
+    return {"series": series, "title": topic, "num": num, "sub": fix_quotes(sub), "place": place}
+
+
+def iso_duration_to_hms(dur):
+    m = re.match(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$", dur or "")
+    if not m:
+        return ""
+    d, h, mi, s = (int(x) if x else 0 for x in m.groups())
+    h += d * 24
+    if h:
+        return f"{h}:{mi:02d}:{s:02d}"
+    return f"{mi}:{s:02d}"
+
+
+SLOT_BY_WEEKDAY = {5: "sat", 1: "tue", 6: "sun", 0: "mon", 2: "wed", 3: "thu", 4: "fri"}
+
+
+def build_fresh_days(videos):
+    now = datetime.now(timezone.utc)
+    by_date = {}
+    for v in videos:
+        st = v.get("status") or {}
+        if st.get("privacyStatus") != "private":
+            continue
+        pub = st.get("publishAt")
+        if not pub:
+            continue
+        try:
+            dt = datetime.fromisoformat(pub.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if dt <= now:
+            continue
+        local = dt.astimezone(TZ_IL)
+        date = local.strftime("%Y-%m-%d")
+        time_str = local.strftime("%H:%M")
+        sn = v.get("snippet") or {}
+        parsed = parse_title(sn.get("title") or "")
+        lesson = {
+            "series": parsed["series"],
+            "title": parsed["title"],
+            "num": parsed["num"],
+            "sub": parsed["sub"],
+            "place": parsed["place"],
+            "dur": iso_duration_to_hms((v.get("contentDetails") or {}).get("duration") or ""),
+            "videoId": v.get("id", ""),
+        }
+        slot = SLOT_BY_WEEKDAY.get(local.weekday(), "day")
+        day = by_date.get(date)
+        if not day:
+            day = {"date": date, "slot": slot, "time": time_str, "source": "youtube", "lessons": []}
+            by_date[date] = day
+        day["lessons"].append(lesson)
+    days = list(by_date.values())
+    for d in days:
+        d["lessons"].sort(key=lambda x: (x["videoId"] != "", x["series"] or ""))
+    days.sort(key=lambda d: d["date"])
+    return days
+
+
+def main():
+    token, warn = get_access_token()
+    if not token:
+        print(f"::warning::{warn} â€” skipping (set GitHub Secrets first)")
+        return 0
+
+    try:
+        ids = fetch_private_ids(token)
+        videos = fetch_videos(token, ids) if ids else []
+    except TransientError as e:
+        print(f"::warning::youtube temporarily unavailable: {e}")
+        return 0
+
+    fresh = build_fresh_days(videos)
+    fresh_dates = {d["date"] for d in fresh}
+    today = datetime.now(TZ_IL).date().isoformat()
+
+    old = json.loads(SCHED_PATH.read_text(encoding="utf-8"))
+    kept = []
+    for d in old.get("days", []):
+        if not d or not d.get("date"):
+            continue
+        if d.get("source") == "youtube":
+            continue
+        if d["date"] in fresh_dates:
+            continue
+        if d["date"] < today:
+            continue
+        kept.append(d)
+
+    days = sorted(kept + fresh, key=lambda d: d["date"])
+    upcoming = [d["date"] for d in days if d["date"] >= today]
+    next_date = upcoming[0] if upcoming else (days[-1]["date"] if days else "")
+
+    def core(obj):
+        return {
+            "weekly": obj.get("weekly"),
+            "days": obj.get("days"),
+            "nextDate": obj.get("nextDate"),
+            "sheetUnplaced": obj.get("sheetUnplaced"),
+            "time": obj.get("time"),
+        }
+
+    new_obj = dict(old)
+    new_obj["updatedAt"] = today
+    new_obj["checkedAt"] = today
+    new_obj["sourceNote"] = SOURCE_NOTE
+    new_obj[[YH—HHÛ™Ù]
+[YH‹ŒŒHŠBˆ™]×ÛØš–È›™^]H—HH™^Ù]Bˆ™]×ÛØš–È™^\È—HH^\Â‚ˆYˆÛÜ™JÛ
+HOHÛÜ™J™]×ÛØšŠN‚ˆš[
+ˆ››ÈÚ[™ÙH
+Û[Šœ™\Ú
+_HØÚY[YÛˆ[İ]X™KÛ[ŠÙ\
+_H›Ø\™İXœÊHŠBˆ™]\›ˆ‚ˆĞÒQÔUÜš]Wİ^
+œÛÛ‹™[\Ê™]×ÛØš‹[œİ\™WØ\ØÚZOQ˜[ÙK[™[LJH
+È—ˆ‹[˜ÛÙ[™ÏH]‹NŠBˆš[
+ˆ\]YˆÛ[Šœ™\Ú
+_H[İ]X™H^\ËÛ[ŠÙ\
+_H›Ø\™^\Ë™^^Û™^Ù]_HŠBˆ™]\›ˆ‚‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×È‚ˆN‚ˆŞ\Ë™^]
+XZ[Š
+JBˆ^Ù\]]\œ›Üˆ\ÈN‚ˆš[
+ˆ™\œ›Ü–[İUX™H]]Üš^˜][Ûˆ˜Z[Y
+Ù_JH8 %™XÛÛ›™XİšXHØ]]š[[™\]HUÔ‘Q”‘TÒÕÒÑSˆ‹š[O\Ş\Ëœİ\œŠBˆŞ\Ë™^]
+JBˆ^Ù\^Ù\[Ûˆ\ÈNˆÈ›ØXNˆ“LBˆš[
+ˆ™\œ›Üİ\JJK—×Û˜[YW×ßNˆÙ_H‹š[O\Ş\Ëœİ\œŠBˆŞ\Ë™^]
+JB
