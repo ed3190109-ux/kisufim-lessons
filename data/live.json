@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-25T07:39:55+02:00",
+ "fetchedAt": "2026-12-26T07:28:06+02:00",
  "sources": {
   "youtube": {
    "ok": false,
@@ -85,7 +85,7 @@
   "spotify": {
    "ok": true,
    "count": 954,
-   "updatedAt": "2026-12-25",
+   "updatedAt": "2026-12-26",
    "url": "https://open.spotify.com/show/4Pg193G2e1G7CWjan0jvwT",
    "latest": [
     {
@@ -153,7 +153,7 @@
   "kolhalashon": {
    "ok": true,
    "count": 789,
-   "updatedAt": "2026-12-25T07:39:55+02:00",
+   "updatedAt": "2026-12-26T07:28:06+02:00",
    "url": "https://www.kolhalashon.com/he/regularSite/ravs/3042",
    "latest": [
     {
