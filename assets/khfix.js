@@ -47,3 +47,29 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* לוח הזמנים מתעדכן אוטומטית מיוטיוב: להציג "מאומת מול יוטיוב" בלי תאריך קבוע */
+(() => {
+  'use strict';
+  const TXT = 'מאומת מול יוטיוב';
+  let t = 0;
+  const fix = () => {
+    document.querySelectorAll('#schedBody .sday-src').forEach((el) => {
+      const s = (el.textContent || '').trim();
+      if (s.indexOf(TXT) === 0 && s !== TXT) el.textContent = TXT;
+    });
+  };
+  const schedule = () => {
+    if (t) return;
+    t = setTimeout(() => { t = 0; fix(); }, 60);
+  };
+  const start = () => {
+    fix();
+    if (typeof MutationObserver !== 'undefined') {
+      try { new MutationObserver(schedule).observe(document.getElementById('main') || document.body, { childList: true, subtree: true }); } catch (_) {}
+    }
+    window.addEventListener('hashchange', schedule);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
