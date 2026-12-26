@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""××¢×“×›×Ÿ ××ª data/scheduled.json ×™×©×™×¨×•×ª ××™×•×˜×™×•×‘ (×§×¨×™××” ×‘×œ×‘×“) ×¢× OAuth ×©×œ ×‘×¢×œ ×”×—×©×‘×•×Ÿ.
+"""Refresh data/scheduled.json directly from YouTube (read-only OAuth of the channel owner).
 
-×”×¨×¦×”: GitHub Actions (scheduled.yml) ×›×œ 30 ×“×§×•×ª, ××• ×™×“× ×™×ª.
-××©×ª× ×™ ×¡×‘×™×‘×”:
-  YT_REFRESH_TOKEN     â€” Refresh token ×©×œ ×—×©×‘×•×Ÿ ×”××•×ª×’ (×-oauth.html)
-  GOOGLE_CLIENT_SECRET â€” ×”-Client Secret ×©×œ ××•×ª×• OAuth client (×-Google Cloud)
-  GOOGLE_CLIENT_ID     â€” ××•×¤×¦×™×•× ×œ×™; ×‘×¨×™×¨×ª ××—×“×œ ×”-client ×”×§×™×™× ×©×œ ×”××ª×¨
-
-×”×¡×§×¨×™×¤×˜ ×œ× × ×•×’×¢ ×‘×™×•×˜×™×•×‘ (×¨×§ GET), ×©×•××¨ ×¢×œ ××‘× ×” data/scheduled.json,
-×©×•××¨ ×¢×œ ×™××™ "board" (××§×•××•×ª ×¤× ×•×™×™× ×œ×¤×™ ×œ×•×— ×”×”×¢×œ××•×ª) ×•××—×œ×™×£ ××ª ×™××™ ×”-"youtube".
-×›×•×ª×‘ ×œ×§×•×‘×¥ ×¨×§ ×× ××©×”×• ×‘×××ª ×”×©×ª× ×”.
+Runs in GitHub Actions (scheduled.yml) every 30 minutes.
+Env: YT_REFRESH_TOKEN, GOOGLE_CLIENT_SECRET, optional GOOGLE_CLIENT_ID.
+Keeps board stub days, replaces youtube days, writes only when something changed.
 """
 import json
 import os
@@ -158,8 +152,6 @@ def fetch_videos(token, ids):
     return out
 
 
-# ---------- ×¤×™×¨×•×§ ×›×•×ª×¨×ª (××§×‘×™×œ ×œ-assets/series.js) ----------
-
 def fix_quotes(s):
     s = re.sub(r'([\u0590-\u05FF])"([\u0590-\u05FF])', r"\1×´\2", s)
     s = re.sub(r"([\u0590-\u05FF])'([\u0590-\u05FF])", r"\1×³\2", s)
@@ -211,7 +203,7 @@ def parse_title(raw):
     raw_segs = [s.strip() for s in re.split(r"\s*[|ï½œ]\s*", full) if s.strip()]
     raw_segs = [
         s for s in raw_segs
-        if not re.search(r"×’×‘×™×¨×¦××Ÿ", s) and not re.search(r"Gwirtzman", s, re.I)
+        if not re.search(r"×’×‘×™×¨×¦××Ÿ", s) and not re.search(r"Gvirtzman", s, re.I)
         and not s.startswith("×¤×©×•×˜ ×œ×—×™×•×ª ×¢× ×”×©×")
     ]
     raw_segs = [c for c in (clean(s) for s in raw_segs) if c]
@@ -383,22 +375,25 @@ def main():
     new_obj["updatedAt"] = today
     new_obj["checkedAt"] = today
     new_obj["sourceNote"] = SOURCE_NOTE
-    new_obj[[YH—HHÛ™Ù]
-[YH‹ŒŒHŠBˆ™]×ÛØš–È›™^]H—HH™^Ù]Bˆ™]×ÛØš–È™^\È—HH^\Â‚ˆYˆÛÜ™JÛ
-HOHÛÜ™J™]×ÛØšŠN‚ˆš[
-ˆ››ÈÚ[™ÙH
-Û[Šœ™\Ú
-_HØÚY[YÛˆ[İ]X™KÛ[ŠÙ\
-_H›Ø\™İXœÊHŠBˆ™]\›ˆ‚ˆĞÒQÔUÜš]Wİ^
-œÛÛ‹™[\Ê™]×ÛØš‹[œİ\™WØ\ØÚZOQ˜[ÙK[™[LJH
-È—ˆ‹[˜ÛÙ[™ÏH]‹NŠBˆš[
-ˆ\]YˆÛ[Šœ™\Ú
-_H[İ]X™H^\ËÛ[ŠÙ\
-_H›Ø\™^\Ë™^^Û™^Ù]_HŠBˆ™]\›ˆ‚‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×È‚ˆN‚ˆŞ\Ë™^]
-XZ[Š
-JBˆ^Ù\]]\œ›Üˆ\ÈN‚ˆš[
-ˆ™\œ›Ü–[İUX™H]]Üš^˜][Ûˆ˜Z[Y
-Ù_JH8 %™XÛÛ›™XİšXHØ]]š[[™\]HUÔ‘Q”‘TÒÕÒÑSˆ‹š[O\Ş\Ëœİ\œŠBˆŞ\Ë™^]
-JBˆ^Ù\^Ù\[Ûˆ\ÈNˆÈ›ØXNˆ“LBˆš[
-ˆ™\œ›Üİ\JJK—×Û˜[YW×ßNˆÙ_H‹š[O\Ş\Ëœİ\œŠBˆŞ\Ë™^]
-JB
+    new_obj["time"] = old.get("time", "20:45")
+    new_obj["nextDate"] = next_date
+    new_obj["days"] = days
+
+    if core(old) == core(new_obj):
+        print(f"no change ({len(fresh)} scheduled on youtube, {len(kept)} board stubs)")
+        return 0
+
+    SCHED_PATH.write_text(json.dumps(new_obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"updated: {len(fresh)} youtube days, {len(kept)} board days, next={next_date}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except AuthError as e:
+        print(f"::error::YouTube authorization failed ({e}) â€” reconnect via oauth.html and update YT_REFRESH_TOKEN", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:  # noqa: BLE001
+        print(f"::error::{type(e).__name__}: {e}", file=sys.stderr)
+        sys.exit(1)
