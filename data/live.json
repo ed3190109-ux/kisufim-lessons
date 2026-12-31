@@ -1,12 +1,36 @@
 {
- "fetchedAt": "2026-12-30T07:40:26+02:00",
+ "fetchedAt": "2026-12-31T14:46:43+02:00",
  "sources": {
   "youtube": {
-   "ok": false,
+   "ok": true,
    "count": 1172,
-   "updatedAt": "2026-12-23",
+   "updatedAt": "2026-12-31",
    "url": "https://www.youtube.com/@kisufim",
    "latest": [
+    {
+     "id": "XJsKsDTMeKE",
+     "title": "הפיכה קיסרית | מעשה מבערגיר ועני 28 (בני ברק) | הרב דוד גבירצמן",
+     "published": "2026-12-29",
+     "url": "https://www.youtube.com/watch?v=XJsKsDTMeKE"
+    },
+    {
+     "id": "kAv07fTzPoo",
+     "title": "אל תחכה לחירות כלכלית | הרב דוד גבירצמן",
+     "published": "2026-12-29",
+     "url": "https://www.youtube.com/shorts/kAv07fTzPoo"
+    },
+    {
+     "id": "HYrRAo5ZnLs",
+     "title": "הסודות שבדיבורים הפשוטים | שיחות הר\"ן  שיחה קנ\"א {2} | הרב דוד גבירצמן",
+     "published": "2026-12-26",
+     "url": "https://www.youtube.com/watch?v=HYrRAo5ZnLs"
+    },
+    {
+     "id": "YoN-bR5Nzn4",
+     "title": "עוד פעם, ועוד פעם, זה לא נמאס? | הרב דוד גבירצמן",
+     "published": "2026-12-26",
+     "url": "https://www.youtube.com/shorts/YoN-bR5Nzn4"
+    },
     {
      "id": "9AJ-HbqB3vw",
      "title": "הקיסר יורד מגדולתו | מעשה מבערגיר ועני 27 (בני ברק)  | הרב דוד גבירצמן",
@@ -54,30 +78,6 @@
      "title": "סימפוזיון על התבודדות וסיום תורה כ\"ה תניינא בליקוטי מוהר\"ן (שיעור 10) | הרב דוד גבירצמן",
      "published": "2026-12-15",
      "url": "https://www.youtube.com/watch?v=lPdHX5nYnqQ"
-    },
-    {
-     "id": "AFKvMyyAyQ8",
-     "title": "מלווה מלכה של חנוכה | מעשה מאורח בעל כנפיים 02 (חיי מוהר\"ן) | הרב דוד גבירצמן",
-     "published": "2026-12-12",
-     "url": "https://www.youtube.com/watch?v=AFKvMyyAyQ8"
-    },
-    {
-     "id": "cGWNoaExUFw",
-     "title": "זאת חנוכה? 🕯️💎 | הרב דוד גבירצמן",
-     "published": "2026-12-11",
-     "url": "https://www.youtube.com/shorts/cGWNoaExUFw"
-    },
-    {
-     "id": "FrshedpVkQI",
-     "title": "'להתחיל בשביל להתחיל' | שיעור מיוחד על 'זאת חנוכה' (בית שמש, תשפ\"ו) | הרב דוד גבירצמן",
-     "published": "2026-12-10",
-     "url": "https://www.youtube.com/watch?v=FrshedpVkQI"
-    },
-    {
-     "id": "GlrL5wWxkdo",
-     "title": "לומר תודה לפני הישועה? | הרב דוד גבירצמן",
-     "published": "2026-12-09",
-     "url": "https://www.youtube.com/shorts/GlrL5wWxkdo"
     }
    ],
    "error": "HTTP Error 503: Service Unavailable"
@@ -85,7 +85,7 @@
   "spotify": {
    "ok": true,
    "count": 954,
-   "updatedAt": "2026-12-30",
+   "updatedAt": "2026-12-31",
    "url": "https://open.spotify.com/show/4Pg193G2e1G7CWjan0jvwT",
    "latest": [
     {
@@ -153,7 +153,7 @@
   "kolhalashon": {
    "ok": true,
    "count": 789,
-   "updatedAt": "2026-12-30T07:40:26+02:00",
+   "updatedAt": "2026-12-31T14:46:43+02:00",
    "url": "https://www.kolhalashon.com/he/regularSite/ravs/3042",
    "latest": [
     {
